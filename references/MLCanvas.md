@@ -65,4 +65,4 @@ Class names provide contextual information linking comments to code implementati
 
 The system evaluation employs metrics quantifying technical performance and practical impact.
 
-Developer satisfaction surveys measure perceived improvements in documentation accessibility and productivity. Usage analytics track category-filtered search frequency, revealing which information types prove most valuable. System reliability monitoring covers API uptime, error rates, and response times. Monthly reports aggregate these metrics, enabling data-driven decisions about improvements and updates.
+Developer satisfaction surveys measure perceived improvements in documentation accessibility and productivity. Usage analytics track category-filtered search frequency, revealing which information types prove most valuable. System reliability monitoring covers API uptime, error rates, and response times. The web application could also include a feedback mechanism allowing users to report inaccurate or low-quality predictions, supporting iterative refinement of the system. Monthly reports aggregate these metrics, enabling data-driven decisions about improvements and updates.
