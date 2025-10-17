@@ -1,5 +1,15 @@
 # Code Comment Classification - MLCanvas Nygaard
 
+> *Designed for*: Giuseppe Colavito
+> 
+> *Designed by*: Nygaard
+> 
+> *Date*: 14/10/2025
+> 
+> *Iteration*: 2
+
+## VALUE PROPOSITION
+
 ## VALUE PROPOSITION
 
 The ML system aims to enhance code comprehension for software developers, development teams, and organizations maintaining large-scale Java, Python, and Pharo codebases. Primary end-users include professional developers, open-source maintainers, technical writers, and code reviewers. 
