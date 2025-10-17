@@ -19,7 +19,7 @@ This task is about Code Comment Classification for 3 different programming langu
 │   └── raw            <- The original, immutable data dump.
 │
 ├── docs               <- A default mkdocs project; see www.mkdocs.org for details
-│
+│   └── MLCanvas.md    <- ML Canvas about the project
 ├── models             <- Trained and serialized models, model predictions, or model summaries
 │
 ├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
