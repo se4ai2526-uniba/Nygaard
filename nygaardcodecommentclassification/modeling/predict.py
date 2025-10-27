@@ -37,8 +37,16 @@ def discover_models():
 def retrieve_model_info(modelsList):
     return
 
-def score_submission(f1_mean, avg_runtime, avg_flops):
-    return
+def score_submission(avg_f1, avg_runtime, avg_flops):
+    """Calculate the final competition score."""
+    max_avg_runtime = 5.0
+    max_avg_flops = 5000.0  # Max GFLOPs
+
+    runtime_score = max((max_avg_runtime - avg_runtime) / max_avg_runtime, 0)
+    flops_score = max((max_avg_flops - avg_flops) / max_avg_flops, 0)
+
+    final_score = (0.6 * avg_f1) + (0.2 * runtime_score) + (0.2 * flops_score)
+    return final_score
 
 def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
     return
