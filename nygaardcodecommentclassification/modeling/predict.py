@@ -1,30 +1,41 @@
-from pathlib import Path
+"""Model evaluation pipeline that logs metrics and artifacts to MLflow."""
 
-from loguru import logger
-from tqdm import tqdm
-import typer
+import logging
+import os
+import random
+import time
 
-from nygaardcodecommentclassification.config import MODELS_DIR, PROCESSED_DATA_DIR
+from datasets import load_dataset
+import joblib
+import mlflow
+import numpy as np
+from setfit import SetFitModel
+import torch
 
-app = typer.Typer()
+from nygaardcodecommentclassification.config import (
+    LABELS,
+    MODELS_DIR,
+    PROCESSED_DATA_DIR,
+    PROJ_ROOT,
+    RAW_DATA_DIR,
+    SENTENCE_TRANSFORMER_MODELS,
+    FEATURE_TYPES,
+    LANGUAGES,
+)
 
+SEED = 42
+random.seed(SEED)
+np.random.seed(SEED)
+torch.manual_seed(SEED)
+if torch.cuda.is_available():
+    torch.cuda.manual_seed_all(SEED)
 
-@app.command()
-def main(
-    # ---- REPLACE DEFAULT PATHS AS APPROPRIATE ----
-    features_path: Path = PROCESSED_DATA_DIR / "test_features.csv",
-    model_path: Path = MODELS_DIR / "model.pkl",
-    predictions_path: Path = PROCESSED_DATA_DIR / "test_predictions.csv",
-    # -----------------------------------------
-):
-    # ---- REPLACE THIS WITH YOUR OWN CODE ----
-    logger.info("Performing inference for model...")
-    for i in tqdm(range(10), total=10):
-        if i == 5:
-            logger.info("Something happened for iteration 5.")
-    logger.success("Inference complete.")
-    # -----------------------------------------
-
+def main():
+    return
 
 if __name__ == "__main__":
-    app()
+    log_fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    logging.basicConfig(level=logging.INFO, format=log_fmt)
+    logger = logging.getLogger(__name__)
+    main()
+    
