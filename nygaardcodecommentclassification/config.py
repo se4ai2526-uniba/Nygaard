@@ -26,6 +26,18 @@ DATASET_NAME = "NLBSE/nlbse26-code-comment-classification"
 LANGUAGES = ["java", "python", "pharo"]
 FEATURE_TYPES = [
     "embeddings"]
+LABELS = {
+    "java": ["summary", "Ownership", "Expand", "usage", "Pointer", "deprecation", "rational"],
+    "python": ["Usage", "Parameters", "DevelopmentNotes", "Expand", "Summary"],
+    "pharo": [
+        "Keyimplementationpoints",
+        "Example",
+        "Responsibilities",
+        "Intent",
+        "Keymessages",
+        "Collaborators",
+    ],
+}
 OPTUNA_CROSS_VALIDATION_FOLDS = 2
 OPTUNA_TRIALS = 1
 SEED = 42
