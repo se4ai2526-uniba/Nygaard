@@ -16,12 +16,14 @@ classifiers = [
     
 ]
 dependencies = [
+    "datasets>=4.3.0",
     "loguru",
     "mkdocs",
     "pip",
     "pytest",
     "python-dotenv",
     "ruff",
+    "setfit>=1.1.3",
     "tqdm",
     "typer",
 ]
