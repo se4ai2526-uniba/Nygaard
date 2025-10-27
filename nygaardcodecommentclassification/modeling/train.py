@@ -43,10 +43,144 @@ if torch.cuda.is_available():
     torch.cuda.manual_seed_all(SEED)
 
 
-def train_catboost(language: str, feature_type: str):
-    return
 
-def train_sentence_transformer(language: str, model_name: str, model_path_hf: str):
+def _load_features_and_labels_catboost(split: str, feature_type: str):
+    """Load pre-computed features and labels for a CatBoost experiment.
+
+    Args:
+        split: Dataset split identifier, e.g. ``"python_train"``.
+        feature_type: Feature variant to load, ``"embeddings"``.
+
+    Returns:
+        Tuple of NumPy arrays ``(X, y)`` containing features and multi-label targets.
+
+    Raises:
+        FileNotFoundError: If the expected feature or label files are missing.
+    """
+    emb_path = PROCESSED_DATA_DIR / f"embeddings_{split}.npy"
+    labels_path = PROCESSED_DATA_DIR / f"labels_{split}.npy"
+    X = np.load(emb_path) if feature_type == "embeddings" and emb_path.exists() else None
+    if X is None:
+        raise FileNotFoundError(
+            f"No features found for split {split} and feature_type {feature_type}"
+        )
+    y = np.load(labels_path) if labels_path.exists() else None
+    if y is None:
+        raise FileNotFoundError(f"Labels not found: {labels_path}")
+    return X, y
+
+
+def train_catboost(lang: str, feature_type: str):
+    """Train a CatBoost classifier with Optuna tuning for a language/feature pair.
+
+    Args:
+        lang: Programming language key matching the pre-processed dataset.
+        feature_type: Feature family to use ( ``"embeddings"``).
+    """
+    logger.info(f"=== TRAIN: {lang} - {feature_type} ===")
+    train_split = f"{lang}_train"
+    X_train, y_train = _load_features_and_labels_catboost(train_split, feature_type)
+
+    logger.info(f"Running Optuna for {lang} - CatBoost - {feature_type}")
+
+    def cb_objective(trial):
+        """Return cross-validated macro F1 for a sampled CatBoost configuration."""
+        params = {
+            "iterations": trial.suggest_int("iterations", 100, 200),
+            "learning_rate": trial.suggest_float("learning_rate", 1e-2, 0.5, log=True),
+        }
+        clf = MultiOutputClassifier(
+            CatBoostClassifier(
+                **params,
+                verbose=0,
+                random_state=SEED,
+                allow_writing_files=False,
+                task_type="GPU" if torch.cuda.is_available() else "CPU",
+            )
+        )
+        scorer = make_scorer(f1_score, average="macro", zero_division=0)
+        scores = cross_val_score(
+            clf,
+            X_train,
+            y_train,
+            cv=KFold(n_splits=OPTUNA_CROSS_VALIDATION_FOLDS),
+            scoring=scorer,
+            verbose=0,
+            n_jobs=-1
+        )
+        return float(np.mean(scores))
+
+
+    optuna.logging.set_verbosity(optuna.logging.WARNING)
+    sampler = optuna.samplers.TPESampler(seed=SEED)
+    # Use a MedianPruner to stop unpromising trials early and reduce total runtime
+    pruner = optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=0, interval_steps=1)
+    study_name = f"nygaard_optuna_{lang}_{feature_type}"
+    study_cb = optuna.create_study(study_name=study_name, direction="maximize", sampler=sampler, pruner=pruner)
+    study_cb.optimize(cb_objective, n_trials=OPTUNA_TRIALS)
+    best_cb_params = study_cb.best_params
+    logger.info(f"Best CatBoost params for {lang} ({feature_type}): {best_cb_params}")
+    cb_params = best_cb_params
+    cb=MultiOutputClassifier(
+        CatBoostClassifier(**cb_params, verbose=0, random_state=SEED,allow_writing_files=False, task_type="GPU" if torch.cuda.is_available() else "CPU",)
+    )
+    experiment_name = f"nygaard_training_{lang}_{feature_type}_catboost"
+    client = MlflowClient(tracking_uri=mlflow.get_tracking_uri())
+    exp = client.get_experiment_by_name(experiment_name)
+    if exp is None:
+        client.create_experiment(experiment_name)
+    else:
+        if exp.lifecycle_stage == "deleted":
+            try:
+                client.restore_experiment(exp.experiment_id)
+            except Exception:
+                experiment_name = experiment_name + f"_{int(time.time())}"
+                client.create_experiment(experiment_name)
+    mlflow.set_experiment(experiment_name)
+    run_name = f"{lang}-CatBoost-{feature_type}"
+    with mlflow.start_run(run_name=run_name):
+        mlflow.log_param("language", lang)
+        mlflow.log_param("feature_type", feature_type)
+        mlflow.log_param("model_type", "catboost")
+        mlflow.log_param("iterations", cb_params["iterations"])
+        mlflow.log_param("learning_rate", cb_params["learning_rate"])
+        try:
+            search_space = {
+                "iterations": {"type": "int", "low": 100, "high": 200},
+                "learning_rate": {"type": "float", "low": 1e-4, "high": 1e-2, "log": True},
+            }
+            mlflow.log_param("optuna_search_space", json.dumps(search_space))
+            mlflow.log_param("optuna_trials", OPTUNA_TRIALS)
+            mlflow.log_param("optuna_cv_folds", OPTUNA_CROSS_VALIDATION_FOLDS)
+        except Exception:
+            # non-blocking: if logging search space fails, continue
+            logger.debug("Could not log Optuna search space to MLflow")
+        try:
+            train_dataset = mlflow.data.from_numpy(X_train, name=f"{lang}_train_{feature_type}")
+            mlflow.log_input(train_dataset, context="training")
+            logger.info(f"Training dataset logged for {lang} ({feature_type})")
+        except Exception as e:
+            logger.warning(f"Error logging training dataset: {e}")
+        
+        cb.fit(X_train, y_train)
+        try:
+            mlflow.sklearn.log_model(
+                cb, 
+                f"model_{lang}_{feature_type}_catboost",
+            )
+            logger.info(f"CatBoost model for {lang} ({feature_type}) logged to MLflow")
+        except Exception as e:
+            logger.warning(f"Error logging model: {e}")
+        out_dir = MODELS_DIR / lang / feature_type
+        out_dir.mkdir(parents=True, exist_ok=True)
+        cb_path = out_dir / "catboost.pkl"
+        joblib.dump(cb, cb_path)
+        mlflow.log_param("saved_model_path", str(cb_path))
+        logger.info(
+            f"CatBoost for {lang} ({feature_type}) saved to {cb_path}"
+        )
+
+def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
     return
 
 def main():
