@@ -1,0 +1,7 @@
+stages:
+  download_data:
+    cmd: uv run nygaardcodecommentclassification/dataset.py
+    deps:
+    - nygaardcodecommentclassification/dataset.py
+    outs:
+    - data/raw
