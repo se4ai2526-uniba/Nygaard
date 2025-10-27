@@ -5,3 +5,10 @@ stages:
     - nygaardcodecommentclassification/dataset.py
     outs:
     - data/raw
+  process_data:
+    cmd: uv run nygaardcodecommentclassification/features.py
+    deps:
+    - data/raw
+    - nygaardcodecommentclassification/features.py
+    outs:
+    - data/processed
