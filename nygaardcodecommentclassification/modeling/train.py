@@ -33,7 +33,7 @@ from nygaardcodecommentclassification.config import (
 )
 
 import dagshub
-dagshub.init(repo_owner='se4ai2526-uniba', repo_name='Nygaard', mlflow=True)
+
 
 
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -230,9 +230,9 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
         
         try:
             training_args = TrainingArguments(
-                num_epochs=3,
-                batch_size=8,
-                num_iterations=5,
+                num_epochs=1,
+                batch_size=2,
+                num_iterations=1,
                 output_dir=str(MODELS_DIR / lang / "sentence_transformers" / model_name),
                 save_strategy="no",
                 report_to="mlflow",
@@ -288,11 +288,7 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
 
 def main():
     """Configure MLflow and orchestrate CatBoost and SetFit training runs."""
-    mlruns_dir = PROJ_ROOT / "mlruns"
-    mlruns_dir.mkdir(exist_ok=True)
-    tracking_uri = mlruns_dir.as_uri()
-    mlflow.set_tracking_uri(tracking_uri)
-    logger.info(f"MLflow tracking URI: {tracking_uri}")
+    dagshub.init(repo_owner='se4ai2526-uniba', repo_name='Nygaard', mlflow=True)
     for lang in LANGUAGES:
         for feature_type in FEATURE_TYPES:
             train_catboost(lang, feature_type)
