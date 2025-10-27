@@ -16,6 +16,7 @@ classifiers = [
     
 ]
 dependencies = [
+    "dagshub>=0.6.3",
     "datasets>=4.3.0",
     "loguru",
     "mkdocs",
