@@ -147,13 +147,12 @@ def train_catboost(lang: str, feature_type: str):
         try:
             search_space = {
                 "iterations": {"type": "int", "low": 100, "high": 200},
-                "learning_rate": {"type": "float", "low": 1e-4, "high": 1e-2, "log": True},
+                "learning_rate": {"type": "float", "low": 1e-2, "high": 0.5, "log": True},
             }
             mlflow.log_param("optuna_search_space", json.dumps(search_space))
             mlflow.log_param("optuna_trials", OPTUNA_TRIALS)
             mlflow.log_param("optuna_cv_folds", OPTUNA_CROSS_VALIDATION_FOLDS)
         except Exception:
-            # non-blocking: if logging search space fails, continue
             logger.debug("Could not log Optuna search space to MLflow")
         try:
             train_dataset = mlflow.data.from_numpy(X_train, name=f"{lang}_train_{feature_type}")
@@ -181,7 +180,111 @@ def train_catboost(lang: str, feature_type: str):
         )
 
 def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
-    return
+    """Fine-tune a SetFit sentence transformer for the provided language.
+    Args:
+        lang: Language key matching the Hugging Face parquet dataset.
+        model_name: Local alias for the Hugging Face SetFit checkpoint.
+        model_path_hf: Fully qualified identifier to load from Hugging Face Hub.
+    """
+    logger.info(f"=== TRAIN: {lang} - SentenceTransformer ({model_name}) ===")
+    train_dataset = load_dataset("parquet", data_files={
+            f"{lang}_train": str(RAW_DATA_DIR / f"{lang}_train-00000-of-00001.parquet")
+        })
+
+    train_texts = train_dataset[f'{lang}_train']['combo']
+    train_labels = train_dataset[f'{lang}_train']['labels']
+    train_texts_split, val_texts, train_labels_split, val_labels = train_test_split(
+        train_texts, 
+        train_labels, 
+        test_size=0.3, 
+        random_state=SEED
+    )
+    logger.info(f"Train/Val split for {lang}: {len(train_texts_split)} / {len(val_texts)}")
+    experiment_name = f"nygaard_training_{lang}_sentence_transformer_{model_name}"
+    try:
+        mlflow.create_experiment(experiment_name)
+    except Exception:
+        pass
+    mlflow.set_experiment(experiment_name)
+    
+    try:
+        st_model = SetFitModel.from_pretrained(
+            model_path_hf,
+            multi_target_strategy="multi-output" 
+        )
+        logger.info(f"Loaded Sentence Transformer model: {model_path_hf}")
+    except Exception as e:
+        logger.error(f"Could not load Sentence Transformer model {model_path_hf}: {e}")
+        return
+    
+    with mlflow.start_run(run_name=f"{lang}-ST-{model_name}"):
+        # Log parameters
+        mlflow.log_param("language", lang)
+        mlflow.log_param("feature_type", "sentence_transformer")
+        mlflow.log_param("model_type", "sentence_transformer")
+        mlflow.log_param("base_model", model_path_hf)
+        mlflow.log_param("model_name", model_name)
+        mlflow.log_param("loss_function", "CosineSimilarityLoss")
+        mlflow.log_param("train_samples", len(train_texts_split))
+        mlflow.log_param("val_samples", len(val_texts))
+        
+        try:
+            training_args = TrainingArguments(
+                num_epochs=3,
+                batch_size=8,
+                num_iterations=5,
+                output_dir=str(MODELS_DIR / lang / "sentence_transformers" / model_name),
+                save_strategy="no",
+                report_to="mlflow",
+                seed=SEED,
+            )
+            train_dict = {
+                "text": list(train_texts_split),
+                "label": [list(label) if isinstance(label, (list, np.ndarray)) else label for label in train_labels_split]
+            }
+            val_dict = {
+                "text": list(val_texts),
+                "label": [list(label) if isinstance(label, (list, np.ndarray)) else label for label in val_labels]
+            }
+            
+            from datasets import Dataset
+            train_hf_dataset = Dataset.from_dict(train_dict)
+            val_hf_dataset = Dataset.from_dict(val_dict)
+            trainer = Trainer(
+                model=st_model,
+                args=training_args,
+                train_dataset=train_hf_dataset,
+                eval_dataset=val_hf_dataset,
+                column_mapping={"text": "text", "label": "label"}
+            )
+            
+            logger.info(f"Training {model_name} for {lang}...")
+            logger.info(f"Dataset size - Train: {len(train_hf_dataset)}, Val: {len(val_hf_dataset)}")
+            trainer.train()
+            try:
+                mlflow.sklearn.log_model(
+                    st_model,
+                    f"model_{lang}_{model_name}",
+                    registered_model_name=f"{lang}_sentence_transformer_{model_name}_classifier"
+                )
+                logger.info(f"Model {model_name} for {lang} registered in MLflow")
+            except Exception as e:
+                logger.warning(f"Error logging model to MLflow: {e}")
+            
+            # Save model to disk
+            logger.info(f"Saving {model_name} model for {lang}...")
+            out_dir = MODELS_DIR / lang / "sentence_transformers" / model_name
+            out_dir.mkdir(parents=True, exist_ok=True)
+            st_model_path = out_dir / "model.pkl"
+            joblib.dump(st_model, st_model_path)
+            logger.info(f"Model saved to {st_model_path}")
+            mlflow.log_param("saved_model_path", str(st_model_path))
+            
+        except Exception as e:
+            logger.error(f"Error training SentenceTransformer {model_name} for {lang}: {e}")
+            import traceback
+            traceback.print_exc()
+
 
 def main():
     """Configure MLflow and orchestrate CatBoost and SetFit training runs."""
