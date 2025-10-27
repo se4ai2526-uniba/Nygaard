@@ -137,6 +137,39 @@ def compute_model_scores(y_true, y_pred, lan):
     return category_scores, np.mean(f1_scores)
 
 
+def profiler_prediction(model, data, feature_type, iterations=10, embedder=None, vectorizer=None):
+    """Profile prediction runtime and FLOPs for the provided model and features."""
+    prepared_data = None
+    with torch.profiler.profile(with_flops=True) as p:
+        begin = time.time()
+        for _ in range(iterations):
+            if feature_type == "embeddings":
+                if embedder is None:
+                    raise ValueError("Embedder is required for embeddings feature type")
+                if prepared_data is None:
+                    prepared_data = embedder.encode(data, show_progress_bar=False)
+            elif feature_type == "tfidf":
+                if vectorizer is None:
+                    raise ValueError("Vectorizer is required for tfidf feature type")
+                if prepared_data is None:
+                    prepared_data = vectorizer.transform(data).toarray()
+            else:
+                if prepared_data is None:
+                    prepared_data = data
+
+            if feature_type in FEATURE_TYPES:
+                y_pred = model.predict(prepared_data)
+                y_pred = y_pred.T if y_pred.ndim > 1 else y_pred
+            else:
+                y_pred = model(prepared_data)
+                y_pred = np.asarray(y_pred).T
+        runtime = time.time() - begin
+    gflops = (sum(k.flops for k in p.key_averages()) / 1e9)
+    return y_pred, runtime, gflops#, prepared_data
+
+
+
+
 def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
     return
 
