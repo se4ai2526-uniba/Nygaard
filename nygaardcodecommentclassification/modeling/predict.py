@@ -170,8 +170,121 @@ def profiler_prediction(model, data, feature_type, iterations=10, embedder=None,
 
 
 
-def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
-    return
+def run_model_by_lang(model_info,model_path, lang,feature_type,model_type):
+    """Run inference and logging for a single language-specific model."""
+    logger.info(f"Evaluating model: {lang} - {feature_type} - {model_type}")
+    # Load test labels
+    labels_path = PROCESSED_DATA_DIR / f"labels_{lang}_test.npy"
+    if not labels_path.exists():
+        logger.error(f"Labels not found: {labels_path}")
+        return
+    y_true = np.load(labels_path).T
+    
+    if model_type == "catboost":
+        model = joblib.load(model_path)
+        try:
+            if hasattr(model, 'estimators_') and len(model.estimators_) > 0:
+                first_estimator = model.estimators_[0]
+                if hasattr(first_estimator, 'get_all_params'):
+                    params = first_estimator.get_all_params()
+                    catboost_params = ['iterations', 'learning_rate', 'depth', 'l2_leaf_reg', 'random_seed']
+                    for param_name in catboost_params:
+                        if param_name in params:
+                            mlflow.log_param(f"{lang}_{param_name}", params[param_name])
+                    logger.info(f"CatBoost hyperparameters for {lang} logged to MLflow")
+            mlflow.log_param(f"{lang}_model_path", str(model_path))
+            mlflow.log_param(f"{lang}_n_estimators", len(model.estimators_) if hasattr(model, 'estimators_') else 1)
+        except Exception as e:
+            logger.warning(f"Failed to extract CatBoost hyperparameters for {lang}: {e}")
+        
+        # Log the model to MLflow
+        try:
+            mlflow.sklearn.log_model(model, artifact_path=f"model_{lang}", registered_model_name=f"{lang}_{feature_type}_catboost_classifier")
+            logger.info(f"CatBoost model for {lang} ({feature_type}) logged to MLflow")
+        except Exception as e:
+            logger.warning(f"Failed to log CatBoost model for {lang}: {e}")
+        
+        vectorizer = None
+        embedder = None
+        data_input = None
+        if feature_type == "tfidf":
+            vectorizer_path = MODELS_DIR / "tfidf_vectorizers" / lang / "vectorizer.pkl"
+            if not vectorizer_path.exists():
+                logger.error(f"TF-IDF vectorizer not found: {vectorizer_path}")
+                return
+            vectorizer = joblib.load(vectorizer_path)
+            ds = load_dataset("parquet", data_files={
+                f"{lang}_test": str(RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet")
+            })
+            data_input = ds[f'{lang}_test'][:]["combo"]
+        elif feature_type == "embeddings":
+            embedder = SetFitModel.from_pretrained(f'NLBSE/nlbse26_{lang}')
+            ds = load_dataset("parquet", data_files={
+            f"{lang}_test": str(RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet")
+            })
+            data_input = ds[f'{lang}_test'][:]["combo"]
+        else:
+            logger.error(f"Unknown feature type: {feature_type}")
+            return
+        
+        y_pred, runtime, gflops = profiler_prediction(
+            model,
+            data_input,
+            feature_type,
+            embedder=embedder,
+            vectorizer=vectorizer,
+        )
+
+        #if feature_type == "tfidf":
+        #    dataset_source = mlflow.data.from_numpy(transformed, name=f"{lang}_test_{feature_type}")
+        #    mlflow.log_input(dataset_source, context="test")
+        
+        category_scores, f1_mean = compute_model_scores(y_true, y_pred, lang)
+
+
+        logger.info(f"CatBoost {lang} ({feature_type}): F1={f1_mean:.4f}, Time={runtime:.4f}s, FLOPs={gflops:.2f}")
+    
+    elif model_type == "sentence_transformer":
+        model = joblib.load(model_path)
+        model_name = model_info.get("model_name", "unknown")
+        try:
+            mlflow.log_param(f"{lang}_st_model_name", model_name)
+            mlflow.log_param(f"{lang}_model_path", str(model_path))
+            if hasattr(model, 'model_body'):
+                if hasattr(model.model_body, 'model_card_data'):
+                    mlflow.log_param(f"{lang}_base_model", model.model_body.model_card_data.base_model)
+                if hasattr(model.model_body, 'get_sentence_embedding_dimension'):
+                    embedding_dim = model.model_body.get_sentence_embedding_dimension()
+                    mlflow.log_param(f"{lang}_embedding_dim", embedding_dim)
+            
+            if hasattr(model, 'multi_target_strategy'):
+                mlflow.log_param(f"{lang}_multi_target_strategy", model.multi_target_strategy)
+            
+            logger.info(f"SentenceTransformer hyperparameters for {lang} logged to MLflow")
+        except Exception as e:
+            logger.warning(f"Failed to extract SentenceTransformer hyperparameters for {lang}: {e}")
+        mlflow.sklearn.log_model(
+            model,
+            artifact_path=f"model_{lang}",
+            registered_model_name=f"{lang}_sentence_transformer_{model_name}_classifier"
+        )
+        logger.info(f"SentenceTransformer model {model_name} for {lang} logged to MLflow")
+        ds = load_dataset("parquet", data_files={
+            f"{lang}_test": str(RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet")
+        })
+        logger.info(f"Dataset loaded for {lang}")
+        dataset_source = mlflow.data.from_huggingface(ds[f'{lang}_test'], name=f"{lang}_test_combo_st")
+        mlflow.log_input(dataset_source, context="test")
+
+        y_pred, runtime, gflops = profiler_prediction(model, ds[f'{lang}_test'][:]["combo"], feature_type="sentence_transformer", iterations=10)
+        category_scores, f1_mean = compute_model_scores(y_true, y_pred, lang)
+
+
+
+        logger.info(f"SentenceTransformer {model_name} {lang}: F1={f1_mean:.4f}, Time={runtime:.4f}s, FLOPs={gflops:.2f}")
+    
+    return gflops,category_scores,f1_mean,runtime
+            
 
 def main():
     """Evaluate trained models, compute metrics, and log the results to MLflow."""
