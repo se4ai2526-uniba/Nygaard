@@ -30,8 +30,142 @@ torch.manual_seed(SEED)
 if torch.cuda.is_available():
     torch.cuda.manual_seed_all(SEED)
 
-def main():
+
+def discover_models():
     return
+
+def retrieve_model_info(modelsList):
+    return
+
+def score_submission(f1_mean, avg_runtime, avg_flops):
+    return
+
+def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
+    return
+
+def main():
+    """Evaluate trained models, compute metrics, and log the results to MLflow."""
+    logger.info("Start Prediction Stage...")
+
+    modelsList = discover_models()
+    
+    if len(modelsList) == 0:
+        logger.warning("No models found in models/ directory")
+        return
+
+    for m in modelsList:
+        logger.info(f"Found model: {m['lang']} - {m['type']} - {m.get('feature_type', m.get('model_name', 'N/A'))}")
+
+    
+    mlruns_dir = PROJ_ROOT / "mlruns"
+    mlruns_dir.mkdir(exist_ok=True)
+    tracking_uri = mlruns_dir.as_uri()
+    os.environ['MLFLOW_TRACKING_URI'] = tracking_uri
+    mlflow.set_tracking_uri(tracking_uri)
+    logger.info(f"MLflow tracking URI: {tracking_uri}")
+
+    models = retrieve_model_info(modelsList)
+    for model_key, languages_dict in models.items():
+        model_type, feature_type = model_key
+        model_group = [m for m in languages_dict.values() if m is not None]
+        run_name = f"{model_type}_{feature_type}"
+        experiment_name = f"nygaard_evaluation_{run_name}"
+        logger.info(f"=== Evaluation started: {run_name} ===")
+        try:
+            experiment_id = mlflow.create_experiment(experiment_name)
+            logger.info(f"Created new experiment: {experiment_name} with ID {experiment_id}")
+        except Exception as e:
+            experiment = mlflow.get_experiment_by_name(experiment_name)
+            if experiment:
+                experiment_id = experiment.experiment_id
+                logger.info(f"Using existing experiment: {experiment_name} with ID {experiment_id}")
+            else:
+                logger.error(f"Failed to retrieve experiment {experiment_name}: {e}")
+                continue
+        mlflow.set_experiment(experiment_name)
+        
+
+        language_metrics = {
+            'java': {'f1': 0.0, 'time': 0.0, 'flops': 0.0},
+            'python': {'f1': 0.0, 'time': 0.0, 'flops': 0.0},
+            'pharo': {'f1': 0.0, 'time': 0.0, 'flops': 0.0}
+        }
+        #run_scores = []
+        
+        with mlflow.start_run(run_name=run_name):
+            mlflow.set_tag("model", model_type)
+            mlflow.set_tag("dataset", feature_type)
+            mlflow.log_param("model_type", model_type)
+            mlflow.log_param("feature_type", feature_type)
+            mlflow.log_param("num_models", len(model_group))
+            mlflow.log_param("languages", ",".join([lang for lang in LANGUAGES if languages_dict[lang] is not None]))
+            
+            total_flops = 0.0
+            total_time = 0.0
+            scores = []
+            for lang in LANGUAGES:
+                model_info = languages_dict[lang]
+                model_path = model_info["path"]
+                gflops,category_scores,f1_mean,runtime=run_model_by_lang(model_info, model_path, lang, feature_type, model_type)
+                total_flops += gflops
+                total_time += runtime
+                scores.extend(category_scores)
+                #run_scores.extend(category_scores)
+                language_metrics[lang]['f1'] = f1_mean
+                language_metrics[lang]['time'] = runtime
+                language_metrics[lang]['flops'] = gflops
+            
+            from collections import defaultdict
+            mlflow_metrics = {}
+            for lang in LANGUAGES:
+                mlflow_metrics[f"{lang}_precision"] = np.mean([score['precision'] for score in scores if score['lan'] == lang])
+                mlflow_metrics[f"{lang}_recall"] = np.mean([score['recall'] for score in scores if score['lan'] == lang])
+                mlflow_metrics[f"{lang}_f1"] = language_metrics[lang]['f1']
+                mlflow_metrics[f"{lang}_time"] = language_metrics[lang]['time']
+                mlflow_metrics[f"{lang}_flops"] = language_metrics[lang]['flops']
+            
+            # Calculate and log the averages
+            f1_values = [language_metrics[lang]['f1'] for lang in LANGUAGES]
+            time_values = [language_metrics[lang]['time'] for lang in LANGUAGES]
+            flops_values = [language_metrics[lang]['flops'] for lang in LANGUAGES]
+            
+            f1_mean = np.mean(f1_values)
+            time_mean = np.mean(time_values)
+            flops_mean = np.mean(flops_values)
+            
+            mlflow_metrics["f1_mean"] = f1_mean
+            mlflow_metrics["time_mean"] = time_mean
+            mlflow_metrics["flops_mean"] = flops_mean
+           
+            print("Compute in GFLOPs (overall):", total_flops/10)
+            print("Avg runtime in seconds (overall):", total_time/10)
+        
+            
+            avg_f1 = f1_mean
+            avg_runtime = total_time/10
+            avg_flops = total_flops/10
+            final_score = score_submission(avg_f1, avg_runtime, avg_flops)
+            mlflow_metrics["final_score"] = final_score
+            # Log all 13 metrics to MLflow
+            logger.info(f"Logging {len(mlflow_metrics)} metrics to MLflow for {run_name}")
+            mlflow.log_metrics(mlflow_metrics)
+            
+            # Convert category_scores list to dict[str, float] for MLflow
+            category_metrics = {}
+            for score in scores:
+                metric_key = f"{score['lan']}_{score['cat']}_precision"
+                category_metrics[metric_key] = float(score['precision'])
+                
+                metric_key = f"{score['lan']}_{score['cat']}_recall"
+                category_metrics[metric_key] = float(score['recall'])
+                
+                metric_key = f"{score['lan']}_{score['cat']}_f1"
+                category_metrics[metric_key] = float(score['f1'])
+            
+            mlflow.log_metrics(category_metrics)
+            
+        logger.info(f"=== Evaluation finished: {run_name} ===\n")
+
 
 if __name__ == "__main__":
     log_fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
