@@ -12,3 +12,13 @@ stages:
     - nygaardcodecommentclassification/features.py
     outs:
     - data/processed
+  train:
+    cmd: uv run nygaardcodecommentclassification/modeling/train.py
+    deps:
+    - data/raw
+    - data/processed
+    - nygaardcodecommentclassification/modeling/train.py
+    outs:
+    - models/java
+    - models/python
+    - models/pharo
