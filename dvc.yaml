@@ -19,6 +19,4 @@ stages:
     - data/processed
     - nygaardcodecommentclassification/modeling/train.py
     outs:
-    - models/java
-    - models/python
-    - models/pharo
+    - models/

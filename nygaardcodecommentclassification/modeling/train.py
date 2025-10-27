@@ -36,7 +36,8 @@ import dagshub
 
 
 
-warnings.filterwarnings("ignore", category=UserWarning)
+
+
 logger = logging.getLogger(__name__)
 torch.manual_seed(SEED)
 if torch.cuda.is_available():
@@ -196,7 +197,7 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
     train_texts_split, val_texts, train_labels_split, val_labels = train_test_split(
         train_texts, 
         train_labels, 
-        test_size=0.3, 
+        test_size=0.95, 
         random_state=SEED
     )
     logger.info(f"Train/Val split for {lang}: {len(train_texts_split)} / {len(val_texts)}")
@@ -231,7 +232,7 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
         try:
             training_args = TrainingArguments(
                 num_epochs=1,
-                batch_size=2,
+                batch_size=4,
                 num_iterations=1,
                 output_dir=str(MODELS_DIR / lang / "sentence_transformers" / model_name),
                 save_strategy="no",
@@ -248,7 +249,7 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
             }
             
             from datasets import Dataset
-            train_hf_dataset = Dataset.from_dict(train_dict)
+            train_hf_dataset = Dataset.from_dict(train_dict) 
             val_hf_dataset = Dataset.from_dict(val_dict)
             trainer = Trainer(
                 model=st_model,

@@ -31,3 +31,26 @@ stages:
       md5: dbf5e0765de8170f417fea7d87f60153.dir
       size: 14868856
       nfiles: 12
+  train:
+    cmd: uv run nygaardcodecommentclassification/modeling/train.py
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: dbf5e0765de8170f417fea7d87f60153.dir
+      size: 14868856
+      nfiles: 12
+    - path: data/raw
+      hash: md5
+      md5: 845c80d93a806c15df68f400273b1d07.dir
+      size: 839650
+      nfiles: 6
+    - path: nygaardcodecommentclassification/modeling/train.py
+      hash: md5
+      md5: 32d80983b1ae45768c151bcdf9171e3e
+      size: 12612
+    outs:
+    - path: models/
+      hash: md5
+      md5: dcd2fb8cedc5f3c1a12cadb071f1fac1.dir
+      size: 3189576
+      nfiles: 3
