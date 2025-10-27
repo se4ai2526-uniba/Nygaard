@@ -31,8 +31,43 @@ if torch.cuda.is_available():
     torch.cuda.manual_seed_all(SEED)
 
 
+
 def discover_models():
-    return
+    """Discover trained models on disk grouped by language and feature type."""
+    models=[]
+    if MODELS_DIR.exists():
+        for lang_dir in MODELS_DIR.iterdir():
+            lang = lang_dir.name
+            if "tfidf_vectorizers" == lang:
+                continue
+            # Look for CatBoost models in feature_type subdirectories
+            for feature_dir in lang_dir.iterdir():
+                if feature_dir.is_dir() and feature_dir.name in FEATURE_TYPES:
+                    cb_path = feature_dir / "catboost.pkl"
+                    if cb_path.exists():
+                        models.append({
+                            "type": "catboost",
+                            "lang": lang,
+                                "feature_type": feature_dir.name,
+                                "path": cb_path
+                            })
+                
+            # Look for Sentence Transformer models (including SetFit variants)
+            st_dir = lang_dir / "sentence_transformers"
+            if st_dir.exists():
+                for model_name in SENTENCE_TRANSFORMER_MODELS.keys():
+                    model_dir = st_dir / model_name
+                    if model_dir.exists():
+                        st_model_path = model_dir / "model.pkl"
+                        if st_model_path.exists():
+                            models.append({
+                                "type": "sentence_transformer",
+                                    "lang": lang,
+                                    "feature_type": "sentence_transformer",
+                                    "model_name": model_name,
+                                    "path": st_model_path
+                                })
+    return models
 
 def retrieve_model_info(modelsList):
     return
@@ -47,6 +82,42 @@ def score_submission(avg_f1, avg_runtime, avg_flops):
 
     final_score = (0.6 * avg_f1) + (0.2 * runtime_score) + (0.2 * flops_score)
     return final_score
+
+
+def compute_model_scores(y_true, y_pred, lan):
+    """Calculate precision, recall, and F1 for every label and return metrics.
+    
+    Args:
+        y_true: Ground truth labels
+        y_pred: Predicted labels
+        lan: Language identifier
+    
+    Returns:
+        Tuple[List[Dict], float]: (per-category metrics, mean F1 score)
+    """
+    category_scores = []
+    f1_scores = []
+    
+    for i in range(len(y_pred)):
+        tp = sum([true == pred == 1 for (true, pred) in zip(y_true[i], y_pred[i])])
+        fp = sum([true == 0 and pred == 1 for (true, pred) in zip(y_true[i], y_pred[i])])
+        fn = sum([true == 1 and pred == 0 for (true, pred) in zip(y_true[i], y_pred[i])])
+        
+        precision = tp / (tp + fp) if (tp + fp) > 0 else 0
+        recall = tp / (tp + fn) if (tp + fn) > 0 else 0
+        f1 = (2 * tp) / (2 * tp + fp + fn) if (2 * tp + fp + fn) > 0 else 0
+        
+        f1_scores.append(f1)
+        category_scores.append({
+            'lan': lan,
+            'cat': LABELS[lan][i],
+            'precision': precision,
+            'recall': recall,
+            'f1': f1
+        })
+    
+    return category_scores, np.mean(f1_scores)
+
 
 def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
     return
