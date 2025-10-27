@@ -16,6 +16,7 @@ classifiers = [
     
 ]
 dependencies = [
+    "datasets>=4.3.0",
     "loguru",
     "mkdocs",
     "pip",
