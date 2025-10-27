@@ -175,7 +175,6 @@ def train_catboost(lang: str, feature_type: str):
         out_dir.mkdir(parents=True, exist_ok=True)
         cb_path = out_dir / "catboost.pkl"
         joblib.dump(cb, cb_path)
-        mlflow.log_param("saved_model_path", str(cb_path))
         logger.info(
             f"CatBoost for {lang} ({feature_type}) saved to {cb_path}"
         )
@@ -279,7 +278,6 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
             st_model_path = out_dir / "model.pkl"
             joblib.dump(st_model, st_model_path)
             logger.info(f"Model saved to {st_model_path}")
-            mlflow.log_param("saved_model_path", str(st_model_path))
             
         except Exception as e:
             logger.error(f"Error training SentenceTransformer {model_name} for {lang}: {e}")

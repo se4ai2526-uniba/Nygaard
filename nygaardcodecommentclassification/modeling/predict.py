@@ -23,6 +23,8 @@ from nygaardcodecommentclassification.config import (
     LANGUAGES,
 )
 
+import dagshub
+
 SEED = 42
 random.seed(SEED)
 np.random.seed(SEED)
@@ -192,7 +194,6 @@ def run_model_by_lang(model_info,model_path, lang,feature_type,model_type):
                         if param_name in params:
                             mlflow.log_param(f"{lang}_{param_name}", params[param_name])
                     logger.info(f"CatBoost hyperparameters for {lang} logged to MLflow")
-            mlflow.log_param(f"{lang}_model_path", str(model_path))
             mlflow.log_param(f"{lang}_n_estimators", len(model.estimators_) if hasattr(model, 'estimators_') else 1)
         except Exception as e:
             logger.warning(f"Failed to extract CatBoost hyperparameters for {lang}: {e}")
@@ -288,6 +289,7 @@ def run_model_by_lang(model_info,model_path, lang,feature_type,model_type):
 
 def main():
     """Evaluate trained models, compute metrics, and log the results to MLflow."""
+    dagshub.init(repo_owner='se4ai2526-uniba', repo_name='Nygaard', mlflow=True)
     logger.info("Start Prediction Stage...")
 
     modelsList = discover_models()
@@ -299,13 +301,7 @@ def main():
     for m in modelsList:
         logger.info(f"Found model: {m['lang']} - {m['type']} - {m.get('feature_type', m.get('model_name', 'N/A'))}")
 
-    
-    mlruns_dir = PROJ_ROOT / "mlruns"
-    mlruns_dir.mkdir(exist_ok=True)
-    tracking_uri = mlruns_dir.as_uri()
-    os.environ['MLFLOW_TRACKING_URI'] = tracking_uri
-    mlflow.set_tracking_uri(tracking_uri)
-    logger.info(f"MLflow tracking URI: {tracking_uri}")
+
 
     models = retrieve_model_info(modelsList)
     for model_key, languages_dict in models.items():
