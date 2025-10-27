@@ -106,7 +106,7 @@ def train_catboost(lang: str, feature_type: str):
             cv=KFold(n_splits=OPTUNA_CROSS_VALIDATION_FOLDS),
             scoring=scorer,
             verbose=0,
-            n_jobs=-1
+            n_jobs=1
         )
         return float(np.mean(scores))
 
