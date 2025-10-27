@@ -69,8 +69,26 @@ def discover_models():
                                 })
     return models
 
-def retrieve_model_info(modelsList):
-    return
+def retrieve_model_info(models):            
+    """Group discovered models by their type and feature configuration."""
+    models_dict = {}
+    for model_info in models:
+        # Build a unique key for the model
+        if model_info["type"] == "sentence_transformer":
+            model_key = (model_info["type"], model_info.get("model_name", "unknown"))
+        else:
+            model_key = (model_info["type"], model_info["feature_type"])
+        
+        if model_key not in models_dict:
+            models_dict[model_key] = {
+                'java': None,
+                'python': None,
+                'pharo': None
+            }
+        
+        # Assign the model to the corresponding language
+        models_dict[model_key][model_info["lang"]] = model_info
+    return models_dict
 
 def score_submission(avg_f1, avg_runtime, avg_flops):
     """Calculate the final competition score."""
