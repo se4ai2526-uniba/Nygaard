@@ -13,3 +13,21 @@ stages:
       md5: 845c80d93a806c15df68f400273b1d07.dir
       size: 839650
       nfiles: 6
+  process_data:
+    cmd: uv run nygaardcodecommentclassification/features.py
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 845c80d93a806c15df68f400273b1d07.dir
+      size: 839650
+      nfiles: 6
+    - path: nygaardcodecommentclassification/features.py
+      hash: md5
+      md5: f92de7f12dd1fd462e4cf2c9077a72cd
+      size: 4567
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: dbf5e0765de8170f417fea7d87f60153.dir
+      size: 14868856
+      nfiles: 12
