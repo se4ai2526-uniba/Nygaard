@@ -16,10 +16,13 @@ classifiers = [
     
 ]
 dependencies = [
+    "catboost>=1.2.8",
     "dagshub>=0.6.3",
-    "datasets>=4.3.0",
+    "datasets==4.3.0",
     "loguru",
     "mkdocs",
+    "mlflow==2.22.0",
+    "optuna>=4.5.0",
     "pip",
     "pytest",
     "python-dotenv",
@@ -30,6 +33,8 @@ dependencies = [
 ]
 requires-python = "~=3.12.0"
 
+[tool.uv]
+override-dependencies = ["pyarrow==21.0.0"]
 
 [tool.ruff]
 line-length = 99
