@@ -21,11 +21,10 @@ MODELS_DIR = PROJ_ROOT / "models"
 REPORTS_DIR = PROJ_ROOT / "reports"
 FIGURES_DIR = REPORTS_DIR / "figures"
 
-#Defined by us
+# Defined by us
 DATASET_NAME = "NLBSE/nlbse26-code-comment-classification"
 LANGUAGES = ["java", "python", "pharo"]
-FEATURE_TYPES = [
-    "embeddings"]
+FEATURE_TYPES = ["embeddings"]
 LABELS = {
     "java": ["summary", "Ownership", "Expand", "usage", "Pointer", "deprecation", "rational"],
     "python": ["Usage", "Parameters", "DevelopmentNotes", "Expand", "Summary"],

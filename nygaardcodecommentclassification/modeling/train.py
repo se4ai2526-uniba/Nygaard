@@ -1,23 +1,23 @@
 """Training entry points for the Nygaard code comment classifiers."""
 
+import json
 import logging
-import warnings
+import time
 
 from catboost import CatBoostClassifier
+import dagshub  #
 from datasets import load_dataset
 import joblib
 import mlflow
+from mlflow.tracking import MlflowClient
 import numpy as np
 import optuna
 import optuna.logging
-import json
 from setfit import SetFitModel, Trainer, TrainingArguments
 from sklearn.metrics import f1_score, make_scorer
 from sklearn.model_selection import KFold, cross_val_score, train_test_split
 from sklearn.multioutput import MultiOutputClassifier
 import torch
-import time
-from mlflow.tracking import MlflowClient
 
 from nygaardcodecommentclassification.config import (
     FEATURE_TYPES,
@@ -26,23 +26,15 @@ from nygaardcodecommentclassification.config import (
     OPTUNA_CROSS_VALIDATION_FOLDS,
     OPTUNA_TRIALS,
     PROCESSED_DATA_DIR,
-    PROJ_ROOT,
     RAW_DATA_DIR,
     SEED,
     SENTENCE_TRANSFORMER_MODELS,
 )
 
-import dagshub
-
-
-
-
-
 logger = logging.getLogger(__name__)
 torch.manual_seed(SEED)
 if torch.cuda.is_available():
     torch.cuda.manual_seed_all(SEED)
-
 
 
 def _load_features_and_labels_catboost(split: str, feature_type: str):
@@ -107,24 +99,35 @@ def train_catboost(lang: str, feature_type: str):
             cv=KFold(n_splits=OPTUNA_CROSS_VALIDATION_FOLDS),
             scoring=scorer,
             verbose=0,
-            n_jobs=1
+            n_jobs=1,
         )
         return float(np.mean(scores))
-
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
     sampler = optuna.samplers.TPESampler(seed=SEED)
     # Use a MedianPruner to stop unpromising trials early and reduce total runtime
     pruner = optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=0, interval_steps=1)
+
     study_name = f"nygaard_optuna_{lang}_{feature_type}"
-    study_cb = optuna.create_study(study_name=study_name, direction="maximize", sampler=sampler, pruner=pruner)
+    study_cb = optuna.create_study(
+        study_name=study_name, direction="maximize", sampler=sampler, pruner=pruner
+    )
     study_cb.optimize(cb_objective, n_trials=OPTUNA_TRIALS)
     best_cb_params = study_cb.best_params
+
     logger.info(f"Best CatBoost params for {lang} ({feature_type}): {best_cb_params}")
+
     cb_params = best_cb_params
-    cb=MultiOutputClassifier(
-        CatBoostClassifier(**cb_params, verbose=0, random_state=SEED,allow_writing_files=False, task_type="GPU" if torch.cuda.is_available() else "CPU",)
+    cb = MultiOutputClassifier(
+        CatBoostClassifier(
+            **cb_params,
+            verbose=0,
+            random_state=SEED,
+            allow_writing_files=False,
+            task_type="GPU" if torch.cuda.is_available() else "CPU",
+        )
     )
+
     experiment_name = f"nygaard_training_{lang}_{feature_type}_catboost"
     client = MlflowClient(tracking_uri=mlflow.get_tracking_uri())
     exp = client.get_experiment_by_name(experiment_name)
@@ -138,6 +141,7 @@ def train_catboost(lang: str, feature_type: str):
                 experiment_name = experiment_name + f"_{int(time.time())}"
                 client.create_experiment(experiment_name)
     mlflow.set_experiment(experiment_name)
+
     run_name = f"{lang}-CatBoost-{feature_type}"
     with mlflow.start_run(run_name=run_name):
         mlflow.log_param("language", lang)
@@ -161,11 +165,11 @@ def train_catboost(lang: str, feature_type: str):
             logger.info(f"Training dataset logged for {lang} ({feature_type})")
         except Exception as e:
             logger.warning(f"Error logging training dataset: {e}")
-        
+
         cb.fit(X_train, y_train)
         try:
             mlflow.sklearn.log_model(
-                cb, 
+                cb,
                 f"model_{lang}_{feature_type}_catboost",
             )
             logger.info(f"CatBoost model for {lang} ({feature_type}) logged to MLflow")
@@ -175,9 +179,8 @@ def train_catboost(lang: str, feature_type: str):
         out_dir.mkdir(parents=True, exist_ok=True)
         cb_path = out_dir / "catboost.pkl"
         joblib.dump(cb, cb_path)
-        logger.info(
-            f"CatBoost for {lang} ({feature_type}) saved to {cb_path}"
-        )
+        logger.info(f"CatBoost for {lang} ({feature_type}) saved to {cb_path}")
+
 
 def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
     """Fine-tune a SetFit sentence transformer for the provided language.
@@ -187,17 +190,16 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
         model_path_hf: Fully qualified identifier to load from Hugging Face Hub.
     """
     logger.info(f"=== TRAIN: {lang} - SentenceTransformer ({model_name}) ===")
-    train_dataset = load_dataset("parquet", data_files={
-            f"{lang}_train": str(RAW_DATA_DIR / f"{lang}_train-00000-of-00001.parquet")
-        })
+    train_dataset = load_dataset(
+        "parquet",
+        data_files={f"{lang}_train": str(RAW_DATA_DIR / f"{lang}_train-00000-of-00001.parquet")},
+    )
 
-    train_texts = train_dataset[f'{lang}_train']['combo']
-    train_labels = train_dataset[f'{lang}_train']['labels']
+    train_texts = train_dataset[f"{lang}_train"]["combo"]
+    train_labels = train_dataset[f"{lang}_train"]["labels"]
+
     train_texts_split, val_texts, train_labels_split, val_labels = train_test_split(
-        train_texts, 
-        train_labels, 
-        test_size=0.95, 
-        random_state=SEED
+        train_texts, train_labels, test_size=0.95, random_state=SEED
     )
     logger.info(f"Train/Val split for {lang}: {len(train_texts_split)} / {len(val_texts)}")
     experiment_name = f"nygaard_training_{lang}_sentence_transformer_{model_name}"
@@ -206,17 +208,14 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
     except Exception:
         pass
     mlflow.set_experiment(experiment_name)
-    
+
     try:
-        st_model = SetFitModel.from_pretrained(
-            model_path_hf,
-            multi_target_strategy="multi-output" 
-        )
+        st_model = SetFitModel.from_pretrained(model_path_hf, multi_target_strategy="multi-output")
         logger.info(f"Loaded Sentence Transformer model: {model_path_hf}")
     except Exception as e:
         logger.error(f"Could not load Sentence Transformer model {model_path_hf}: {e}")
         return
-    
+
     with mlflow.start_run(run_name=f"{lang}-ST-{model_name}"):
         # Log parameters
         mlflow.log_param("language", lang)
@@ -227,7 +226,7 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
         mlflow.log_param("loss_function", "CosineSimilarityLoss")
         mlflow.log_param("train_samples", len(train_texts_split))
         mlflow.log_param("val_samples", len(val_texts))
-        
+
         try:
             training_args = TrainingArguments(
                 num_epochs=1,
@@ -240,37 +239,46 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
             )
             train_dict = {
                 "text": list(train_texts_split),
-                "label": [list(label) if isinstance(label, (list, np.ndarray)) else label for label in train_labels_split]
+                "label": [
+                    list(label) if isinstance(label, (list, np.ndarray)) else label
+                    for label in train_labels_split
+                ],
             }
             val_dict = {
                 "text": list(val_texts),
-                "label": [list(label) if isinstance(label, (list, np.ndarray)) else label for label in val_labels]
+                "label": [
+                    list(label) if isinstance(label, (list, np.ndarray)) else label
+                    for label in val_labels
+                ],
             }
-            
+
             from datasets import Dataset
-            train_hf_dataset = Dataset.from_dict(train_dict) 
+
+            train_hf_dataset = Dataset.from_dict(train_dict)
             val_hf_dataset = Dataset.from_dict(val_dict)
             trainer = Trainer(
                 model=st_model,
                 args=training_args,
                 train_dataset=train_hf_dataset,
                 eval_dataset=val_hf_dataset,
-                column_mapping={"text": "text", "label": "label"}
+                column_mapping={"text": "text", "label": "label"},
             )
-            
+
             logger.info(f"Training {model_name} for {lang}...")
-            logger.info(f"Dataset size - Train: {len(train_hf_dataset)}, Val: {len(val_hf_dataset)}")
+            logger.info(
+                f"Dataset size - Train: {len(train_hf_dataset)}, Val: {len(val_hf_dataset)}"
+            )
             trainer.train()
             try:
                 mlflow.sklearn.log_model(
                     st_model,
                     f"model_{lang}_{model_name}",
-                    registered_model_name=f"{lang}_sentence_transformer_{model_name}_classifier"
+                    registered_model_name=f"{lang}_sentence_transformer_{model_name}_classifier",
                 )
                 logger.info(f"Model {model_name} for {lang} registered in MLflow")
             except Exception as e:
                 logger.warning(f"Error logging model to MLflow: {e}")
-            
+
             # Save model to disk
             logger.info(f"Saving {model_name} model for {lang}...")
             out_dir = MODELS_DIR / lang / "sentence_transformers" / model_name
@@ -278,22 +286,24 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
             st_model_path = out_dir / "model.pkl"
             joblib.dump(st_model, st_model_path)
             logger.info(f"Model saved to {st_model_path}")
-            
+
         except Exception as e:
             logger.error(f"Error training SentenceTransformer {model_name} for {lang}: {e}")
             import traceback
+
             traceback.print_exc()
 
 
 def main():
     """Configure MLflow and orchestrate CatBoost and SetFit training runs."""
-    dagshub.init(repo_owner='se4ai2526-uniba', repo_name='Nygaard', mlflow=True)
+    dagshub.init(repo_owner="se4ai2526-uniba", repo_name="Nygaard", mlflow=True)
     for lang in LANGUAGES:
         for feature_type in FEATURE_TYPES:
             train_catboost(lang, feature_type)
         for model_name, model_path_hf in SENTENCE_TRANSFORMER_MODELS.items():
             train_sentence_transformer(lang, model_name, model_path_hf)
-            
+
+
 if __name__ == "__main__":
     log_fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     logging.basicConfig(level=logging.INFO, format=log_fmt)

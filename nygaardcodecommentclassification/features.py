@@ -4,8 +4,14 @@ from loguru import logger
 import numpy as np
 import pandas as pd
 from setfit import SetFitModel
+import torch
 
-from config import PROCESSED_DATA_DIR, RAW_DATA_DIR
+from config import PROCESSED_DATA_DIR, RAW_DATA_DIR, SEED
+
+torch.manual_seed(SEED)
+if torch.cuda.is_available():
+    torch.cuda.manual_seed_all(SEED)
+
 
 def main(
     splits: str = "java_train,java_test,python_train,python_test,pharo_train,pharo_test",
@@ -55,9 +61,7 @@ def main(
 
             # Save embeddings as .npy
             logger.info(f"Computing embeddings for {train_split}")
-            embeddings_train = embedder.encode(
-                texts_train, show_progress_bar=True
-            )
+            embeddings_train = embedder.encode(texts_train, show_progress_bar=True)
             emb_out = PROCESSED_DATA_DIR / emb_name.format(split=train_split)
             np.save(emb_out, embeddings_train)
             logger.info(f"Embeddings (train) saved to {emb_out} - shape: {embeddings_train.shape}")
@@ -67,9 +71,7 @@ def main(
                 labels_arr = np.vstack(df_train["labels"].apply(lambda x: np.array(x)).values)
                 labels_out = PROCESSED_DATA_DIR / labels_name.format(split=train_split)
                 np.save(labels_out, labels_arr)
-                logger.info(
-                    f"Labels (train) saved to {labels_out} - shape: {labels_arr.shape}"
-                )
+                logger.info(f"Labels (train) saved to {labels_out} - shape: {labels_arr.shape}")
         else:
             logger.error(f"Train file missing: {train_file}")
             continue
@@ -87,9 +89,7 @@ def main(
 
             # Save embeddings as .npy
             logger.info(f"Computing embeddings for {test_split}")
-            embeddings_test = embedder.encode(
-                texts_test, show_progress_bar=True
-            )
+            embeddings_test = embedder.encode(texts_test, show_progress_bar=True)
             emb_out = PROCESSED_DATA_DIR / emb_name.format(split=test_split)
             np.save(emb_out, embeddings_test)
             logger.info(f"Embeddings (test) saved to {emb_out} - shape: {embeddings_test.shape}")
