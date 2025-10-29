@@ -1,5 +1,9 @@
 # NygaardCodeCommentClassification
 
+## Milestone 2
+
+Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/8>
+
 <a target="_blank" href="https://cookiecutter-data-science.drivendata.org/">
     <img src="https://img.shields.io/badge/CCDS-Project%20template-328F97?logo=cookiecutter" />
 </a>
