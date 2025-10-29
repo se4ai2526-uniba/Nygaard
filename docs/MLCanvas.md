@@ -10,8 +10,6 @@
 
 ## VALUE PROPOSITION
 
-## VALUE PROPOSITION
-
 The ML system aims to enhance code comprehension for software developers, development teams, and organizations maintaining large-scale Java, Python, and Pharo codebases. Primary end-users include professional developers, open-source maintainers, technical writers, and code reviewers. 
 
 Users struggle to navigate documentation within extensive codebases where critical information becomes buried in verbose comments. The system enables instant location of specific documentation types, reducing search time and improving debugging efficiency.
