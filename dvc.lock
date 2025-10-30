@@ -1,0 +1,78 @@
+schema: '2.0'
+stages:
+  download_data:
+    cmd: uv run nygaardcodecommentclassification/dataset.py
+    deps:
+    - path: nygaardcodecommentclassification/dataset.py
+      hash: md5
+      md5: ae80d2859792f76404a3d715eed317f4
+      size: 1031
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: 06ed8c616260e5e7567b0563110acf18.dir
+      size: 845279
+      nfiles: 6
+  process_data:
+    cmd: uv run nygaardcodecommentclassification/features.py
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: 06ed8c616260e5e7567b0563110acf18.dir
+      size: 845279
+      nfiles: 6
+    - path: nygaardcodecommentclassification/features.py
+      hash: md5
+      md5: e9b4f24a1400faf93647609fa9a520c7
+      size: 4583
+    outs:
+    - path: data/processed
+      hash: md5
+      md5: 2bd449793625998022371ff1d8304bc7.dir
+      size: 14868856
+      nfiles: 12
+  train:
+    cmd: uv run nygaardcodecommentclassification/modeling/train.py
+    deps:
+    - path: data/processed
+      hash: md5
+      md5: 2bd449793625998022371ff1d8304bc7.dir
+      size: 14868856
+      nfiles: 12
+    - path: data/raw
+      hash: md5
+      md5: 06ed8c616260e5e7567b0563110acf18.dir
+      size: 845279
+      nfiles: 6
+    - path: nygaardcodecommentclassification/modeling/train.py
+      hash: md5
+      md5: 10ffab5284d23b1310203959fddc83a4
+      size: 12534
+    outs:
+    - path: models/
+      hash: md5
+      md5: 693e3d19c5e8461c0dfa9572d1b0a32b.dir
+      size: 213475437
+      nfiles: 6
+  evaluate:
+    cmd: uv run nygaardcodecommentclassification/modeling/predict.py
+    deps:
+    - path: models/java
+      hash: md5
+      md5: 7d7396d331b666f5ab24d4ed11a1b5af.dir
+      size: 71339245
+      nfiles: 2
+    - path: models/pharo
+      hash: md5
+      md5: 194994b7ed9edacc8788e5897bdad312.dir
+      size: 71158513
+      nfiles: 2
+    - path: models/python
+      hash: md5
+      md5: 63164f568889aca7328927e358fe2213.dir
+      size: 70977679
+      nfiles: 2
+    - path: nygaardcodecommentclassification/modeling/predict.py
+      hash: md5
+      md5: 6c0317f23d2e96189da2016dc6489558
+      size: 18260

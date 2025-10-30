@@ -1,29 +1,34 @@
-from pathlib import Path
+import logging
+import os
 
-from loguru import logger
-from tqdm import tqdm
-import typer
+from datasets import load_dataset
 
-from nygaardcodecommentclassification.config import PROCESSED_DATA_DIR, RAW_DATA_DIR
-
-app = typer.Typer()
+from config import DATASET_NAME, RAW_DATA_DIR
 
 
-@app.command()
-def main(
-    # ---- REPLACE DEFAULT PATHS AS APPROPRIATE ----
-    input_path: Path = RAW_DATA_DIR / "dataset.csv",
-    output_path: Path = PROCESSED_DATA_DIR / "dataset.csv",
-    # ----------------------------------------------
-):
-    # ---- REPLACE THIS WITH YOUR OWN CODE ----
-    logger.info("Processing dataset...")
-    for i in tqdm(range(10), total=10):
-        if i == 5:
-            logger.info("Something happened for iteration 5.")
-    logger.success("Processing dataset complete.")
-    # -----------------------------------------
+def main():
+    """Download the dataset and save each split into the raw data directory."""
+    os.makedirs(RAW_DATA_DIR, exist_ok=True)
+
+    logger = logging.getLogger(__name__)
+    logger.info("Starting raw dataset download from Hugging Face...")
+    logger.info(f"Loading dataset '{DATASET_NAME}' from Hugging Face...")
+
+    ds = load_dataset(DATASET_NAME)
+
+    for split_name, split in ds.items():
+        out_name = f"{split_name}-00000-of-00001.parquet"
+        out_path = RAW_DATA_DIR / out_name
+
+        logger.info(f"Saving split '{split_name}' to: {out_path}")
+
+        df = split.to_pandas()
+        df.to_parquet(out_path, index=False)
+
+    logger.info("Dataset preparation script completed successfully.")
 
 
 if __name__ == "__main__":
-    app()
+    log_fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    logging.basicConfig(level=logging.INFO, format=log_fmt)
+    main()
