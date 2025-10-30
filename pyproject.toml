@@ -24,6 +24,7 @@ dependencies = [
     "mlflow==2.22.0",
     "optuna>=4.5.0",
     "pip",
+    "pre-commit>=4.3.0",
     "pytest",
     "python-dotenv",
     "ruff",
