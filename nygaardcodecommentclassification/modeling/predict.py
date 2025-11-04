@@ -35,8 +35,6 @@ def discover_models():
     if MODELS_DIR.exists():
         for lang_dir in MODELS_DIR.iterdir():
             lang = lang_dir.name
-            if "tfidf_vectorizers" == lang:
-                continue
             # Look for CatBoost models in feature_type subdirectories
             for feature_dir in lang_dir.iterdir():
                 if feature_dir.is_dir() and feature_dir.name in FEATURE_TYPES:
@@ -143,11 +141,6 @@ def profiler_prediction(model, data, feature_type, iterations=10, embedder=None,
                     raise ValueError("Embedder is required for embeddings feature type")
                 if prepared_data is None:
                     prepared_data = embedder.encode(data, show_progress_bar=False)
-            elif feature_type == "tfidf":
-                if vectorizer is None:
-                    raise ValueError("Vectorizer is required for tfidf feature type")
-                if prepared_data is None:
-                    prepared_data = vectorizer.transform(data).toarray()
             else:
                 if prepared_data is None:
                     prepared_data = data
@@ -212,20 +205,7 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
         vectorizer = None
         embedder = None
         data_input = None
-        if feature_type == "tfidf":
-            vectorizer_path = MODELS_DIR / "tfidf_vectorizers" / lang / "vectorizer.pkl"
-            if not vectorizer_path.exists():
-                logger.error(f"TF-IDF vectorizer not found: {vectorizer_path}")
-                return
-            vectorizer = joblib.load(vectorizer_path)
-            ds = load_dataset(
-                "parquet",
-                data_files={
-                    f"{lang}_test": str(RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet")
-                },
-            )
-            data_input = ds[f"{lang}_test"][:]["combo"]
-        elif feature_type == "embeddings":
+        if feature_type == "embeddings":
             embedder = SetFitModel.from_pretrained(f"NLBSE/nlbse26_{lang}")
             ds = load_dataset(
                 "parquet",
@@ -323,26 +303,28 @@ def main():
         )
 
     models = retrieve_model_info(modelsList)
+
+    # Create or use a single experiment for all evaluations
+    experiment_name = "evaluating"
+    logger.info(f"=== Setting up experiment: {experiment_name} ===")
+    try:
+        experiment_id = mlflow.create_experiment(experiment_name)
+        logger.info(f"Created new experiment: {experiment_name} with ID {experiment_id}")
+    except Exception as e:
+        experiment = mlflow.get_experiment_by_name(experiment_name)
+        if experiment:
+            experiment_id = experiment.experiment_id
+            logger.info(f"Using existing experiment: {experiment_name} with ID {experiment_id}")
+        else:
+            logger.error(f"Failed to retrieve experiment {experiment_name}: {e}")
+            return
+    mlflow.set_experiment(experiment_name)
+
     for model_key, languages_dict in models.items():
         model_type, feature_type = model_key
         model_group = [m for m in languages_dict.values() if m is not None]
         run_name = f"{model_type}_{feature_type}"
-        experiment_name = f"nygaard_evaluation_{run_name}"
         logger.info(f"=== Evaluation started: {run_name} ===")
-        try:
-            experiment_id = mlflow.create_experiment(experiment_name)
-            logger.info(f"Created new experiment: {experiment_name} with ID {experiment_id}")
-        except Exception as e:
-            experiment = mlflow.get_experiment_by_name(experiment_name)
-            if experiment:
-                experiment_id = experiment.experiment_id
-                logger.info(
-                    f"Using existing experiment: {experiment_name} with ID {experiment_id}"
-                )
-            else:
-                logger.error(f"Failed to retrieve experiment {experiment_name}: {e}")
-                continue
-        mlflow.set_experiment(experiment_name)
 
         language_metrics = {
             "java": {"f1": 0.0, "time": 0.0, "flops": 0.0},
@@ -429,7 +411,7 @@ def main():
 
             mlflow.log_metrics(category_metrics)
 
-        logger.info(f"=== Evaluation finished: {run_name} ===\n")
+        logger.info(f"=== Evaluation finished: {run_name} ===")
 
 
 if __name__ == "__main__":
