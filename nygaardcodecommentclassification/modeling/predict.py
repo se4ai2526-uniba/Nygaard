@@ -28,6 +28,8 @@ torch.manual_seed(SEED)
 if torch.cuda.is_available():
     torch.cuda.manual_seed_all(SEED)
 
+logger = logging.getLogger(__name__)
+
 
 def discover_models():
     """Discover trained models on disk grouped by language and feature type."""
@@ -417,5 +419,4 @@ def main():
 if __name__ == "__main__":
     log_fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     logging.basicConfig(level=logging.INFO, format=log_fmt)
-    logger = logging.getLogger(__name__)
     main()
