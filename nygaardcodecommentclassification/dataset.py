@@ -3,7 +3,8 @@ import os
 
 from datasets import load_dataset
 
-from config import DATASET_NAME, RAW_DATA_DIR
+from nygaardcodecommentclassification.config import DATASET_NAME, RAW_DATA_DIR
+
 
 
 def main():
