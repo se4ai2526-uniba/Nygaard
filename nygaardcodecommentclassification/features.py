@@ -6,7 +6,7 @@ import pandas as pd
 from setfit import SetFitModel
 import torch
 
-from config import PROCESSED_DATA_DIR, RAW_DATA_DIR, SEED
+from nygaardcodecommentclassification.config import PROCESSED_DATA_DIR, RAW_DATA_DIR, SEED
 
 torch.manual_seed(SEED)
 if torch.cuda.is_available():
