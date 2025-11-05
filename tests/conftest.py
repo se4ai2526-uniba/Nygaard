@@ -29,12 +29,17 @@ def temp_models_dir(tmp_path):
 def sample_parquet_data_java():
     """Generate sample DataFrame similar to real Java dataset."""
     data = {
-        "index": [1, 2, 15],
-        "class": ["Abfss.java", "AbstractContractGetFileStatusTest.java", "AbstractContractGetFileStatusTest.java"],
-        "comment_sentence": ["this impl delegates to the old filesystem", "test getfilestatus and related listing operations.", "a filesystem filter which exposes the protected method"],
-        "partition": [0, 0, 0],
-        "combo": ["this impl delegates to the old filesystem | Abfss.java", "test getfilestatus and related listing operations. | AbstractContractGetFileStatusTest.java", "a filesystem filter which exposes the protected method | AbstractContractGetFileStatusTest.java"],
-        "labels": [[0, 0, 1, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0, 0], [0, 0, 1, 0, 0, 0, 0]],  # Real labels from Java dataset
+        "index": list(range(20)),
+        "class": [
+            "Abfss.java" if i % 2 == 0 else "AbstractContractGetFileStatusTest.java"
+            for i in range(20)
+        ],
+        "comment_sentence": [f"comment {i}" for i in range(20)],
+        "partition": [0] * 20,
+        "combo": [f"comment {i} | class_{i}" for i in range(20)],
+        "labels": [
+            [0, 0, 1, 0, 0, 0, 0] if i % 2 == 0 else [1, 0, 0, 0, 0, 0, 0] for i in range(20)
+        ],
     }
     return pd.DataFrame(data)
 
@@ -43,12 +48,15 @@ def sample_parquet_data_java():
 def sample_parquet_data_python():
     """Generate sample DataFrame similar to real Python dataset."""
     data = {
-        "index": [1, 2, 3],
-        "class": ["module.py", "parser.py", "utils.py"],
-        "comment_sentence": ["initialize the module", "parse configuration from file", "utility function for processing"],
-        "partition": [0, 0, 0],
-        "combo": ["initialize the module | module.py", "parse configuration from file | parser.py", "utility function for processing | utils.py"],
-        "labels": [[1, 0, 0, 0, 0], [0, 1, 0, 0, 0], [1, 1, 0, 0, 0]],  # Real labels from Python dataset (5 labels)
+        "index": list(range(20)),
+        "class": [
+            "module.py" if i % 3 == 0 else "parser.py" if i % 3 == 1 else "utils.py"
+            for i in range(20)
+        ],
+        "comment_sentence": [f"comment {i}" for i in range(20)],
+        "partition": [0] * 20,
+        "combo": [f"comment {i} | class_{i}" for i in range(20)],
+        "labels": [[1, 0, 0, 0, 0] if i % 2 == 0 else [0, 1, 0, 0, 0] for i in range(20)],
     }
     return pd.DataFrame(data)
 
@@ -57,12 +65,14 @@ def sample_parquet_data_python():
 def sample_parquet_data_pharo():
     """Generate sample DataFrame similar to real Pharo dataset."""
     data = {
-        "index": [1, 2, 3],
-        "class": ["Object", "String", "Array"],
-        "comment_sentence": ["object initialization", "string concatenation method", "array element access"],
-        "partition": [0, 0, 0],
-        "combo": ["object initialization | Object", "string concatenation method | String", "array element access | Array"],
-        "labels": [[0, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0]],  # Real labels from Pharo dataset (4 labels)
+        "index": list(range(20)),
+        "class": [
+            "Object" if i % 3 == 0 else "String" if i % 3 == 1 else "Array" for i in range(20)
+        ],
+        "comment_sentence": [f"comment {i}" for i in range(20)],
+        "partition": [0] * 20,
+        "combo": [f"comment {i} | class_{i}" for i in range(20)],
+        "labels": [[0, 1, 0, 0] if i % 2 == 0 else [1, 0, 0, 0] for i in range(20)],
     }
     return pd.DataFrame(data)
 
@@ -80,12 +90,14 @@ def java_setfit_model():
     model = SetFitModel.from_pretrained("NLBSE/nlbse26_java")
     return model
 
+
 @pytest.fixture
 def python_setfit_model():
     """Load a real SetFit model for testing with realistic embeddings."""
     # Use a lightweight model suitable for testing
     model = SetFitModel.from_pretrained("NLBSE/nlbse26_python")
     return model
+
 
 @pytest.fixture
 def pharo_setfit_model():
@@ -144,9 +156,7 @@ def sample_labels():
 @pytest.fixture
 def monkeypatch_config(monkeypatch, temp_data_dir, temp_models_dir):
     """Monkeypatch config paths to use temporary directories."""
-    monkeypatch.setattr(
-        "nygaardcodecommentclassification.config.DATA_DIR", temp_data_dir
-    )
+    monkeypatch.setattr("nygaardcodecommentclassification.config.DATA_DIR", temp_data_dir)
     monkeypatch.setattr(
         "nygaardcodecommentclassification.config.RAW_DATA_DIR", temp_data_dir / "raw"
     )
@@ -154,9 +164,89 @@ def monkeypatch_config(monkeypatch, temp_data_dir, temp_models_dir):
         "nygaardcodecommentclassification.config.PROCESSED_DATA_DIR",
         temp_data_dir / "processed",
     )
-    monkeypatch.setattr(
-        "nygaardcodecommentclassification.config.MODELS_DIR", temp_models_dir
+    monkeypatch.setattr("nygaardcodecommentclassification.config.MODELS_DIR", temp_models_dir)
+
+
+@pytest.fixture
+def sample_train_test_data(temp_data_dir, sample_parquet_data_java):
+    """Create temporary train/test data with embeddings and labels for CatBoost training."""
+    processed_dir = temp_data_dir / "processed"
+
+    # Create embeddings for train and test splits
+    train_embeddings = np.random.rand(10, 384).astype(np.float32)
+    test_embeddings = np.random.rand(5, 384).astype(np.float32)
+
+    # Create labels for train and test splits (7 labels for Java)
+    train_labels = np.random.randint(0, 2, size=(10, 7)).astype(np.float32)
+    test_labels = np.random.randint(0, 2, size=(5, 7)).astype(np.float32)
+
+    # Save to numpy files
+    np.save(processed_dir / "embeddings_java_train.npy", train_embeddings)
+    np.save(processed_dir / "embeddings_java_test.npy", test_embeddings)
+    np.save(processed_dir / "labels_java_train.npy", train_labels)
+    np.save(processed_dir / "labels_java_test.npy", test_labels)
+
+    return temp_data_dir
+
+
+@pytest.fixture
+def sample_trained_models(temp_models_dir, monkeypatch):
+    """Create sample trained CatBoost and SetFit models for prediction testing."""
+    from unittest.mock import MagicMock
+
+    from catboost import CatBoostClassifier
+    import joblib
+    from sklearn.multioutput import MultiOutputClassifier
+
+    # Create CatBoost model directory and file
+    catboost_dir = temp_models_dir / "java" / "embeddings"
+    catboost_dir.mkdir(parents=True, exist_ok=True)
+
+    # Create a mock trained model
+    mock_model = MultiOutputClassifier(
+        CatBoostClassifier(iterations=10, verbose=0, random_state=42, allow_writing_files=False)
     )
+    # Dummy fit with random data
+    X_dummy = np.random.rand(5, 384)
+    y_dummy = np.random.randint(0, 2, (5, 7))
+    mock_model.fit(X_dummy, y_dummy)
+
+    joblib.dump(mock_model, catboost_dir / "catboost.pkl")
+
+    # Create SetFit model directory
+    setfit_dir = temp_models_dir / "java" / "sentence_transformers" / "paraphrase-MiniLM-L3-v2"
+    setfit_dir.mkdir(parents=True, exist_ok=True)
+
+    # Create a mock SetFit model
+    mock_setfit = MagicMock()
+    joblib.dump(mock_setfit, setfit_dir / "model.pkl")
+
+    return temp_models_dir
+
+
+@pytest.fixture
+def mock_optuna_study():
+    """Create a mock Optuna study with reasonable parameters."""
+    from unittest.mock import MagicMock
+
+    mock_study = MagicMock()
+    mock_study.best_params = {
+        "iterations": 150,
+        "learning_rate": 0.05,
+    }
+    return mock_study
+
+
+@pytest.fixture
+def mock_mlflow_client():
+    """Create a mock MLflow client."""
+    from unittest.mock import MagicMock
+
+    mock_client = MagicMock()
+    mock_experiment = MagicMock()
+    mock_experiment.lifecycle_stage = "active"
+    mock_client.get_experiment_by_name.return_value = mock_experiment
+    return mock_client
 
 
 @pytest.fixture(autouse=True)
