@@ -12,21 +12,12 @@ import numpy as np
 from setfit import SetFitModel
 import torch
 
-from nygaardcodecommentclassification.config import (
-    FEATURE_TYPES,
-    LABELS,
-    LANGUAGES,
-    MODELS_DIR,
-    PROCESSED_DATA_DIR,
-    RAW_DATA_DIR,
-    SEED,
-    SENTENCE_TRANSFORMER_MODELS,
-)
+from nygaardcodecommentclassification import config
 
-random.seed(SEED)
-torch.manual_seed(SEED)
+random.seed(config.SEED)
+torch.manual_seed(config.SEED)
 if torch.cuda.is_available():
-    torch.cuda.manual_seed_all(SEED)
+    torch.cuda.manual_seed_all(config.SEED)
 
 logger = logging.getLogger(__name__)
 
@@ -34,12 +25,12 @@ logger = logging.getLogger(__name__)
 def discover_models():
     """Discover trained models on disk grouped by language and feature type."""
     models = []
-    if MODELS_DIR.exists():
-        for lang_dir in MODELS_DIR.iterdir():
+    if config.MODELS_DIR.exists():
+        for lang_dir in config.MODELS_DIR.iterdir():
             lang = lang_dir.name
             # Look for CatBoost models in feature_type subdirectories
             for feature_dir in lang_dir.iterdir():
-                if feature_dir.is_dir() and feature_dir.name in FEATURE_TYPES:
+                if feature_dir.is_dir() and feature_dir.name in config.FEATURE_TYPES:
                     cb_path = feature_dir / "catboost.pkl"
                     if cb_path.exists():
                         models.append(
@@ -54,7 +45,7 @@ def discover_models():
             # Look for Sentence Transformer models (including SetFit variants)
             st_dir = lang_dir / "sentence_transformers"
             if st_dir.exists():
-                for model_name in SENTENCE_TRANSFORMER_MODELS.keys():
+                for model_name in config.SENTENCE_TRANSFORMER_MODELS.keys():
                     model_dir = st_dir / model_name
                     if model_dir.exists():
                         st_model_path = model_dir / "model.pkl"
@@ -126,7 +117,13 @@ def compute_model_scores(y_true, y_pred, lan):
 
         f1_scores.append(f1)
         category_scores.append(
-            {"lan": lan, "cat": LABELS[lan][i], "precision": precision, "recall": recall, "f1": f1}
+            {
+                "lan": lan,
+                "cat": config.LABELS[lan][i],
+                "precision": precision,
+                "recall": recall,
+                "f1": f1,
+            }
         )
 
     return category_scores, np.mean(f1_scores)
@@ -147,7 +144,7 @@ def profiler_prediction(model, data, feature_type, iterations=10, embedder=None,
                 if prepared_data is None:
                     prepared_data = data
 
-            if feature_type in FEATURE_TYPES:
+            if feature_type in config.FEATURE_TYPES:
                 y_pred = model.predict(prepared_data)
                 y_pred = y_pred.T if y_pred.ndim > 1 else y_pred
             else:
@@ -162,10 +159,10 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
     """Run inference and logging for a single language-specific model."""
     logger.info(f"Evaluating model: {lang} - {feature_type} - {model_type}")
     # Load test labels
-    labels_path = PROCESSED_DATA_DIR / f"labels_{lang}_test.npy"
+    labels_path = config.PROCESSED_DATA_DIR / f"labels_{lang}_test.npy"
     if not labels_path.exists():
         logger.error(f"Labels not found: {labels_path}")
-        return
+        return None
     y_true = np.load(labels_path).T
 
     if model_type == "catboost":
@@ -212,7 +209,9 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
             ds = load_dataset(
                 "parquet",
                 data_files={
-                    f"{lang}_test": str(RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet")
+                    f"{lang}_test": str(
+                        config.RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet"
+                    )
                 },
             )
             data_input = ds[f"{lang}_test"][:]["combo"]
@@ -265,7 +264,9 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
         logger.info(f"SentenceTransformer model {model_name} for {lang} logged to MLflow")
         ds = load_dataset(
             "parquet",
-            data_files={f"{lang}_test": str(RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet")},
+            data_files={
+                f"{lang}_test": str(config.RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet")
+            },
         )
         logger.info(f"Dataset loaded for {lang}")
         dataset_source = mlflow.data.from_huggingface(
@@ -342,18 +343,23 @@ def main():
             mlflow.log_param("num_models", len(model_group))
             mlflow.log_param(
                 "languages",
-                ",".join([lang for lang in LANGUAGES if languages_dict[lang] is not None]),
+                ",".join([lang for lang in config.LANGUAGES if languages_dict[lang] is not None]),
             )
 
             total_flops = 0.0
             total_time = 0.0
             scores = []
-            for lang in LANGUAGES:
+            for lang in config.LANGUAGES:
                 model_info = languages_dict[lang]
                 model_path = model_info["path"]
                 gflops, category_scores, f1_mean, runtime = run_model_by_lang(
                     model_info, model_path, lang, feature_type, model_type
                 )
+                if gflops is None or category_scores is None or f1_mean is None or runtime is None:
+                    logger.warning(
+                        f"Skipping metrics aggregation for {lang} due to previous errors."
+                    )
+                    continue
                 total_flops += gflops
                 total_time += runtime
                 scores.extend(category_scores)
@@ -363,7 +369,7 @@ def main():
                 language_metrics[lang]["flops"] = gflops
 
             mlflow_metrics = {}
-            for lang in LANGUAGES:
+            for lang in config.LANGUAGES:
                 mlflow_metrics[f"{lang}_precision"] = np.mean(
                     [score["precision"] for score in scores if score["lan"] == lang]
                 )
@@ -375,9 +381,9 @@ def main():
                 mlflow_metrics[f"{lang}_flops"] = language_metrics[lang]["flops"]
 
             # Calculate and log the averages
-            f1_values = [language_metrics[lang]["f1"] for lang in LANGUAGES]
-            time_values = [language_metrics[lang]["time"] for lang in LANGUAGES]
-            flops_values = [language_metrics[lang]["flops"] for lang in LANGUAGES]
+            f1_values = [language_metrics[lang]["f1"] for lang in config.LANGUAGES]
+            time_values = [language_metrics[lang]["time"] for lang in config.LANGUAGES]
+            flops_values = [language_metrics[lang]["flops"] for lang in config.LANGUAGES]
 
             f1_mean = np.mean(f1_values)
             time_mean = np.mean(time_values)
