@@ -125,3 +125,26 @@ def test_labels_are_binary(all_datasets, dataset_key):
     assert set(unique_values).issubset({0, 1}), (
         f"{dataset_key}: Labels should be 0 or 1, found: {unique_values}"
     )
+
+
+@pytest.mark.parametrize(
+    "dataset_key",
+    ["java_train", "java_test", "python_train", "python_test", "pharo_train", "pharo_test"],
+)
+def test_at_least_one_label_per_sample(all_datasets, dataset_key):
+    """Test that each sample has at least one active label.
+
+    All-zero labels indicate missing annotations.
+    This is a critical data quality check not covered by Deepchecks.
+    """
+    if dataset_key not in all_datasets:
+        pytest.skip(f"Dataset {dataset_key} not found")
+
+    df = all_datasets[dataset_key]
+    labels = np.vstack(df["labels"].values)
+
+    # Sum across label dimension - should be >= 1 for each sample
+    labels_per_sample = labels.sum(axis=1)
+    zero_label_samples = (labels_per_sample == 0).sum()
+
+    assert zero_label_samples == 0, f"{dataset_key}: {zero_label_samples} samples have no labels"
