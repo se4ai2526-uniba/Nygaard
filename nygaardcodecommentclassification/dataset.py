@@ -3,22 +3,22 @@ import os
 
 from datasets import load_dataset
 
-from config import DATASET_NAME, RAW_DATA_DIR
+from nygaardcodecommentclassification import config
 
 
 def main():
     """Download the dataset and save each split into the raw data directory."""
-    os.makedirs(RAW_DATA_DIR, exist_ok=True)
+    os.makedirs(config.RAW_DATA_DIR, exist_ok=True)
 
     logger = logging.getLogger(__name__)
     logger.info("Starting raw dataset download from Hugging Face...")
-    logger.info(f"Loading dataset '{DATASET_NAME}' from Hugging Face...")
+    logger.info(f"Loading dataset '{config.DATASET_NAME}' from Hugging Face...")
 
-    ds = load_dataset(DATASET_NAME)
+    ds = load_dataset(config.DATASET_NAME)
 
     for split_name, split in ds.items():
         out_name = f"{split_name}-00000-of-00001.parquet"
-        out_path = RAW_DATA_DIR / out_name
+        out_path = config.RAW_DATA_DIR / out_name
 
         logger.info(f"Saving split '{split_name}' to: {out_path}")
 
