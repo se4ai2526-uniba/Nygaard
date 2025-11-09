@@ -37,3 +37,35 @@ def test_no_empty_comments(all_datasets, dataset_key):
     empty_count = (df["combo"].str.strip() == "").sum()
 
     assert empty_count == 0, f"{dataset_key}: Found {empty_count} empty 'combo' values"
+
+
+@pytest.mark.parametrize(
+    "dataset_key,min_length",
+    [
+        ("java_train", 10),
+        ("java_test", 10),
+        ("python_train", 10),
+        ("python_test", 10),
+        ("pharo_train", 10),
+        ("pharo_test", 10),
+    ],
+)
+def test_minimum_comment_length(all_datasets, dataset_key, min_length):
+    """Test that comments meet minimum length requirement.
+
+    Project-specific requirement: Comments should be at least 10 chars.
+    While Deepchecks analyzes text length distribution, this enforces
+    our specific business rule.
+
+    Warning: Very short comments may not provide enough context.
+    """
+    if dataset_key not in all_datasets:
+        pytest.skip(f"Dataset {dataset_key} not found")
+
+    df = all_datasets[dataset_key]
+    df["combo_length"] = df["combo"].fillna("").str.len()
+    short_comments = (df["combo_length"] < min_length).sum()
+
+    assert short_comments == 0, (
+        f"{dataset_key}: Found {short_comments} comments shorter than {min_length} characters"
+    )
