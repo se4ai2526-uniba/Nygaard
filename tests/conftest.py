@@ -28,6 +28,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import nygaardcodecommentclassification.config as config
+
 
 @pytest.fixture
 def temp_data_dir(tmp_path):
@@ -593,3 +595,44 @@ def reset_random_seeds():
             torch.cuda.manual_seed_all(42)
     except ImportError:
         pass
+
+
+@pytest.fixture(scope="session")
+def all_datasets():
+    """Load all raw datasets once for the entire test session.
+
+    Returns:
+        dict: Dictionary mapping 'lang_split' → DataFrame
+
+    Example keys: 'java_train', 'python_test', 'pharo_train'
+
+    Note: Uses scope="session" to load data only once, improving performance.
+    """
+    datasets = {}
+    for lang in config.LANGUAGES:
+        for split in config.SPLITS:
+            file_path = config.RAW_DATA_DIR / f"{lang}_{split}-00000-of-00001.parquet"
+            if file_path.exists():
+                datasets[f"{lang}_{split}"] = pd.read_parquet(file_path)
+            else:
+                raise FileNotFoundError(f"Dataset file not found: {file_path}")
+    return datasets
+
+
+@pytest.fixture(scope="session")
+def datasets_by_language(all_datasets):
+    """Organize datasets by language for train/test comparison.
+
+    Returns:
+        dict: Nested dict {lang: {'train': df, 'test': df}}
+
+    Example:
+        datasets_by_language['java']['train'] → java_train DataFrame
+    """
+    by_lang = {}
+    for lang in config.LANGUAGES:
+        by_lang[lang] = {
+            "train": all_datasets.get(f"{lang}_train"),
+            "test": all_datasets.get(f"{lang}_test"),
+        }
+    return by_lang
