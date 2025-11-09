@@ -167,3 +167,25 @@ def test_train_test_columns_match(datasets_by_language, language):
         f"{language}: Train columns {train_df.columns.tolist()} != "
         f"Test columns {test_df.columns.tolist()}"
     )
+
+
+@pytest.mark.parametrize("language", ["java", "python", "pharo"])
+def test_train_test_label_dimensions_match(datasets_by_language, language):
+    """Test that train and test have same number of labels.
+
+    Critical: Model trained on N labels must predict N labels.
+    This is a schema validation, not covered by Deepchecks.
+    """
+    train_df = datasets_by_language[language]["train"]
+    test_df = datasets_by_language[language]["test"]
+
+    if train_df is None or test_df is None:
+        pytest.skip(f"{language}: train or test split not found")
+
+    train_labels = np.vstack(train_df["labels"].values)
+    test_labels = np.vstack(test_df["labels"].values)
+
+    assert train_labels.shape[1] == test_labels.shape[1], (
+        f"{language}: Train has {train_labels.shape[1]} labels, "
+        f"test has {test_labels.shape[1]} labels"
+    )
