@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 
@@ -68,4 +69,37 @@ def test_minimum_comment_length(all_datasets, dataset_key, min_length):
 
     assert short_comments == 0, (
         f"{dataset_key}: Found {short_comments} comments shorter than {min_length} characters"
+    )
+
+
+@pytest.mark.parametrize(
+    "dataset_key,expected_num_labels",
+    [
+        ("java_train", 7),
+        ("java_test", 7),
+        ("python_train", 5),
+        ("python_test", 5),
+        ("pharo_train", 6),
+        ("pharo_test", 6),
+    ],
+)
+def test_label_dimensions(all_datasets, dataset_key, expected_num_labels):
+    """Test that labels have correct dimensions.
+
+    Each language has a different number of label categories:
+    - Java: 7 labels
+    - Python: 5 labels
+    - Pharo: 6 labels
+
+    This is a schema validation, not statistical analysis.
+    Deepchecks analyzes label distribution, not schema structure.
+    """
+    if dataset_key not in all_datasets:
+        pytest.skip(f"Dataset {dataset_key} not found")
+
+    df = all_datasets[dataset_key]
+    labels = np.vstack(df["labels"].values)
+
+    assert labels.shape[1] == expected_num_labels, (
+        f"{dataset_key}: Expected {expected_num_labels} labels, got {labels.shape[1]}"
     )
