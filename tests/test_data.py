@@ -103,3 +103,25 @@ def test_label_dimensions(all_datasets, dataset_key, expected_num_labels):
     assert labels.shape[1] == expected_num_labels, (
         f"{dataset_key}: Expected {expected_num_labels} labels, got {labels.shape[1]}"
     )
+
+
+@pytest.mark.parametrize(
+    "dataset_key",
+    ["java_train", "java_test", "python_train", "python_test", "pharo_train", "pharo_test"],
+)
+def test_labels_are_binary(all_datasets, dataset_key):
+    """Test that all label values are 0 or 1.
+
+    Multi-label classification requires binary indicators.
+    This is a data type validation, not covered by Deepchecks.
+    """
+    if dataset_key not in all_datasets:
+        pytest.skip(f"Dataset {dataset_key} not found")
+
+    df = all_datasets[dataset_key]
+    labels = np.vstack(df["labels"].values)
+
+    unique_values = np.unique(labels)
+    assert set(unique_values).issubset({0, 1}), (
+        f"{dataset_key}: Labels should be 0 or 1, found: {unique_values}"
+    )
