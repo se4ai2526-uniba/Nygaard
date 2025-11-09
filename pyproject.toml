@@ -19,6 +19,7 @@ dependencies = [
     "catboost>=1.2.8",
     "dagshub>=0.6.3",
     "datasets==4.3.0",
+    "deepchecks[nlp]>=0.19.1",
     "loguru",
     "mkdocs",
     "mlflow==2.22.0",
