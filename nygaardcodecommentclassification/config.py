@@ -43,6 +43,7 @@ SEED = 42
 SENTENCE_TRANSFORMER_MODELS = {
     "paraphrase-MiniLM-L3-v2": "sentence-transformers/paraphrase-MiniLM-L3-v2",
 }
+SPLITS = ["train", "test"]
 
 # If tqdm is installed, configure loguru with tqdm.write
 # https://github.com/Delgan/loguru/issues/135
