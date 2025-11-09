@@ -148,3 +148,22 @@ def test_at_least_one_label_per_sample(all_datasets, dataset_key):
     zero_label_samples = (labels_per_sample == 0).sum()
 
     assert zero_label_samples == 0, f"{dataset_key}: {zero_label_samples} samples have no labels"
+
+
+@pytest.mark.parametrize("language", ["java", "python", "pharo"])
+def test_train_test_columns_match(datasets_by_language, language):
+    """Test that train and test splits have identical columns.
+
+    Critical: Ensures data pipeline consistency.
+    This is a schema validation, not covered by Deepchecks.
+    """
+    train_df = datasets_by_language[language]["train"]
+    test_df = datasets_by_language[language]["test"]
+
+    if train_df is None or test_df is None:
+        pytest.skip(f"{language}: train or test split not found")
+
+    assert list(train_df.columns) == list(test_df.columns), (
+        f"{language}: Train columns {train_df.columns.tolist()} != "
+        f"Test columns {test_df.columns.tolist()}"
+    )
