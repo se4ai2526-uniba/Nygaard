@@ -1,3 +1,5 @@
+from deepchecks.nlp import TextData
+from deepchecks.nlp.suites import train_test_validation
 import numpy as np
 import pytest
 
@@ -189,3 +191,41 @@ def test_train_test_label_dimensions_match(datasets_by_language, language):
         f"{language}: Train has {train_labels.shape[1]} labels, "
         f"test has {test_labels.shape[1]} labels"
     )
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("language", ["java", "python", "pharo"])
+def test_deepchecks_train_test_validation(datasets_by_language, language):
+    """Run Deepchecks NLP train-test validation suite."""
+    train_df = datasets_by_language[language]["train"]
+    test_df = datasets_by_language[language]["test"]
+    # Convert multi-label to single primary label for Deepchecks
+    train_labels = np.vstack(train_df["labels"].values)
+    test_labels = np.vstack(test_df["labels"].values)
+    train_df = train_df.copy()
+    test_df = test_df.copy()
+    train_df["primary_label"] = train_labels.argmax(axis=1)
+    test_df["primary_label"] = test_labels.argmax(axis=1)
+
+    # Create TextData objects
+    text_train = TextData(
+        raw_text=train_df["combo"].tolist(),
+        label=train_df["primary_label"].tolist(),
+        task_type="text_classification",
+    )
+
+    text_test = TextData(
+        raw_text=test_df["combo"].tolist(),
+        label=test_df["primary_label"].tolist(),
+        task_type="text_classification",
+    )
+
+    # Run validation suite
+    suite = train_test_validation()
+    result = suite.run(train_dataset=text_train, test_dataset=text_test)
+
+    # Check if validation passed
+    passed = result.passed()
+
+    if not passed:
+        raise AssertionError(f"{language}: Deepchecks validation found issues")
