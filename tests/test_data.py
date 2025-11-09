@@ -227,5 +227,4 @@ def test_deepchecks_train_test_validation(datasets_by_language, language):
     # Check if validation passed
     passed = result.passed()
 
-    if not passed:
-        raise AssertionError(f"{language}: Deepchecks validation found issues")
+    assert passed, f"{language}: Deepchecks validation found issues"
