@@ -24,6 +24,8 @@ FIGURES_DIR = REPORTS_DIR / "figures"
 # Defined by us
 DATASET_NAME = "NLBSE/nlbse26-code-comment-classification"
 LANGUAGES = ["java", "python", "pharo"]
+SPLITS = ["train", "test"]
+LANGUAGES_SPLITS = [f"{lang}_{split}" for lang in LANGUAGES for split in SPLITS]
 FEATURE_TYPES = ["embeddings"]
 LABELS = {
     "java": ["summary", "Ownership", "Expand", "usage", "Pointer", "deprecation", "rational"],
@@ -43,7 +45,6 @@ SEED = 42
 SENTENCE_TRANSFORMER_MODELS = {
     "paraphrase-MiniLM-L3-v2": "sentence-transformers/paraphrase-MiniLM-L3-v2",
 }
-SPLITS = ["train", "test"]
 
 # If tqdm is installed, configure loguru with tqdm.write
 # https://github.com/Delgan/loguru/issues/135

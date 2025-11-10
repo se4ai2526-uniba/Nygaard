@@ -1,5 +1,6 @@
 """Training entry points for the Nygaard code comment classifiers."""
 
+import argparse
 import json
 import logging
 import time
@@ -172,26 +173,37 @@ def train_catboost(lang: str, feature_type: str):
         logger.info(f"CatBoost for {lang} ({feature_type}) saved to {cb_path}")
 
 
-def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
+def train_sentence_transformer(
+    lang: str, model_name: str, model_path_hf: str, input_dir: str = "raw"
+):
     """Fine-tune a SetFit sentence transformer for the provided language.
     Args:
         lang: Language key matching the Hugging Face parquet dataset.
         model_name: Local alias for the Hugging Face SetFit checkpoint.
         model_path_hf: Fully qualified identifier to load from Hugging Face Hub.
+        input_dir: Input directory: "raw" for raw data (default) or "clean" for cleaned data.
     """
+    # Map alias to actual directory
+    if input_dir == "raw":
+        data_dir = config.RAW_DATA_DIR
+        file_suffix = "00000-of-00001"
+    elif input_dir == "clean":
+        data_dir = config.INTERIM_DATA_DIR
+        file_suffix = "cleaned-00000-of-00001"
+    else:
+        raise ValueError(f"Invalid input_dir: {input_dir}. Must be 'raw' or 'clean'.")
+
     logger.info(f"=== TRAIN: {lang} - SentenceTransformer ({model_name}) ===")
     train_dataset = load_dataset(
         "parquet",
-        data_files={
-            f"{lang}_train": str(config.RAW_DATA_DIR / f"{lang}_train-00000-of-00001.parquet")
-        },
+        data_files={f"{lang}_train": str(data_dir / f"{lang}_train-{file_suffix}.parquet")},
     )
 
     train_texts = train_dataset[f"{lang}_train"]["combo"]
     train_labels = train_dataset[f"{lang}_train"]["labels"]
 
     train_texts_split, val_texts, train_labels_split, val_labels = train_test_split(
-        train_texts, train_labels, test_size=0.95, random_state=config.SEED
+        train_texts, train_labels, test_size=0.9, random_state=config.SEED
     )
     logger.info(f"Train/Val split for {lang}: {len(train_texts_split)} / {len(val_texts)}")
     experiment_name = f"nygaard_training_{lang}_sentence_transformer_{model_name}"
@@ -286,18 +298,33 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
             traceback.print_exc()
 
 
-def main():
-    """Configure MLflow and orchestrate CatBoost and SetFit training runs."""
+def main(input_dir: str = "raw"):
+    """Configure MLflow and orchestrate CatBoost and SetFit training runs.
+
+    Args:
+        input_dir: Input directory: "raw" for raw data (default) or "clean" for cleaned data.
+    """
     dagshub.init(repo_owner="se4ai2526-uniba", repo_name="Nygaard", mlflow=True)
     for lang in config.LANGUAGES:
         for feature_type in config.FEATURE_TYPES:
             train_catboost(lang, feature_type)
         for model_name, model_path_hf in config.SENTENCE_TRANSFORMER_MODELS.items():
-            train_sentence_transformer(lang, model_name, model_path_hf)
+            train_sentence_transformer(lang, model_name, model_path_hf, input_dir=input_dir)
 
 
 if __name__ == "__main__":
     log_fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     logging.basicConfig(level=logging.INFO, format=log_fmt)
     print("GPU available:", torch.cuda.is_available())
-    main()
+
+    parser = argparse.ArgumentParser(description="Train CatBoost and SetFit models.")
+    parser.add_argument(
+        "--input-dir",
+        type=str,
+        choices=["raw", "clean"],
+        default="raw",
+        help="Input directory: 'raw' for raw data (default) or 'clean' for cleaned data.",
+    )
+    args = parser.parse_args()
+
+    main(input_dir=args.input_dir)

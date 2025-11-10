@@ -1,3 +1,4 @@
+import argparse
 import os
 
 from loguru import logger
@@ -19,6 +20,7 @@ def main(
     emb_name: str = "embeddings_{split}.npy",
     labels_name: str = "labels_{split}.npy",
     model_name: str = "NLBSE/nlbse26_{lang}",
+    input_dir: str = "raw",
 ):
     """Generate embeddings and label arrays for the requested splits.
 
@@ -34,19 +36,32 @@ def main(
         Filename template for the label numpy outputs.
     model_name: str
         Hugging Face identifier of the sentence embedding model, parameterised by language.
+    input_dir: str
+        Input directory: "raw" for raw data or "clean" for cleaned data.
     """
+    # Map alias to actual directory
+    if input_dir == "raw":
+        data_dir = config.RAW_DATA_DIR
+        file_suffix = "00000-of-00001"
+    elif input_dir == "clean":
+        data_dir = config.INTERIM_DATA_DIR
+        file_suffix = "cleaned-00000-of-00001"
+    else:
+        raise ValueError(f"Invalid input_dir: {input_dir}. Must be 'raw' or 'clean'.")
+
     os.makedirs(config.PROCESSED_DATA_DIR, exist_ok=True)
     splits_list = [s.strip() for s in splits.split(",") if s.strip()]
     langs = sorted({s.split("_")[0] for s in splits_list if "_" in s})
     logger.info(f"Loading embedding model: {model_name}")
+    logger.info(f"Using input directory: {data_dir}")
 
     for lang in langs:
         embedder = SetFitModel.from_pretrained(model_name.format(lang=lang))
         logger.info(f"=== Processing language: {lang} ===")
         train_split = f"{lang}_train"
         test_split = f"{lang}_test"
-        train_file = config.RAW_DATA_DIR / f"{train_split}-00000-of-00001.parquet"
-        test_file = config.RAW_DATA_DIR / f"{test_split}-00000-of-00001.parquet"
+        train_file = data_dir / f"{train_split}-{file_suffix}.parquet"
+        test_file = data_dir / f"{test_split}-{file_suffix}.parquet"
 
         # === TRAIN SPLIT ===
         if not train_file.exists():
@@ -104,4 +119,17 @@ def main(
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Generate embeddings and labels for datasets.")
+
+    parser.add_argument(
+        "--input-dir",
+        type=str,
+        choices=["raw", "clean"],
+        default="raw",
+        help="Input directory: 'raw' for raw data (default) or 'clean' for cleaned data.",
+    )
+    args = parser.parse_args()
+
+    main(
+        input_dir=args.input_dir,
+    )
