@@ -1,27 +1,34 @@
 stages:
   download_data:
-    cmd: uv run nygaardcodecommentclassification/dataset.py
+    cmd: uv run nygaardcodecommentclassification/dataset.py download
     deps:
     - nygaardcodecommentclassification/dataset.py
     outs:
     - data/raw
-  process_data:
-    cmd: uv run nygaardcodecommentclassification/features.py
+  clean_data:
+    cmd: uv run nygaardcodecommentclassification/dataset.py clean
     deps:
     - data/raw
+    - nygaardcodecommentclassification/dataset.py
+    outs:
+    - data/interim
+  process_data:
+    cmd: uv run nygaardcodecommentclassification/features.py --input-dir clean
+    deps:
+    - data/interim
     - nygaardcodecommentclassification/features.py
     outs:
     - data/processed
   train:
-    cmd: uv run nygaardcodecommentclassification/modeling/train.py
+    cmd: uv run nygaardcodecommentclassification/modeling/train.py --input-dir clean
     deps:
-    - data/raw
+    - data/interim
     - data/processed
     - nygaardcodecommentclassification/modeling/train.py
     outs:
     - models/
   evaluate:
-    cmd: uv run nygaardcodecommentclassification/modeling/predict.py
+    cmd: uv run nygaardcodecommentclassification/modeling/predict.py --input-dir clean
     deps:
     - models/java
     - models/pharo

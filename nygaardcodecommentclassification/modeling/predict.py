@@ -1,5 +1,6 @@
 """Model evaluation pipeline that logs metrics and artifacts to MLflow."""
 
+import argparse
 import logging
 import random
 import time
@@ -13,6 +14,10 @@ from setfit import SetFitModel
 import torch
 
 from nygaardcodecommentclassification import config
+from nygaardcodecommentclassification.dataset import (
+    clean_combo_whitespace_single,
+    remove_java_extension_single,
+)
 
 random.seed(config.SEED)
 torch.manual_seed(config.SEED)
@@ -20,6 +25,27 @@ if torch.cuda.is_available():
     torch.cuda.manual_seed_all(config.SEED)
 
 logger = logging.getLogger(__name__)
+
+
+def apply_raw_data_cleaning(data_list, lang, input_dir):
+    """Apply cleaning transformations to raw data.
+
+    When using raw data, apply clean_whitespace_in_combo and remove_java_extension
+    for Java splits to match the cleaned data processing.
+    """
+    if input_dir != "raw":
+        return data_list
+
+    cleaned_data = []
+    for item in data_list:
+        # Apply whitespace cleaning
+        item = clean_combo_whitespace_single(item)
+        # Apply Java extension removal
+        if lang == "java":
+            item = remove_java_extension_single(item)
+        cleaned_data.append(item)
+
+    return cleaned_data
 
 
 def discover_models():
@@ -155,9 +181,20 @@ def profiler_prediction(model, data, feature_type, iterations=10, embedder=None,
     return y_pred, runtime, gflops  # , prepared_data
 
 
-def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
+def run_model_by_lang(model_info, model_path, lang, feature_type, model_type, input_dir="raw"):
     """Run inference and logging for a single language-specific model."""
+    # Map alias to actual directory
+    if input_dir == "raw":
+        data_dir = config.RAW_DATA_DIR
+        file_suffix = "00000-of-00001"
+    elif input_dir == "clean":
+        data_dir = config.INTERIM_DATA_DIR
+        file_suffix = "cleaned-00000-of-00001"
+    else:
+        raise ValueError(f"Invalid input_dir: {input_dir}. Must be 'raw' or 'clean'.")
+
     logger.info(f"Evaluating model: {lang} - {feature_type} - {model_type}")
+    logger.info(f"Using input directory: {data_dir}")
     # Load test labels
     labels_path = config.PROCESSED_DATA_DIR / f"labels_{lang}_test.npy"
     if not labels_path.exists():
@@ -208,13 +245,11 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
             embedder = SetFitModel.from_pretrained(f"NLBSE/nlbse26_{lang}")
             ds = load_dataset(
                 "parquet",
-                data_files={
-                    f"{lang}_test": str(
-                        config.RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet"
-                    )
-                },
+                data_files={f"{lang}_test": str(data_dir / f"{lang}_test-{file_suffix}.parquet")},
             )
             data_input = ds[f"{lang}_test"][:]["combo"]
+            # Apply cleaning if using raw data
+            data_input = apply_raw_data_cleaning(data_input, lang, input_dir)
         else:
             logger.error(f"Unknown feature type: {feature_type}")
             return
@@ -264,9 +299,7 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
         logger.info(f"SentenceTransformer model {model_name} for {lang} logged to MLflow")
         ds = load_dataset(
             "parquet",
-            data_files={
-                f"{lang}_test": str(config.RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet")
-            },
+            data_files={f"{lang}_test": str(data_dir / f"{lang}_test-{file_suffix}.parquet")},
         )
         logger.info(f"Dataset loaded for {lang}")
         dataset_source = mlflow.data.from_huggingface(
@@ -276,7 +309,7 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
 
         y_pred, runtime, gflops = profiler_prediction(
             model,
-            ds[f"{lang}_test"][:]["combo"],
+            apply_raw_data_cleaning(ds[f"{lang}_test"][:]["combo"], lang, input_dir),
             feature_type="sentence_transformer",
             iterations=10,
         )
@@ -289,10 +322,15 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
     return gflops, category_scores, f1_mean, runtime
 
 
-def main():
-    """Evaluate trained models, compute metrics, and log the results to MLflow."""
+def main(input_dir="raw"):
+    """Evaluate trained models, compute metrics, and log the results to MLflow.
+
+    Args:
+        input_dir: Input directory: "raw" for raw data (default) or "clean" for cleaned data.
+    """
     dagshub.init(repo_owner="se4ai2526-uniba", repo_name="Nygaard", mlflow=True)
     logger.info("Start Prediction Stage...")
+    logger.info(f"Using input directory: {input_dir}")
 
     modelsList = discover_models()
 
@@ -351,9 +389,12 @@ def main():
             scores = []
             for lang in config.LANGUAGES:
                 model_info = languages_dict[lang]
+                if model_info is None:
+                    logger.warning(f"No model found for {lang}, skipping.")
+                    continue
                 model_path = model_info["path"]
                 gflops, category_scores, f1_mean, runtime = run_model_by_lang(
-                    model_info, model_path, lang, feature_type, model_type
+                    model_info, model_path, lang, feature_type, model_type, input_dir=input_dir
                 )
                 if gflops is None or category_scores is None or f1_mean is None or runtime is None:
                     logger.warning(
@@ -425,4 +466,17 @@ def main():
 if __name__ == "__main__":
     log_fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     logging.basicConfig(level=logging.INFO, format=log_fmt)
-    main()
+
+    parser = argparse.ArgumentParser(
+        description="Evaluate trained models and log metrics to MLflow."
+    )
+    parser.add_argument(
+        "--input-dir",
+        type=str,
+        choices=["raw", "clean"],
+        default="raw",
+        help="Input directory: 'raw' for raw data (default) or 'clean' for cleaned data.",
+    )
+    args = parser.parse_args()
+
+    main(input_dir=args.input_dir)
