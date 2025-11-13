@@ -148,3 +148,445 @@ def test_minimum_functionality_pharo_st(pharo_st_model, text, expected_labels):
             break
     assert ok, "Predictions do not match expected labels"
 
+
+# ============================================================================
+# INVARIANCE TESTS
+# ============================================================================
+
+# --- CatBoost Tests ---
+
+def test_invariance_java_case_changes(java_model, java_embedder, java_test_data):
+    """Test that case changes don't significantly affect Java classification."""
+    sample = java_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type(java_model, java_embedder, base_text)
+    upper_pred = predict_comment_type(java_model, java_embedder, base_text.upper())
+    lower_pred = predict_comment_type(java_model, java_embedder, base_text.lower())
+    
+    okUpper=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and upper_pred[i]!=1:
+            okUpper=False
+            break
+    okLower=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and lower_pred[i]!=1:
+            okLower=False
+            break
+    assert okUpper, "Uppercase changed all predictions"
+    assert okLower, "Lowercase changed all predictions"
+    
+
+def test_invariance_python_case_changes(python_model, python_embedder, python_test_data):
+    """Test that case changes don't significantly affect Python classification."""
+    sample = python_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type(python_model, python_embedder, base_text)
+    upper_pred = predict_comment_type(python_model, python_embedder, base_text.upper())
+    lower_pred = predict_comment_type(python_model, python_embedder, base_text.lower())
+    okUpper=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and upper_pred[i]!=1:
+            okUpper=False
+            break
+    okLower=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and lower_pred[i]!=1:
+            okLower=False
+            break
+    assert okUpper, "Uppercase changed all predictions"
+    assert okLower, "Lowercase changed all predictions"
+    
+
+
+def test_invariance_pharo_case_changes(pharo_model, pharo_embedder, pharo_test_data):
+    """Test that case changes don't significantly affect Pharo classification."""
+    sample = pharo_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type(pharo_model, pharo_embedder, base_text)
+    upper_pred = predict_comment_type(pharo_model, pharo_embedder, base_text.upper())
+    lower_pred = predict_comment_type(pharo_model, pharo_embedder, base_text.lower())
+    
+    okUpper=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and upper_pred[i]!=1:
+            okUpper=False
+            break
+    okLower=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and lower_pred[i]!=1:
+            okLower=False
+            break
+    assert okUpper, "Uppercase changed all predictions"
+    assert okLower, "Lowercase changed all predictions"
+
+
+# --- Sentence Transformer Tests ---
+
+def test_invariance_java_case_changes_st(java_st_model, java_test_data):
+    """Test that case changes don't significantly affect Java Sentence Transformer classification."""
+    sample = java_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type_st(java_st_model, base_text)
+    upper_pred = predict_comment_type_st(java_st_model, base_text.upper())
+    lower_pred = predict_comment_type_st(java_st_model, base_text.lower())
+    
+    okUpper=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and upper_pred[i]!=1:
+            okUpper=False
+            break
+    okLower=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and lower_pred[i]!=1:
+            okLower=False
+            break
+    assert okUpper, "Uppercase changed all predictions"
+    assert okLower, "Lowercase changed all predictions"
+    
+
+def test_invariance_python_case_changes_st(python_st_model, python_test_data):
+    """Test that case changes don't significantly affect Python Sentence Transformer classification."""
+    sample = python_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type_st(python_st_model, base_text)
+    upper_pred = predict_comment_type_st(python_st_model, base_text.upper())
+    lower_pred = predict_comment_type_st(python_st_model, base_text.lower())
+    okUpper=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and upper_pred[i]!=1:
+            okUpper=False
+            break
+    okLower=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and lower_pred[i]!=1:
+            okLower=False
+            break
+    assert okUpper, "Uppercase changed all predictions"
+    assert okLower, "Lowercase changed all predictions"
+    
+
+
+def test_invariance_pharo_case_changes_st(pharo_st_model, pharo_test_data):
+    """Test that case changes don't significantly affect Pharo Sentence Transformer classification."""
+    sample = pharo_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type_st(pharo_st_model, base_text)
+    upper_pred = predict_comment_type_st(pharo_st_model, base_text.upper())
+    lower_pred = predict_comment_type_st(pharo_st_model, base_text.lower())
+    
+    okUpper=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and upper_pred[i]!=1:
+            okUpper=False
+            break
+    okLower=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and lower_pred[i]!=1:
+            okLower=False
+            break
+    assert okUpper, "Uppercase changed all predictions"
+    assert okLower, "Lowercase changed all predictions"
+
+
+
+
+def test_invariance_java_whitespace(java_model, java_embedder, java_test_data):
+    """Test that whitespace changes don't significantly affect Java classification."""
+    sample = java_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type(java_model, java_embedder, base_text)
+    
+    spaced_text = "  " + base_text + "  "
+    spaced_pred = predict_comment_type(java_model, java_embedder, spaced_text)
+    
+    multi_space_text = base_text.replace(" ", "  ")
+    multi_pred = predict_comment_type(java_model, java_embedder, multi_space_text)
+
+    ok_spaced=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and spaced_pred[i]!=1:
+            ok_spaced=False
+            break
+    ok_multi=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and multi_pred[i]!=1:
+            ok_multi=False
+            break
+    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
+    assert ok_multi, "Multiple spaces changed all predictions"
+
+def test_invariance_python_whitespace(python_model, python_embedder, python_test_data):
+    """Test that whitespace changes don't significantly affect Python classification."""
+    sample = python_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type(python_model, python_embedder, base_text)
+    
+
+    spaced_text = "  " + base_text + "  "
+    spaced_pred = predict_comment_type(python_model, python_embedder, spaced_text)
+    
+
+    multi_space_text = base_text.replace(" ", "  ")
+    multi_pred = predict_comment_type(python_model, python_embedder, multi_space_text)
+    
+
+    ok_spaced=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and spaced_pred[i]!=1:
+            ok_spaced=False
+            break
+    ok_multi=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and multi_pred[i]!=1:
+            ok_multi=False
+            break
+    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
+    assert ok_multi, "Multiple spaces changed all predictions"   
+
+
+def test_invariance_pharo_whitespace(pharo_model, pharo_embedder, pharo_test_data):
+    """Test that whitespace changes don't significantly affect Pharo classification."""
+    sample = pharo_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type(pharo_model, pharo_embedder, base_text)
+    
+
+    spaced_text = "  " + base_text + "  "
+    spaced_pred = predict_comment_type(pharo_model, pharo_embedder, spaced_text)
+    
+
+    multi_space_text = base_text.replace(" ", "  ")
+    multi_pred = predict_comment_type(pharo_model, pharo_embedder, multi_space_text)
+    
+
+    ok_spaced=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and spaced_pred[i]!=1:
+            ok_spaced=False
+            break
+    ok_multi=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and multi_pred[i]!=1:
+            ok_multi=False
+            break
+    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
+    assert ok_multi, "Multiple spaces changed all predictions"
+
+
+def test_invariance_java_whitespace_st(java_st_model, java_test_data):
+    """Test that whitespace changes don't significantly affect Java Sentence Transformer classification."""
+    sample = java_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type_st(java_st_model, base_text)
+    
+    spaced_text = "  " + base_text + "  "
+    spaced_pred = predict_comment_type_st(java_st_model, spaced_text)
+    
+    multi_space_text = base_text.replace(" ", "  ")
+    multi_pred = predict_comment_type_st(java_st_model, multi_space_text)
+
+    ok_spaced=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and spaced_pred[i]!=1:
+            ok_spaced=False
+            break
+    ok_multi=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and multi_pred[i]!=1:
+            ok_multi=False
+            break
+    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
+    assert ok_multi, "Multiple spaces changed all predictions"
+
+def test_invariance_python_whitespace_st(python_st_model, python_test_data):
+    """Test that whitespace changes don't significantly affect Python Sentence Transformer classification."""
+    sample = python_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type_st(python_st_model, base_text)
+    
+
+    spaced_text = "  " + base_text + "  "
+    spaced_pred = predict_comment_type_st(python_st_model, spaced_text)
+    
+
+    multi_space_text = base_text.replace(" ", "  ")
+    multi_pred = predict_comment_type_st(python_st_model, multi_space_text)
+    
+
+    ok_spaced=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and spaced_pred[i]!=1:
+            ok_spaced=False
+            break
+    ok_multi=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and multi_pred[i]!=1:
+            ok_multi=False
+            break
+    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
+    assert ok_multi, "Multiple spaces changed all predictions"   
+
+
+def test_invariance_pharo_whitespace_st(pharo_st_model, pharo_test_data):
+    """Test that whitespace changes don't significantly affect Pharo Sentence Transformer classification."""
+    sample = pharo_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type_st(pharo_st_model, base_text)
+    
+
+    spaced_text = "  " + base_text + "  "
+    spaced_pred = predict_comment_type_st(pharo_st_model, spaced_text)
+    
+
+    multi_space_text = base_text.replace(" ", "  ")
+    multi_pred = predict_comment_type_st(pharo_st_model, multi_space_text)
+    
+
+    ok_spaced=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and spaced_pred[i]!=1:
+            ok_spaced=False
+            break
+    ok_multi=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and multi_pred[i]!=1:
+            ok_multi=False
+            break
+    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
+    assert ok_multi, "Multiple spaces changed all predictions"
+
+
+def test_invariance_java_minor_typos(java_model, java_embedder, java_test_data):
+    """Test that minor typos don't completely change Java classification."""
+
+    sample = java_test_data[java_test_data['comment_sentence'].str.contains('the', case=False, na=False)].iloc[0]
+    base_text = sample['comment_sentence']
+    _ = sample['labels']
+    
+    base_pred = predict_comment_type(java_model, java_embedder, base_text)
+    
+
+    typo_text = base_text.replace('the', 'teh', 1)
+    typo_pred = predict_comment_type(java_model, java_embedder, typo_text)
+    ok=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and typo_pred[i]!=1:
+            ok=False
+            break
+    assert ok, "Single typo changed all predictions"
+
+
+def test_invariance_python_minor_typos(python_model, python_embedder, python_test_data):
+    """Test that minor typos don't completely change Python classification."""
+    sample = python_test_data[python_test_data['comment_sentence'].str.contains('the', case=False, na=False)].iloc[0]
+    base_text = sample['comment_sentence']
+    _ = sample['labels'] 
+    
+    base_pred = predict_comment_type(python_model, python_embedder, base_text)
+    
+
+    typo_text = base_text.replace('the', 'teh', 1)
+    typo_pred = predict_comment_type(python_model, python_embedder, typo_text)
+    
+
+    ok=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and typo_pred[i]!=1:
+            ok=False
+            break
+    assert ok, "Single typo changed all predictions"
+
+
+def test_invariance_pharo_minor_typos(pharo_model, pharo_embedder, pharo_test_data):
+    """Test that minor typos don't completely change Pharo classification."""
+    sample = pharo_test_data[pharo_test_data['comment_sentence'].str.contains('the', case=False, na=False)].iloc[0]
+    base_text = sample['comment_sentence']
+    _ = sample['labels'] 
+    
+    base_pred = predict_comment_type(pharo_model, pharo_embedder, base_text)
+    
+    typo_text = base_text.replace('the', 'teh', 1)
+    typo_pred = predict_comment_type(pharo_model, pharo_embedder, typo_text)
+    
+    ok=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and typo_pred[i]!=1:
+            ok=False
+            break
+    assert ok, "Single typo changed all predictions"
+
+
+def test_invariance_java_minor_typos_st(java_st_model, java_test_data):
+    """Test that minor typos don't completely change Java Sentence Transformer classification."""
+
+    sample = java_test_data[java_test_data['comment_sentence'].str.contains('the', case=False, na=False)].iloc[0]
+    base_text = sample['comment_sentence']
+    _ = sample['labels']
+    
+    base_pred = predict_comment_type_st(java_st_model, base_text)
+    
+
+    typo_text = base_text.replace('the', 'teh', 1)
+    typo_pred = predict_comment_type_st(java_st_model, typo_text)
+    ok=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and typo_pred[i]!=1:
+            ok=False
+            break
+    assert ok, "Single typo changed all predictions"
+
+
+def test_invariance_python_minor_typos_st(python_st_model, python_test_data):
+    """Test that minor typos don't completely change Python Sentence Transformer classification."""
+    sample = python_test_data[python_test_data['comment_sentence'].str.contains('the', case=False, na=False)].iloc[0]
+    base_text = sample['comment_sentence']
+    _ = sample['labels'] 
+    
+    base_pred = predict_comment_type_st(python_st_model, base_text)
+    
+
+    typo_text = base_text.replace('the', 'teh', 1)
+    typo_pred = predict_comment_type_st(python_st_model, typo_text)
+    
+
+    ok=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and typo_pred[i]!=1:
+            ok=False
+            break
+    assert ok, "Single typo changed all predictions"
+
+
+def test_invariance_pharo_minor_typos_st(pharo_st_model, pharo_test_data):
+    """Test that minor typos don't completely change Pharo Sentence Transformer classification."""
+    sample = pharo_test_data[pharo_test_data['comment_sentence'].str.contains('the', case=False, na=False)].iloc[0]
+    base_text = sample['comment_sentence']
+    _ = sample['labels'] 
+    
+    base_pred = predict_comment_type_st(pharo_st_model, base_text)
+    
+    typo_text = base_text.replace('the', 'teh', 1)
+    typo_pred = predict_comment_type_st(pharo_st_model, typo_text)
+    
+    ok=True
+    for i in range(len(base_pred)):
+        if base_pred[i]==1 and typo_pred[i]!=1:
+            ok=False
+            break
+    assert ok, "Single typo changed all predictions"
+
+
+
