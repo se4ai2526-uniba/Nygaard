@@ -27,6 +27,8 @@ from unittest.mock import MagicMock, patch
 import numpy as np
 import pandas as pd
 import pytest
+import joblib
+from setfit import SetFitModel
 
 import nygaardcodecommentclassification.config as config
 
@@ -636,3 +638,122 @@ def datasets_by_language(all_datasets):
             "test": all_datasets.get(f"{lang}_test"),
         }
     return by_lang
+
+
+
+
+# ============================================================================
+# CATBOOST MODEL FIXTURES
+# ============================================================================
+
+@pytest.fixture(scope="module")
+def java_model():
+    """Load the Java CatBoost model."""
+    model_path = config.MODELS_DIR / "java" / "embeddings" / "catboost.pkl"
+    if not model_path.exists():
+        pytest.skip(f"Java model not found at {model_path}")
+    return joblib.load(model_path)
+
+
+@pytest.fixture(scope="module")
+def python_model():
+    """Load the Python CatBoost model."""
+    model_path = config.MODELS_DIR / "python" / "embeddings" / "catboost.pkl"
+    if not model_path.exists():
+        pytest.skip(f"Python model not found at {model_path}")
+    return joblib.load(model_path)
+
+
+@pytest.fixture(scope="module")
+def pharo_model():
+    """Load the Pharo CatBoost model."""
+    model_path = config.MODELS_DIR / "pharo" / "embeddings" / "catboost.pkl"
+    if not model_path.exists():
+        pytest.skip(f"Pharo model not found at {model_path}")
+    return joblib.load(model_path)
+
+
+# ============================================================================
+# SENTENCE TRANSFORMER MODEL FIXTURES
+# ============================================================================
+
+@pytest.fixture(scope="module")
+def java_st_model():
+    """Load the Java Sentence Transformer model."""
+    model_path = config.MODELS_DIR / "java" / "sentence_transformers" / "paraphrase-MiniLM-L3-v2" / "model.pkl"
+    if not model_path.exists():
+        pytest.skip(f"Java Sentence Transformer model not found at {model_path}")
+    return joblib.load(model_path)
+
+
+@pytest.fixture(scope="module")
+def python_st_model():
+    """Load the Python Sentence Transformer model."""
+    model_path = config.MODELS_DIR / "python" / "sentence_transformers" / "paraphrase-MiniLM-L3-v2" / "model.pkl"
+    if not model_path.exists():
+        pytest.skip(f"Python Sentence Transformer model not found at {model_path}")
+    return joblib.load(model_path)
+
+
+@pytest.fixture(scope="module")
+def pharo_st_model():
+    """Load the Pharo Sentence Transformer model."""
+    model_path = config.MODELS_DIR / "pharo" / "sentence_transformers" / "paraphrase-MiniLM-L3-v2" / "model.pkl"
+    if not model_path.exists():
+        pytest.skip(f"Pharo Sentence Transformer model not found at {model_path}")
+    return joblib.load(model_path)
+
+
+@pytest.fixture(scope="module")
+def java_embedder():
+    """Load the Java SetFit embedder."""
+    try:
+        return SetFitModel.from_pretrained("NLBSE/nlbse26_java")
+    except Exception as e:
+        pytest.skip(f"Could not load Java embedder: {e}")
+
+
+@pytest.fixture(scope="module")
+def python_embedder():
+    """Load the Python SetFit embedder."""
+    try:
+        return SetFitModel.from_pretrained("NLBSE/nlbse26_python")
+    except Exception as e:
+        pytest.skip(f"Could not load Python embedder: {e}")
+
+
+@pytest.fixture(scope="module")
+def pharo_embedder():
+    """Load the Pharo SetFit embedder."""
+    try:
+        return SetFitModel.from_pretrained("NLBSE/nlbse26_pharo")
+    except Exception as e:
+        pytest.skip(f"Could not load Pharo embedder: {e}")
+
+
+@pytest.fixture(scope="module")
+def java_test_data():
+    """Load Java test data from raw parquet file."""
+    data_path = config.RAW_DATA_DIR / "java_test-00000-of-00001.parquet"
+    if not data_path.exists():
+        pytest.skip(f"Java test data not found at {data_path}")
+    return pd.read_parquet(data_path)
+
+
+@pytest.fixture(scope="module")
+def python_test_data():
+    """Load Python test data from raw parquet file."""
+    data_path = config.RAW_DATA_DIR / "python_test-00000-of-00001.parquet"
+    if not data_path.exists():
+        pytest.skip(f"Python test data not found at {data_path}")
+    return pd.read_parquet(data_path)
+
+
+@pytest.fixture(scope="module")
+def pharo_test_data():
+    """Load Pharo test data from raw parquet file."""
+    data_path = config.RAW_DATA_DIR / "pharo_test-00000-of-00001.parquet"
+    if not data_path.exists():
+        pytest.skip(f"Pharo test data not found at {data_path}")
+    return pd.read_parquet(data_path)
+
