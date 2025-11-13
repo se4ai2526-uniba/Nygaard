@@ -588,5 +588,117 @@ def test_invariance_pharo_minor_typos_st(pharo_st_model, pharo_test_data):
             break
     assert ok, "Single typo changed all predictions"
 
+# ============================================================================
+# DIRECTIONAL TESTS
+# ============================================================================
 
+# --- CatBoost Tests ---
+
+def test_directional_java_add_deprecation(java_model, java_embedder, java_test_data):
+    """Test that adding deprecation keywords increases deprecation prediction."""
+
+    sample = java_test_data[java_test_data['labels'].apply(lambda x: x[0] == 1)].iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type(java_model, java_embedder, base_text)
+    
+    deprecated_text = f"@deprecated {base_text}"
+    deprecated_pred = predict_comment_type(java_model, java_embedder, deprecated_text)
+    
+    deprecation_idx = config.LABELS["java"].index("deprecation")
+    
+    assert deprecated_pred[deprecation_idx]==1,  "The deprecation prediction did not increase as expected"
+    assert deprecated_pred[:deprecation_idx].all()==base_pred[:deprecation_idx].all() ,"The predictions before deprecation index changed unexpectedly"
+    assert deprecated_pred[deprecation_idx+1:].all()==base_pred[deprecation_idx+1:].all(), "The predictions after deprecation index changed unexpectedly"
+
+
+
+def test_directional_python_add_developmentnotes(python_model, python_embedder, python_test_data):
+    """Test that adding 'DevelopmentNotes' keyword increases DevelopmentNotes prediction."""
+    sample = python_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type(python_model, python_embedder, base_text)
+    
+    devnotes_text = f"If you want to: {base_text}"
+    devnotes_pred = predict_comment_type(python_model, python_embedder, devnotes_text)
+    
+    devnotes_idx = config.LABELS["python"].index("DevelopmentNotes")
+    
+    assert devnotes_pred[devnotes_idx]==1 , "The DevelopmentNotes prediction did not increase as expected"
+    assert devnotes_pred[:devnotes_idx].all()==base_pred[:devnotes_idx].all() ,"The predictions before DevelopmentNotes index changed unexpectedly"
+    assert devnotes_pred[devnotes_idx+1:].all()==base_pred[devnotes_idx+1:].all(), "The predictions after DevelopmentNotes index changed unexpectedly"
+
+
+def test_directional_pharo_add_example(pharo_model, pharo_embedder, pharo_test_data):
+    """Test that adding example code increases Example prediction."""
+    sample = pharo_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type(pharo_model, pharo_embedder, base_text)
+    
+    example_text = f"example {base_text}"
+    example_pred = predict_comment_type(pharo_model, pharo_embedder, example_text)
+    
+    example_idx = config.LABELS["pharo"].index("Example")
+    
+    assert example_pred[example_idx] ==1 , "The Example prediction did not increase as expected"
+    assert example_pred[:example_idx].all()==base_pred[:example_idx].all() ,"The predictions before Example index changed unexpectedly"
+    assert example_pred[example_idx+1:].all()==base_pred[example_idx+1:].all(), "The predictions after Example index changed unexpectedly"
+
+
+# --- Sentence Transformer Tests ---
+
+def test_directional_java_add_deprecation_st(java_st_model, java_test_data):
+    """Test that adding deprecation keywords increases deprecation prediction for Sentence Transformer."""
+
+    sample = java_test_data[java_test_data['labels'].apply(lambda x: x[0] == 1)].iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type_st(java_st_model, base_text)
+    
+    deprecated_text = f"@deprecated {base_text}"
+    deprecated_pred = predict_comment_type_st(java_st_model, deprecated_text)
+    
+    deprecation_idx = config.LABELS["java"].index("deprecation")
+    
+    assert deprecated_pred[deprecation_idx]==1,  "The deprecation prediction did not increase as expected"
+    assert deprecated_pred[:deprecation_idx].all()==base_pred[:deprecation_idx].all() ,"The predictions before deprecation index changed unexpectedly"
+    assert deprecated_pred[deprecation_idx+1:].all()==base_pred[deprecation_idx+1:].all(), "The predictions after deprecation index changed unexpectedly"
+
+
+
+def test_directional_python_add_developmentnotes_st(python_st_model, python_test_data):
+    """Test that adding 'DevelopmentNotes' keyword increases DevelopmentNotes prediction for Sentence Transformer."""
+    sample = python_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type_st(python_st_model, base_text)
+    
+    devnotes_text = f"If you want to: {base_text}"
+    devnotes_pred = predict_comment_type_st(python_st_model, devnotes_text)
+    
+    devnotes_idx = config.LABELS["python"].index("DevelopmentNotes")
+    
+    assert devnotes_pred[devnotes_idx]==1 , "The DevelopmentNotes prediction did not increase as expected"
+    assert devnotes_pred[:devnotes_idx].all()==base_pred[:devnotes_idx].all() ,"The predictions before DevelopmentNotes index changed unexpectedly"
+    assert devnotes_pred[devnotes_idx+1:].all()==base_pred[devnotes_idx+1:].all(), "The predictions after DevelopmentNotes index changed unexpectedly"
+
+
+def test_directional_pharo_add_example_st(pharo_st_model, pharo_test_data):
+    """Test that adding example code increases Example prediction for Sentence Transformer."""
+    sample = pharo_test_data.iloc[0]
+    base_text = sample['comment_sentence']
+    
+    base_pred = predict_comment_type_st(pharo_st_model, base_text)
+    
+    example_text = f"example {base_text}"
+    example_pred = predict_comment_type_st(pharo_st_model, example_text)
+    
+    example_idx = config.LABELS["pharo"].index("Example")
+    
+    assert example_pred[example_idx] ==1 , "The Example prediction did not increase as expected"
+    assert example_pred[:example_idx].all()==base_pred[:example_idx].all() ,"The predictions before Example index changed unexpectedly"
+    assert example_pred[example_idx+1:].all()==base_pred[example_idx+1:].all(), "The predictions after Example index changed unexpectedly"
+    
 
