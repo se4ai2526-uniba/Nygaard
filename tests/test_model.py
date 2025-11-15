@@ -202,14 +202,26 @@ def test_minimum_functionality_pharo_st(pharo_st_model, text, expected_labels):
 # --- CatBoost Tests ---
 
 
-def test_invariance_java_case_changes(java_model, java_embedder, java_test_data):
-    """Test that case changes don't significantly affect Java classification."""
-    sample = java_test_data.iloc[0]
+@pytest.mark.parametrize(
+    "model_fixture,embedder_fixture,data_fixture,language",
+    [
+        ("java_model", "java_embedder", "java_test_data", "Java"),
+        ("python_model", "python_embedder", "python_test_data", "Python"),
+        ("pharo_model", "pharo_embedder", "pharo_test_data", "Pharo"),
+    ],
+)
+def test_invariance_case_changes(model_fixture, embedder_fixture, data_fixture, language, request):
+    """Test that case changes don't significantly affect classification."""
+    model = request.getfixturevalue(model_fixture)
+    embedder = request.getfixturevalue(embedder_fixture)
+    test_data = request.getfixturevalue(data_fixture)
+
+    sample = test_data.iloc[0]
     base_text = sample["comment_sentence"]
 
-    base_pred = predict_comment_type(java_model, java_embedder, base_text)
-    upper_pred = predict_comment_type(java_model, java_embedder, base_text.upper())
-    lower_pred = predict_comment_type(java_model, java_embedder, base_text.lower())
+    base_pred = predict_comment_type(model, embedder, base_text)
+    upper_pred = predict_comment_type(model, embedder, base_text.upper())
+    lower_pred = predict_comment_type(model, embedder, base_text.lower())
 
     okUpper = True
     for i in range(len(base_pred)):
@@ -221,53 +233,8 @@ def test_invariance_java_case_changes(java_model, java_embedder, java_test_data)
         if base_pred[i] == 1 and lower_pred[i] != 1:
             okLower = False
             break
-    assert okUpper, "Uppercase changed all predictions"
-    assert okLower, "Lowercase changed all predictions"
-
-
-def test_invariance_python_case_changes(python_model, python_embedder, python_test_data):
-    """Test that case changes don't significantly affect Python classification."""
-    sample = python_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type(python_model, python_embedder, base_text)
-    upper_pred = predict_comment_type(python_model, python_embedder, base_text.upper())
-    lower_pred = predict_comment_type(python_model, python_embedder, base_text.lower())
-    okUpper = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and upper_pred[i] != 1:
-            okUpper = False
-            break
-    okLower = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and lower_pred[i] != 1:
-            okLower = False
-            break
-    assert okUpper, "Uppercase changed all predictions"
-    assert okLower, "Lowercase changed all predictions"
-
-
-def test_invariance_pharo_case_changes(pharo_model, pharo_embedder, pharo_test_data):
-    """Test that case changes don't significantly affect Pharo classification."""
-    sample = pharo_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type(pharo_model, pharo_embedder, base_text)
-    upper_pred = predict_comment_type(pharo_model, pharo_embedder, base_text.upper())
-    lower_pred = predict_comment_type(pharo_model, pharo_embedder, base_text.lower())
-
-    okUpper = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and upper_pred[i] != 1:
-            okUpper = False
-            break
-    okLower = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and lower_pred[i] != 1:
-            okLower = False
-            break
-    assert okUpper, "Uppercase changed all predictions"
-    assert okLower, "Lowercase changed all predictions"
+    assert okUpper, f"{language}: Uppercase changed all predictions"
+    assert okLower, f"{language}: Lowercase changed all predictions"
 
 
 # --- Sentence Transformer Tests ---
@@ -277,14 +244,27 @@ def test_invariance_pharo_case_changes(pharo_model, pharo_embedder, pharo_test_d
     not _is_cuda_available(),
     reason="CUDA is not available - Sentence Transformer models require GPU",
 )
-def test_invariance_java_case_changes_st(java_st_model, java_test_data):
-    """Test that case changes don't significantly affect Java Sentence Transformer classification."""
-    sample = java_test_data.iloc[0]
+@pytest.mark.parametrize(
+    "model_fixture,data_fixture,language",
+    [
+        ("java_st_model", "java_test_data", "Java"),
+        ("python_st_model", "python_test_data", "Python"),
+        ("pharo_st_model", "pharo_test_data", "Pharo"),
+    ],
+)
+def test_invariance_case_changes_st(model_fixture, data_fixture, language, request):
+    """Test that case changes don't significantly affect Sentence Transformer classification."""
+
+    # Get the model and data fixtures dynamically at runtime, in this way we can parametrize on the fixture names
+    model = request.getfixturevalue(model_fixture)
+    test_data = request.getfixturevalue(data_fixture)
+
+    sample = test_data.iloc[0]
     base_text = sample["comment_sentence"]
 
-    base_pred = predict_comment_type_st(java_st_model, base_text)
-    upper_pred = predict_comment_type_st(java_st_model, base_text.upper())
-    lower_pred = predict_comment_type_st(java_st_model, base_text.lower())
+    base_pred = predict_comment_type_st(model, base_text)
+    upper_pred = predict_comment_type_st(model, base_text.upper())
+    lower_pred = predict_comment_type_st(model, base_text.lower())
 
     okUpper = True
     for i in range(len(base_pred)):
@@ -296,75 +276,34 @@ def test_invariance_java_case_changes_st(java_st_model, java_test_data):
         if base_pred[i] == 1 and lower_pred[i] != 1:
             okLower = False
             break
-    assert okUpper, "Uppercase changed all predictions"
-    assert okLower, "Lowercase changed all predictions"
+    assert okUpper, f"{language}: Uppercase changed all predictions"
+    assert okLower, f"{language}: Lowercase changed all predictions"
 
 
-@pytest.mark.skipif(
-    not _is_cuda_available(),
-    reason="CUDA is not available - Sentence Transformer models require GPU",
+@pytest.mark.parametrize(
+    "model_fixture,embedder_fixture,data_fixture,language",
+    [
+        ("java_model", "java_embedder", "java_test_data", "Java"),
+        ("python_model", "python_embedder", "python_test_data", "Python"),
+        ("pharo_model", "pharo_embedder", "pharo_test_data", "Pharo"),
+    ],
 )
-def test_invariance_python_case_changes_st(python_st_model, python_test_data):
-    """Test that case changes don't significantly affect Python Sentence Transformer classification."""
-    sample = python_test_data.iloc[0]
+def test_invariance_whitespace(model_fixture, embedder_fixture, data_fixture, language, request):
+    """Test that whitespace changes don't significantly affect classification."""
+    model = request.getfixturevalue(model_fixture)
+    embedder = request.getfixturevalue(embedder_fixture)
+    test_data = request.getfixturevalue(data_fixture)
+
+    sample = test_data.iloc[0]
     base_text = sample["comment_sentence"]
 
-    base_pred = predict_comment_type_st(python_st_model, base_text)
-    upper_pred = predict_comment_type_st(python_st_model, base_text.upper())
-    lower_pred = predict_comment_type_st(python_st_model, base_text.lower())
-    okUpper = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and upper_pred[i] != 1:
-            okUpper = False
-            break
-    okLower = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and lower_pred[i] != 1:
-            okLower = False
-            break
-    assert okUpper, "Uppercase changed all predictions"
-    assert okLower, "Lowercase changed all predictions"
-
-
-@pytest.mark.skipif(
-    not _is_cuda_available(),
-    reason="CUDA is not available - Sentence Transformer models require GPU",
-)
-def test_invariance_pharo_case_changes_st(pharo_st_model, pharo_test_data):
-    """Test that case changes don't significantly affect Pharo Sentence Transformer classification."""
-    sample = pharo_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type_st(pharo_st_model, base_text)
-    upper_pred = predict_comment_type_st(pharo_st_model, base_text.upper())
-    lower_pred = predict_comment_type_st(pharo_st_model, base_text.lower())
-
-    okUpper = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and upper_pred[i] != 1:
-            okUpper = False
-            break
-    okLower = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and lower_pred[i] != 1:
-            okLower = False
-            break
-    assert okUpper, "Uppercase changed all predictions"
-    assert okLower, "Lowercase changed all predictions"
-
-
-def test_invariance_java_whitespace(java_model, java_embedder, java_test_data):
-    """Test that whitespace changes don't significantly affect Java classification."""
-    sample = java_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type(java_model, java_embedder, base_text)
+    base_pred = predict_comment_type(model, embedder, base_text)
 
     spaced_text = "  " + base_text + "  "
-    spaced_pred = predict_comment_type(java_model, java_embedder, spaced_text)
+    spaced_pred = predict_comment_type(model, embedder, spaced_text)
 
     multi_space_text = base_text.replace(" ", "  ")
-    multi_pred = predict_comment_type(java_model, java_embedder, multi_space_text)
+    multi_pred = predict_comment_type(model, embedder, multi_space_text)
 
     ok_spaced = True
     for i in range(len(base_pred)):
@@ -376,22 +315,37 @@ def test_invariance_java_whitespace(java_model, java_embedder, java_test_data):
         if base_pred[i] == 1 and multi_pred[i] != 1:
             ok_multi = False
             break
-    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
-    assert ok_multi, "Multiple spaces changed all predictions"
+    assert ok_spaced, f"{language}: Leading/trailing whitespace changed all predictions"
+    assert ok_multi, f"{language}: Multiple spaces changed all predictions"
 
 
-def test_invariance_python_whitespace(python_model, python_embedder, python_test_data):
-    """Test that whitespace changes don't significantly affect Python classification."""
-    sample = python_test_data.iloc[0]
+@pytest.mark.skipif(
+    not _is_cuda_available(),
+    reason="CUDA is not available - Sentence Transformer models require GPU",
+)
+@pytest.mark.parametrize(
+    "model_fixture,data_fixture,language",
+    [
+        ("java_st_model", "java_test_data", "Java"),
+        ("python_st_model", "python_test_data", "Python"),
+        ("pharo_st_model", "pharo_test_data", "Pharo"),
+    ],
+)
+def test_invariance_whitespace_st(model_fixture, data_fixture, language, request):
+    """Test that whitespace changes don't significantly affect Sentence Transformer classification."""
+    model = request.getfixturevalue(model_fixture)
+    test_data = request.getfixturevalue(data_fixture)
+
+    sample = test_data.iloc[0]
     base_text = sample["comment_sentence"]
 
-    base_pred = predict_comment_type(python_model, python_embedder, base_text)
+    base_pred = predict_comment_type_st(model, base_text)
 
     spaced_text = "  " + base_text + "  "
-    spaced_pred = predict_comment_type(python_model, python_embedder, spaced_text)
+    spaced_pred = predict_comment_type_st(model, spaced_text)
 
     multi_space_text = base_text.replace(" ", "  ")
-    multi_pred = predict_comment_type(python_model, python_embedder, multi_space_text)
+    multi_pred = predict_comment_type_st(model, multi_space_text)
 
     ok_spaced = True
     for i in range(len(base_pred)):
@@ -403,266 +357,77 @@ def test_invariance_python_whitespace(python_model, python_embedder, python_test
         if base_pred[i] == 1 and multi_pred[i] != 1:
             ok_multi = False
             break
-    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
-    assert ok_multi, "Multiple spaces changed all predictions"
+    assert ok_spaced, f"{language}: Leading/trailing whitespace changed all predictions"
+    assert ok_multi, f"{language}: Multiple spaces changed all predictions"
 
 
-def test_invariance_pharo_whitespace(pharo_model, pharo_embedder, pharo_test_data):
-    """Test that whitespace changes don't significantly affect Pharo classification."""
-    sample = pharo_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type(pharo_model, pharo_embedder, base_text)
-
-    spaced_text = "  " + base_text + "  "
-    spaced_pred = predict_comment_type(pharo_model, pharo_embedder, spaced_text)
-
-    multi_space_text = base_text.replace(" ", "  ")
-    multi_pred = predict_comment_type(pharo_model, pharo_embedder, multi_space_text)
-
-    ok_spaced = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and spaced_pred[i] != 1:
-            ok_spaced = False
-            break
-    ok_multi = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and multi_pred[i] != 1:
-            ok_multi = False
-            break
-    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
-    assert ok_multi, "Multiple spaces changed all predictions"
-
-
-@pytest.mark.skipif(
-    not _is_cuda_available(),
-    reason="CUDA is not available - Sentence Transformer models require GPU",
+@pytest.mark.parametrize(
+    "model_fixture,embedder_fixture,data_fixture,language",
+    [
+        ("java_model", "java_embedder", "java_test_data", "Java"),
+        ("python_model", "python_embedder", "python_test_data", "Python"),
+        ("pharo_model", "pharo_embedder", "pharo_test_data", "Pharo"),
+    ],
 )
-def test_invariance_java_whitespace_st(java_st_model, java_test_data):
-    """Test that whitespace changes don't significantly affect Java Sentence Transformer classification."""
-    sample = java_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
+def test_invariance_minor_typos(model_fixture, embedder_fixture, data_fixture, language, request):
+    """Test that minor typos don't completely change classification."""
+    model = request.getfixturevalue(model_fixture)
+    embedder = request.getfixturevalue(embedder_fixture)
+    test_data = request.getfixturevalue(data_fixture)
 
-    base_pred = predict_comment_type_st(java_st_model, base_text)
-
-    spaced_text = "  " + base_text + "  "
-    spaced_pred = predict_comment_type_st(java_st_model, spaced_text)
-
-    multi_space_text = base_text.replace(" ", "  ")
-    multi_pred = predict_comment_type_st(java_st_model, multi_space_text)
-
-    ok_spaced = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and spaced_pred[i] != 1:
-            ok_spaced = False
-            break
-    ok_multi = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and multi_pred[i] != 1:
-            ok_multi = False
-            break
-    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
-    assert ok_multi, "Multiple spaces changed all predictions"
-
-
-@pytest.mark.skipif(
-    not _is_cuda_available(),
-    reason="CUDA is not available - Sentence Transformer models require GPU",
-)
-def test_invariance_python_whitespace_st(python_st_model, python_test_data):
-    """Test that whitespace changes don't significantly affect Python Sentence Transformer classification."""
-    sample = python_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type_st(python_st_model, base_text)
-
-    spaced_text = "  " + base_text + "  "
-    spaced_pred = predict_comment_type_st(python_st_model, spaced_text)
-
-    multi_space_text = base_text.replace(" ", "  ")
-    multi_pred = predict_comment_type_st(python_st_model, multi_space_text)
-
-    ok_spaced = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and spaced_pred[i] != 1:
-            ok_spaced = False
-            break
-    ok_multi = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and multi_pred[i] != 1:
-            ok_multi = False
-            break
-    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
-    assert ok_multi, "Multiple spaces changed all predictions"
-
-
-@pytest.mark.skipif(
-    not _is_cuda_available(),
-    reason="CUDA is not available - Sentence Transformer models require GPU",
-)
-def test_invariance_pharo_whitespace_st(pharo_st_model, pharo_test_data):
-    """Test that whitespace changes don't significantly affect Pharo Sentence Transformer classification."""
-    sample = pharo_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type_st(pharo_st_model, base_text)
-
-    spaced_text = "  " + base_text + "  "
-    spaced_pred = predict_comment_type_st(pharo_st_model, spaced_text)
-
-    multi_space_text = base_text.replace(" ", "  ")
-    multi_pred = predict_comment_type_st(pharo_st_model, multi_space_text)
-
-    ok_spaced = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and spaced_pred[i] != 1:
-            ok_spaced = False
-            break
-    ok_multi = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and multi_pred[i] != 1:
-            ok_multi = False
-            break
-    assert ok_spaced, "Leading/trailing whitespace changed all predictions"
-    assert ok_multi, "Multiple spaces changed all predictions"
-
-
-def test_invariance_java_minor_typos(java_model, java_embedder, java_test_data):
-    """Test that minor typos don't completely change Java classification."""
-
-    sample = java_test_data[
-        java_test_data["comment_sentence"].str.contains("the", case=False, na=False)
+    sample = test_data[
+        test_data["comment_sentence"].str.contains("the", case=False, na=False)
     ].iloc[0]
     base_text = sample["comment_sentence"]
     _ = sample["labels"]
 
-    base_pred = predict_comment_type(java_model, java_embedder, base_text)
+    base_pred = predict_comment_type(model, embedder, base_text)
 
     typo_text = base_text.replace("the", "teh", 1)
-    typo_pred = predict_comment_type(java_model, java_embedder, typo_text)
-    ok = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and typo_pred[i] != 1:
-            ok = False
-            break
-    assert ok, "Single typo changed all predictions"
-
-
-def test_invariance_python_minor_typos(python_model, python_embedder, python_test_data):
-    """Test that minor typos don't completely change Python classification."""
-    sample = python_test_data[
-        python_test_data["comment_sentence"].str.contains("the", case=False, na=False)
-    ].iloc[0]
-    base_text = sample["comment_sentence"]
-    _ = sample["labels"]
-
-    base_pred = predict_comment_type(python_model, python_embedder, base_text)
-
-    typo_text = base_text.replace("the", "teh", 1)
-    typo_pred = predict_comment_type(python_model, python_embedder, typo_text)
+    typo_pred = predict_comment_type(model, embedder, typo_text)
 
     ok = True
     for i in range(len(base_pred)):
         if base_pred[i] == 1 and typo_pred[i] != 1:
             ok = False
             break
-    assert ok, "Single typo changed all predictions"
-
-
-def test_invariance_pharo_minor_typos(pharo_model, pharo_embedder, pharo_test_data):
-    """Test that minor typos don't completely change Pharo classification."""
-    sample = pharo_test_data[
-        pharo_test_data["comment_sentence"].str.contains("the", case=False, na=False)
-    ].iloc[0]
-    base_text = sample["comment_sentence"]
-    _ = sample["labels"]
-
-    base_pred = predict_comment_type(pharo_model, pharo_embedder, base_text)
-
-    typo_text = base_text.replace("the", "teh", 1)
-    typo_pred = predict_comment_type(pharo_model, pharo_embedder, typo_text)
-
-    ok = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and typo_pred[i] != 1:
-            ok = False
-            break
-    assert ok, "Single typo changed all predictions"
+    assert ok, f"{language}: Single typo changed all predictions"
 
 
 @pytest.mark.skipif(
     not _is_cuda_available(),
     reason="CUDA is not available - Sentence Transformer models require GPU",
 )
-def test_invariance_java_minor_typos_st(java_st_model, java_test_data):
-    """Test that minor typos don't completely change Java Sentence Transformer classification."""
-
-    sample = java_test_data[
-        java_test_data["comment_sentence"].str.contains("the", case=False, na=False)
-    ].iloc[0]
-    base_text = sample["comment_sentence"]
-    _ = sample["labels"]
-
-    base_pred = predict_comment_type_st(java_st_model, base_text)
-
-    typo_text = base_text.replace("the", "teh", 1)
-    typo_pred = predict_comment_type_st(java_st_model, typo_text)
-    ok = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and typo_pred[i] != 1:
-            ok = False
-            break
-    assert ok, "Single typo changed all predictions"
-
-
-@pytest.mark.skipif(
-    not _is_cuda_available(),
-    reason="CUDA is not available - Sentence Transformer models require GPU",
+@pytest.mark.parametrize(
+    "model_fixture,data_fixture,language",
+    [
+        ("java_st_model", "java_test_data", "Java"),
+        ("python_st_model", "python_test_data", "Python"),
+        ("pharo_st_model", "pharo_test_data", "Pharo"),
+    ],
 )
-def test_invariance_python_minor_typos_st(python_st_model, python_test_data):
-    """Test that minor typos don't completely change Python Sentence Transformer classification."""
-    sample = python_test_data[
-        python_test_data["comment_sentence"].str.contains("the", case=False, na=False)
+def test_invariance_minor_typos_st(model_fixture, data_fixture, language, request):
+    """Test that minor typos don't completely change Sentence Transformer classification."""
+    model = request.getfixturevalue(model_fixture)
+    test_data = request.getfixturevalue(data_fixture)
+
+    sample = test_data[
+        test_data["comment_sentence"].str.contains("the", case=False, na=False)
     ].iloc[0]
     base_text = sample["comment_sentence"]
     _ = sample["labels"]
 
-    base_pred = predict_comment_type_st(python_st_model, base_text)
+    base_pred = predict_comment_type_st(model, base_text)
 
     typo_text = base_text.replace("the", "teh", 1)
-    typo_pred = predict_comment_type_st(python_st_model, typo_text)
+    typo_pred = predict_comment_type_st(model, typo_text)
 
     ok = True
     for i in range(len(base_pred)):
         if base_pred[i] == 1 and typo_pred[i] != 1:
             ok = False
             break
-    assert ok, "Single typo changed all predictions"
-
-
-@pytest.mark.skipif(
-    not _is_cuda_available(),
-    reason="CUDA is not available - Sentence Transformer models require GPU",
-)
-def test_invariance_pharo_minor_typos_st(pharo_st_model, pharo_test_data):
-    """Test that minor typos don't completely change Pharo Sentence Transformer classification."""
-    sample = pharo_test_data[
-        pharo_test_data["comment_sentence"].str.contains("the", case=False, na=False)
-    ].iloc[0]
-    base_text = sample["comment_sentence"]
-    _ = sample["labels"]
-
-    base_pred = predict_comment_type_st(pharo_st_model, base_text)
-
-    typo_text = base_text.replace("the", "teh", 1)
-    typo_pred = predict_comment_type_st(pharo_st_model, typo_text)
-
-    ok = True
-    for i in range(len(base_pred)):
-        if base_pred[i] == 1 and typo_pred[i] != 1:
-            ok = False
-            break
-    assert ok, "Single typo changed all predictions"
+    assert ok, f"{language}: Single typo changed all predictions"
 
 
 # ============================================================================
@@ -672,71 +437,65 @@ def test_invariance_pharo_minor_typos_st(pharo_st_model, pharo_test_data):
 # --- CatBoost Tests ---
 
 
-def test_directional_java_add_deprecation(java_model, java_embedder, java_test_data):
-    """Test that adding deprecation keywords increases deprecation prediction."""
+@pytest.mark.parametrize(
+    "model_fixture,embedder_fixture,data_fixture,language,text_modifier,label_name",
+    [
+        (
+            "java_model",
+            "java_embedder",
+            "java_test_data",
+            "Java",
+            lambda text: f"@deprecated {text}",
+            "deprecation",
+        ),
+        (
+            "python_model",
+            "python_embedder",
+            "python_test_data",
+            "Python",
+            lambda text: f"If you want to: {text}",
+            "DevelopmentNotes",
+        ),
+        (
+            "pharo_model",
+            "pharo_embedder",
+            "pharo_test_data",
+            "Pharo",
+            lambda text: f"example {text}",
+            "Example",
+        ),
+    ],
+)
+def test_directional_add_keyword(
+    model_fixture, embedder_fixture, data_fixture, language, text_modifier, label_name, request
+):
+    """Test that adding specific keywords increases corresponding label prediction."""
+    model = request.getfixturevalue(model_fixture)
+    embedder = request.getfixturevalue(embedder_fixture)
+    test_data = request.getfixturevalue(data_fixture)
 
-    sample = java_test_data[java_test_data["labels"].apply(lambda x: x[0] == 1)].iloc[0]
+    # For Java deprecation test, filter for specific sample
+    if language == "Java":
+        sample = test_data[test_data["labels"].apply(lambda x: x[0] == 1)].iloc[0]
+    else:
+        sample = test_data.iloc[0]
+
     base_text = sample["comment_sentence"]
+    base_pred = predict_comment_type(model, embedder, base_text)
 
-    base_pred = predict_comment_type(java_model, java_embedder, base_text)
+    modified_text = text_modifier(base_text)
+    modified_pred = predict_comment_type(model, embedder, modified_text)
 
-    deprecated_text = f"@deprecated {base_text}"
-    deprecated_pred = predict_comment_type(java_model, java_embedder, deprecated_text)
+    label_idx = config.LABELS[language.lower()].index(label_name)
 
-    deprecation_idx = config.LABELS["java"].index("deprecation")
-
-    assert deprecated_pred[deprecation_idx] == 1, (
-        "The deprecation prediction did not increase as expected"
+    assert modified_pred[label_idx] == 1, (
+        f"{language}: The {label_name} prediction did not increase as expected"
     )
-    assert deprecated_pred[:deprecation_idx].all() == base_pred[:deprecation_idx].all(), (
-        "The predictions before deprecation index changed unexpectedly"
+    assert modified_pred[:label_idx].all() == base_pred[:label_idx].all(), (
+        f"{language}: The predictions before {label_name} index changed unexpectedly"
     )
-    assert (
-        deprecated_pred[deprecation_idx + 1 :].all() == base_pred[deprecation_idx + 1 :].all()
-    ), "The predictions after deprecation index changed unexpectedly"
-
-
-def test_directional_python_add_developmentnotes(python_model, python_embedder, python_test_data):
-    """Test that adding 'DevelopmentNotes' keyword increases DevelopmentNotes prediction."""
-    sample = python_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type(python_model, python_embedder, base_text)
-
-    devnotes_text = f"If you want to: {base_text}"
-    devnotes_pred = predict_comment_type(python_model, python_embedder, devnotes_text)
-
-    devnotes_idx = config.LABELS["python"].index("DevelopmentNotes")
-
-    assert devnotes_pred[devnotes_idx] == 1, (
-        "The DevelopmentNotes prediction did not increase as expected"
-    )
-    assert devnotes_pred[:devnotes_idx].all() == base_pred[:devnotes_idx].all(), (
-        "The predictions before DevelopmentNotes index changed unexpectedly"
-    )
-    assert devnotes_pred[devnotes_idx + 1 :].all() == base_pred[devnotes_idx + 1 :].all(), (
-        "The predictions after DevelopmentNotes index changed unexpectedly"
-    )
-
-
-def test_directional_pharo_add_example(pharo_model, pharo_embedder, pharo_test_data):
-    """Test that adding example code increases Example prediction."""
-    sample = pharo_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type(pharo_model, pharo_embedder, base_text)
-
-    example_text = f"example {base_text}"
-    example_pred = predict_comment_type(pharo_model, pharo_embedder, example_text)
-
-    example_idx = config.LABELS["pharo"].index("Example")
-
-    assert example_pred[example_idx] == 1, "The Example prediction did not increase as expected"
-    assert example_pred[:example_idx].all() == base_pred[:example_idx].all(), (
-        "The predictions before Example index changed unexpectedly"
-    )
-    assert example_pred[example_idx + 1 :].all() == base_pred[example_idx + 1 :].all(), (
-        "The predictions after Example index changed unexpectedly"
+    assert modified_pred[label_idx + 1 :].all() == base_pred[label_idx + 1 :].all(), (
+        f"{language}: The predictions after {label_name} index changed unexpectedly"
     )
 
 
@@ -747,77 +506,53 @@ def test_directional_pharo_add_example(pharo_model, pharo_embedder, pharo_test_d
     not _is_cuda_available(),
     reason="CUDA is not available - Sentence Transformer models require GPU",
 )
-def test_directional_java_add_deprecation_st(java_st_model, java_test_data):
-    """Test that adding deprecation keywords increases deprecation prediction for Sentence Transformer."""
-
-    sample = java_test_data[java_test_data["labels"].apply(lambda x: x[0] == 1)].iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type_st(java_st_model, base_text)
-
-    deprecated_text = f"@deprecated {base_text}"
-    deprecated_pred = predict_comment_type_st(java_st_model, deprecated_text)
-
-    deprecation_idx = config.LABELS["java"].index("deprecation")
-
-    assert deprecated_pred[deprecation_idx] == 1, (
-        "The deprecation prediction did not increase as expected"
-    )
-    assert deprecated_pred[:deprecation_idx].all() == base_pred[:deprecation_idx].all(), (
-        "The predictions before deprecation index changed unexpectedly"
-    )
-    assert (
-        deprecated_pred[deprecation_idx + 1 :].all() == base_pred[deprecation_idx + 1 :].all()
-    ), "The predictions after deprecation index changed unexpectedly"
-
-
-@pytest.mark.skipif(
-    not _is_cuda_available(),
-    reason="CUDA is not available - Sentence Transformer models require GPU",
+@pytest.mark.parametrize(
+    "model_fixture,data_fixture,language,text_modifier,label_name",
+    [
+        (
+            "java_st_model",
+            "java_test_data",
+            "Java",
+            lambda text: f"@deprecated {text}",
+            "deprecation",
+        ),
+        (
+            "python_st_model",
+            "python_test_data",
+            "Python",
+            lambda text: f"If you want to: {text}",
+            "DevelopmentNotes",
+        ),
+        ("pharo_st_model", "pharo_test_data", "Pharo", lambda text: f"example {text}", "Example"),
+    ],
 )
-def test_directional_python_add_developmentnotes_st(python_st_model, python_test_data):
-    """Test that adding 'DevelopmentNotes' keyword increases DevelopmentNotes prediction for Sentence Transformer."""
-    sample = python_test_data.iloc[0]
+def test_directional_add_keyword_st(
+    model_fixture, data_fixture, language, text_modifier, label_name, request
+):
+    """Test that adding specific keywords increases corresponding label prediction for Sentence Transformer."""
+    model = request.getfixturevalue(model_fixture)
+    test_data = request.getfixturevalue(data_fixture)
+
+    # For Java deprecation test, filter for specific sample
+    if language == "Java":
+        sample = test_data[test_data["labels"].apply(lambda x: x[0] == 1)].iloc[0]
+    else:
+        sample = test_data.iloc[0]
+
     base_text = sample["comment_sentence"]
+    base_pred = predict_comment_type_st(model, base_text)
 
-    base_pred = predict_comment_type_st(python_st_model, base_text)
+    modified_text = text_modifier(base_text)
+    modified_pred = predict_comment_type_st(model, modified_text)
 
-    devnotes_text = f"If you want to: {base_text}"
-    devnotes_pred = predict_comment_type_st(python_st_model, devnotes_text)
+    label_idx = config.LABELS[language.lower()].index(label_name)
 
-    devnotes_idx = config.LABELS["python"].index("DevelopmentNotes")
-
-    assert devnotes_pred[devnotes_idx] == 1, (
-        "The DevelopmentNotes prediction did not increase as expected"
+    assert modified_pred[label_idx] == 1, (
+        f"{language}: The {label_name} prediction did not increase as expected"
     )
-    assert devnotes_pred[:devnotes_idx].all() == base_pred[:devnotes_idx].all(), (
-        "The predictions before DevelopmentNotes index changed unexpectedly"
+    assert modified_pred[:label_idx].all() == base_pred[:label_idx].all(), (
+        f"{language}: The predictions before {label_name} index changed unexpectedly"
     )
-    assert devnotes_pred[devnotes_idx + 1 :].all() == base_pred[devnotes_idx + 1 :].all(), (
-        "The predictions after DevelopmentNotes index changed unexpectedly"
-    )
-
-
-@pytest.mark.skipif(
-    not _is_cuda_available(),
-    reason="CUDA is not available - Sentence Transformer models require GPU",
-)
-def test_directional_pharo_add_example_st(pharo_st_model, pharo_test_data):
-    """Test that adding example code increases Example prediction for Sentence Transformer."""
-    sample = pharo_test_data.iloc[0]
-    base_text = sample["comment_sentence"]
-
-    base_pred = predict_comment_type_st(pharo_st_model, base_text)
-
-    example_text = f"example {base_text}"
-    example_pred = predict_comment_type_st(pharo_st_model, example_text)
-
-    example_idx = config.LABELS["pharo"].index("Example")
-
-    assert example_pred[example_idx] == 1, "The Example prediction did not increase as expected"
-    assert example_pred[:example_idx].all() == base_pred[:example_idx].all(), (
-        "The predictions before Example index changed unexpectedly"
-    )
-    assert example_pred[example_idx + 1 :].all() == base_pred[example_idx + 1 :].all(), (
-        "The predictions after Example index changed unexpectedly"
+    assert modified_pred[label_idx + 1 :].all() == base_pred[label_idx + 1 :].all(), (
+        f"{language}: The predictions after {label_name} index changed unexpectedly"
     )
