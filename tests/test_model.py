@@ -1,20 +1,7 @@
 import pytest
+import torch
 
 from nygaardcodecommentclassification import config
-
-# ============================================================================
-# CUDA AVAILABILITY CHECK
-# ============================================================================
-
-
-def _is_cuda_available():
-    """Check if CUDA is available by attempting to import torch and checking cuda."""
-    try:
-        import torch
-
-        return torch.cuda.is_available()
-    except ImportError:
-        return False
 
 
 def predict_comment_type(model, embedder, text):
@@ -121,7 +108,7 @@ def test_minimum_functionality_pharo(pharo_model, pharo_embedder, text, expected
 
 
 @pytest.mark.skipif(
-    not _is_cuda_available(),
+    not torch.cuda.is_available(),
     reason="CUDA is not available - Sentence Transformer models require GPU",
 )
 @pytest.mark.parametrize(
@@ -145,7 +132,7 @@ def test_minimum_functionality_java_st(java_st_model, text, expected_labels):
 
 
 @pytest.mark.skipif(
-    not _is_cuda_available(),
+    not torch.cuda.is_available(),
     reason="CUDA is not available - Sentence Transformer models require GPU",
 )
 @pytest.mark.parametrize(
@@ -169,7 +156,7 @@ def test_minimum_functionality_python_st(python_st_model, text, expected_labels)
 
 
 @pytest.mark.skipif(
-    not _is_cuda_available(),
+    not torch.cuda.is_available(),
     reason="CUDA is not available - Sentence Transformer models require GPU",
 )
 @pytest.mark.parametrize(
@@ -241,7 +228,7 @@ def test_invariance_case_changes(model_fixture, embedder_fixture, data_fixture, 
 
 
 @pytest.mark.skipif(
-    not _is_cuda_available(),
+    not torch.cuda.is_available(),
     reason="CUDA is not available - Sentence Transformer models require GPU",
 )
 @pytest.mark.parametrize(
@@ -320,7 +307,7 @@ def test_invariance_whitespace(model_fixture, embedder_fixture, data_fixture, la
 
 
 @pytest.mark.skipif(
-    not _is_cuda_available(),
+    not torch.cuda.is_available(),
     reason="CUDA is not available - Sentence Transformer models require GPU",
 )
 @pytest.mark.parametrize(
@@ -395,7 +382,7 @@ def test_invariance_minor_typos(model_fixture, embedder_fixture, data_fixture, l
 
 
 @pytest.mark.skipif(
-    not _is_cuda_available(),
+    not torch.cuda.is_available(),
     reason="CUDA is not available - Sentence Transformer models require GPU",
 )
 @pytest.mark.parametrize(
@@ -503,7 +490,7 @@ def test_directional_add_keyword(
 
 
 @pytest.mark.skipif(
-    not _is_cuda_available(),
+    not torch.cuda.is_available(),
     reason="CUDA is not available - Sentence Transformer models require GPU",
 )
 @pytest.mark.parametrize(
