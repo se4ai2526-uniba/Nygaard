@@ -40,6 +40,8 @@ Mock Strategy
 - SetFitModel: Mocked to avoid downloading large models
 """
 
+from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 
 import numpy as np
@@ -57,8 +59,8 @@ class TestLoadFeaturesAndLabelsCatBoost:
     """
 
     def test_load_features_and_labels_successfully(
-        self, sample_train_test_data, monkeypatch_config
-    ):
+        self, sample_train_test_data: Path, monkeypatch_config: Any
+    ) -> None:
         """Test successful loading of embeddings and labels from disk.
 
         Args:
@@ -72,7 +74,9 @@ class TestLoadFeaturesAndLabelsCatBoost:
         assert X.dtype == np.float32
         assert np.all(np.isfinite(X))
 
-    def test_load_features_embeddings_not_found(self, temp_data_dir, monkeypatch_config):
+    def test_load_features_embeddings_not_found(
+        self, temp_data_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test FileNotFoundError when embeddings file is missing.
 
         Args:
@@ -88,7 +92,9 @@ class TestLoadFeaturesAndLabelsCatBoost:
         ):
             train._load_features_and_labels_catboost("java_train", "embeddings")
 
-    def test_load_features_labels_not_found(self, temp_data_dir, monkeypatch_config):
+    def test_load_features_labels_not_found(
+        self, temp_data_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test FileNotFoundError when labels file is missing.
 
         Args:
@@ -105,7 +111,9 @@ class TestLoadFeaturesAndLabelsCatBoost:
         with pytest.raises(FileNotFoundError, match="Labels not found"):
             train._load_features_and_labels_catboost("java_train", "embeddings")
 
-    def test_load_features_invalid_feature_type(self, sample_train_test_data, monkeypatch_config):
+    def test_load_features_invalid_feature_type(
+        self, sample_train_test_data: Path, monkeypatch_config: Any
+    ) -> None:
         """Test FileNotFoundError with invalid feature type.
 
         Args:
@@ -118,7 +126,9 @@ class TestLoadFeaturesAndLabelsCatBoost:
         with pytest.raises(FileNotFoundError):
             train._load_features_and_labels_catboost("java_train", "invalid_type")
 
-    def test_load_features_python_split(self, temp_data_dir, monkeypatch_config):
+    def test_load_features_python_split(
+        self, temp_data_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test loading features for Python language split.
 
         Args:
@@ -165,11 +175,11 @@ class TestTrainCatBoost:
 
     def test_train_catboost_successfully(
         self,
-        mock_train_setup,
-        sample_train_test_data,
-        temp_models_dir,
-        monkeypatch_config,
-    ):
+        mock_train_setup: dict[str, Any],
+        sample_train_test_data: Path,
+        temp_models_dir: Path,
+        monkeypatch_config: Any,
+    ) -> None:
         """Test successful CatBoost training with Optuna tuning.
 
         Args:
@@ -312,7 +322,7 @@ class TestTrainSentenceTransformer:
         sample_parquet_data_java,
         temp_models_dir,
         monkeypatch_config,
-    ):
+    ) -> None:
         """Test that train_sentence_transformer loads the dataset correctly.
 
         Args:
@@ -354,7 +364,7 @@ class TestTrainSentenceTransformer:
         temp_models_dir,
         monkeypatch_config,
         caplog,
-    ):
+    ) -> None:
         """Test error handling when SetFit model cannot be loaded from Hub.
 
         Args:
