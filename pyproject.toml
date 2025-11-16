@@ -41,7 +41,7 @@ override-dependencies = ["pyarrow==21.0.0"]
 [tool.ruff]
 line-length = 99
 src = ["nygaardcodecommentclassification"]
-include = ["pyproject.toml", "nygaardcodecommentclassification/**/*.py"]
+include = ["pyproject.toml", "nygaardcodecommentclassification/**/*.py", "tests/**/*.py"]
 
 [tool.ruff.lint]
 extend-select = ["I"]  # Add import sorting
