@@ -17,10 +17,12 @@ Test Categories
 from collections import defaultdict
 from difflib import SequenceMatcher
 import re
+from typing import Any
 
 from deepchecks.nlp import TextData
 from deepchecks.nlp.suites import data_integrity, train_test_validation
 import numpy as np
+import pandas as pd
 import pytest
 
 
@@ -28,7 +30,7 @@ import pytest
     "dataset_key",
     ["java_train", "java_test", "python_train", "python_test", "pharo_train", "pharo_test"],
 )
-def test_no_null_comments(all_datasets, dataset_key):
+def test_no_null_comments(all_datasets: dict[str, pd.DataFrame], dataset_key: str) -> None:
     """Test that 'combo' column has no null values.
 
     Args:
@@ -48,7 +50,7 @@ def test_no_null_comments(all_datasets, dataset_key):
     "dataset_key",
     ["java_train", "java_test", "python_train", "python_test", "pharo_train", "pharo_test"],
 )
-def test_no_empty_comments(all_datasets, dataset_key):
+def test_no_empty_comments(all_datasets: dict[str, pd.DataFrame], dataset_key: str) -> None:
     """Test that 'combo' column has no empty strings.
 
     Args:
@@ -75,7 +77,9 @@ def test_no_empty_comments(all_datasets, dataset_key):
         ("pharo_test", 5),
     ],
 )
-def test_minimum_comment_length_on_combo(all_datasets, dataset_key, min_length):
+def test_minimum_comment_length_on_combo(
+    all_datasets: dict[str, pd.DataFrame], dataset_key: str, min_length: int
+) -> None:
     """Test that comments meet minimum length requirement.
 
     Project-specific requirement: Comments should be at least 10 chars.
@@ -107,7 +111,9 @@ def test_minimum_comment_length_on_combo(all_datasets, dataset_key, min_length):
         ("pharo_test", 5),
     ],
 )
-def test_minimum_comment_length_on_comment_sentence(all_datasets, dataset_key, min_length):
+def test_minimum_comment_length_on_comment_sentence(
+    all_datasets: dict[str, pd.DataFrame], dataset_key: str, min_length: int
+) -> None:
     """Test that comments meet minimum length requirement.
 
     Note:
@@ -136,7 +142,9 @@ def test_minimum_comment_length_on_comment_sentence(all_datasets, dataset_key, m
         ("pharo_test", 6),
     ],
 )
-def test_label_dimensions(all_datasets, dataset_key, expected_num_labels):
+def test_label_dimensions(
+    all_datasets: dict[str, pd.DataFrame], dataset_key: str, expected_num_labels: int
+) -> None:
     """Test that labels have correct dimensions for the language.
 
     Args:
@@ -162,7 +170,7 @@ def test_label_dimensions(all_datasets, dataset_key, expected_num_labels):
     "dataset_key",
     ["java_train", "java_test", "python_train", "python_test", "pharo_train", "pharo_test"],
 )
-def test_labels_are_binary(all_datasets, dataset_key):
+def test_labels_are_binary(all_datasets: dict[str, pd.DataFrame], dataset_key: str) -> None:
     """Test that all label values are 0 or 1.
 
     Note:
@@ -184,7 +192,9 @@ def test_labels_are_binary(all_datasets, dataset_key):
     "dataset_key",
     ["java_train", "java_test", "python_train", "python_test", "pharo_train", "pharo_test"],
 )
-def test_at_least_one_label_per_sample(all_datasets, dataset_key):
+def test_at_least_one_label_per_sample(
+    all_datasets: dict[str, pd.DataFrame], dataset_key: str
+) -> None:
     """Test that each sample has at least one active label.
 
     All-zero labels indicate missing annotations.
@@ -204,7 +214,9 @@ def test_at_least_one_label_per_sample(all_datasets, dataset_key):
 
 
 @pytest.mark.parametrize("language", ["java", "python", "pharo"])
-def test_train_test_columns_match(datasets_by_language, language):
+def test_train_test_columns_match(
+    datasets_by_language: dict[str, dict[str, pd.DataFrame]], language: str
+) -> None:
     """Test that train and test splits have identical columns.
 
     Critical: Ensures data pipeline consistency.
@@ -223,7 +235,9 @@ def test_train_test_columns_match(datasets_by_language, language):
 
 
 @pytest.mark.parametrize("language", ["java", "python", "pharo"])
-def test_train_test_label_dimensions_match(datasets_by_language, language):
+def test_train_test_label_dimensions_match(
+    datasets_by_language: dict[str, dict[str, pd.DataFrame]], language: str
+) -> None:
     """Test that train and test have same number of labels.
 
     Critical: Model trained on N labels must predict N labels.
@@ -246,7 +260,9 @@ def test_train_test_label_dimensions_match(datasets_by_language, language):
 
 @pytest.mark.slow
 @pytest.mark.parametrize("language", ["java", "python", "pharo"])
-def test_deepchecks_train_test_validation(datasets_by_language, language):
+def test_deepchecks_train_test_validation(
+    datasets_by_language: dict[str, dict[str, pd.DataFrame]], language: str
+) -> None:
     """Run Deepchecks NLP train-test validation suite.
 
     Executes a comprehensive validation suite that checks for statistical
@@ -310,8 +326,11 @@ def test_deepchecks_train_test_validation(datasets_by_language, language):
     ],
 )
 def test_frequent_character_substrings(
-    all_datasets, dataset_key, min_ngram_length, min_substring_ratio
-):
+    all_datasets: dict[str, pd.DataFrame],
+    dataset_key: str,
+    min_ngram_length: int,
+    min_substring_ratio: float,
+) -> None:
     """Test for frequent character-level substrings in the dataset.
 
     This test identifies repetitive character sequences (n-grams) that appear
@@ -357,7 +376,7 @@ def test_frequent_character_substrings(
     num_samples = len(df)
 
     # Extract character n-grams from all comments
-    def get_char_ngrams(text, n):
+    def get_char_ngrams(text: str, n: int) -> list[str]:
         """Extract character-level n-grams from text.
 
         Example:
@@ -417,7 +436,9 @@ def test_frequent_character_substrings(
     "dataset_key",
     ["java_train", "java_test", "python_train", "python_test", "pharo_train", "pharo_test"],
 )
-def test_no_duplicate_combo_values(all_datasets, dataset_key):
+def test_no_duplicate_combo_values(
+    all_datasets: dict[str, pd.DataFrame], dataset_key: str
+) -> None:
     """Test that 'combo' column has no duplicate values.
 
     This test checks for exact duplicates in the 'combo' feature, which combines
@@ -493,7 +514,9 @@ def test_no_duplicate_combo_values(all_datasets, dataset_key):
     "dataset_key",
     ["java_train", "java_test", "python_train", "python_test", "pharo_train", "pharo_test"],
 )
-def test_no_identical_samples_with_different_labels(all_datasets, dataset_key):
+def test_no_identical_samples_with_different_labels(
+    all_datasets: dict[str, pd.DataFrame], dataset_key: str
+) -> None:
     """Test that identical 'combo' values don't have conflicting labels.
 
     This test detects label inconsistency where the same text has different
@@ -606,7 +629,9 @@ def test_no_identical_samples_with_different_labels(all_datasets, dataset_key):
     "dataset_key",
     ["java_train", "java_test", "python_train", "python_test", "pharo_train", "pharo_test"],
 )
-def test_special_characters_in_combo(all_datasets, dataset_key):
+def test_special_characters_in_combo(
+    all_datasets: dict[str, pd.DataFrame], dataset_key: str
+) -> None:
     r"""Test for presence of special/unusual characters in 'combo' column.
 
     This test identifies samples containing special characters that may indicate:
@@ -724,7 +749,7 @@ def test_special_characters_in_combo(all_datasets, dataset_key):
     "dataset_key",
     ["java_train", "java_test", "python_train", "python_test", "pharo_train", "pharo_test"],
 )
-def test_excessive_whitespace(all_datasets, dataset_key):
+def test_excessive_whitespace(all_datasets: dict[str, pd.DataFrame], dataset_key: str) -> None:
     r"""Test for excessive or unusual whitespace patterns in 'combo' column.
 
     This test detects various whitespace issues that may indicate:
@@ -848,7 +873,9 @@ def test_excessive_whitespace(all_datasets, dataset_key):
 
 
 @pytest.mark.parametrize("language", ["java", "python", "pharo"])
-def test_train_test_leakage(datasets_by_language, language):
+def test_train_test_leakage(
+    datasets_by_language: dict[str, dict[str, pd.DataFrame]], language: str
+) -> None:
     """Test for data leakage between train and test splits.
 
     This test checks if identical 'combo' values appear in both training
