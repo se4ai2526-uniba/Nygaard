@@ -1,3 +1,26 @@
+"""Project configuration, paths, constants, and logging setup.
+
+This module centralizes project-wide configuration such as directory paths,
+dataset settings, seeds, and model registries. It also handles environment
+variable loading from a local `.env` file (if present) and configures logging
+to play nicely with progress bars.
+
+Key attributes
+--------------
+- `PROJ_ROOT`: Absolute path to the project root.
+- `DATA_DIR`, `RAW_DATA_DIR`, `INTERIM_DATA_DIR`, `PROCESSED_DATA_DIR`, `EXTERNAL_DATA_DIR`:
+    Standard data directories following the Cookiecutter data science layout.
+- `MODELS_DIR`: Directory where trained models and artifacts are stored.
+- `REPORTS_DIR`, `FIGURES_DIR`: Reporting outputs and figures.
+- `DATASET_NAME`: Hugging Face dataset identifier for this project.
+- `LANGUAGES`, `SPLITS`, `LANGUAGES_SPLITS`: Supported languages and train/test splits.
+- `FEATURE_TYPES`: Supported feature families (e.g., embeddings).
+- `LABELS`: Per-language label names in the dataset.
+- `OPTUNA_CROSS_VALIDATION_FOLDS`, `OPTUNA_TRIALS`: Tuning configuration.
+- `SEED`: Global random seed.
+- `SENTENCE_TRANSFORMER_MODELS`: Mapping of local names to HF model IDs.
+"""
+
 from pathlib import Path
 
 from dotenv import load_dotenv
