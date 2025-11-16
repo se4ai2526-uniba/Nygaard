@@ -25,9 +25,13 @@ Utilities
     reset_random_seeds, all_datasets, datasets_by_language
 """
 
+from pathlib import Path
 import random
+from typing import Any, Generator
 from unittest.mock import MagicMock, patch
 
+from _pytest.fixtures import FixtureRequest
+from _pytest.monkeypatch import MonkeyPatch
 import joblib
 import numpy as np
 import pandas as pd
@@ -38,7 +42,7 @@ import nygaardcodecommentclassification.config as config
 
 
 @pytest.fixture
-def temp_data_dir(tmp_path):
+def temp_data_dir(tmp_path: Path) -> Path:
     """Create temporary data directory structure.
 
     Args:
@@ -56,7 +60,7 @@ def temp_data_dir(tmp_path):
 
 
 @pytest.fixture
-def temp_models_dir(tmp_path):
+def temp_models_dir(tmp_path: Path) -> Path:
     """Create temporary models directory structure.
 
     Args:
@@ -71,7 +75,7 @@ def temp_models_dir(tmp_path):
 
 
 @pytest.fixture
-def sample_parquet_data_java():
+def sample_parquet_data_java() -> pd.DataFrame:
     """Generate sample DataFrame similar to real Java dataset.
 
     Returns:
@@ -115,7 +119,7 @@ def sample_parquet_data_java():
 
 
 @pytest.fixture
-def sample_parquet_data_python():
+def sample_parquet_data_python() -> pd.DataFrame:
     """Generate sample DataFrame similar to real Python dataset.
 
     Returns:
@@ -159,7 +163,7 @@ def sample_parquet_data_python():
 
 
 @pytest.fixture
-def sample_parquet_data_pharo():
+def sample_parquet_data_pharo() -> pd.DataFrame:
     """Generate sample DataFrame similar to real Pharo dataset.
 
     Returns:
@@ -201,7 +205,7 @@ def sample_parquet_data_pharo():
     return pd.DataFrame(data)
 
 
-def _create_setfit_model(language):
+def _create_setfit_model(language: str) -> MagicMock:
     """Create a mocked SetFit model with deterministic embeddings.
 
     Args:
@@ -229,7 +233,7 @@ def _create_setfit_model(language):
 
 
 @pytest.fixture(params=["java", "python", "pharo"])
-def setfit_model(request):
+def setfit_model(request: FixtureRequest) -> MagicMock:
     """Create a mocked SetFit model for the requested language.
 
     Args:
@@ -242,7 +246,7 @@ def setfit_model(request):
 
 
 @pytest.fixture
-def sample_embeddings():
+def sample_embeddings() -> np.ndarray:
     """Generate sample embeddings array.
 
     Returns:
@@ -253,7 +257,7 @@ def sample_embeddings():
 
 
 @pytest.fixture
-def sample_labels():
+def sample_labels() -> np.ndarray:
     """Generate sample labels array.
 
     Returns:
@@ -264,7 +268,9 @@ def sample_labels():
 
 
 @pytest.fixture
-def monkeypatch_config(monkeypatch, temp_data_dir, temp_models_dir):
+def monkeypatch_config(
+    monkeypatch: MonkeyPatch, temp_data_dir: Path, temp_models_dir: Path
+) -> None:
     """Monkeypatch config paths to use temporary directories.
 
     Args:
@@ -284,7 +290,7 @@ def monkeypatch_config(monkeypatch, temp_data_dir, temp_models_dir):
 
 
 @pytest.fixture
-def sample_train_test_data(temp_data_dir, sample_parquet_data_java):
+def sample_train_test_data(temp_data_dir: Path, sample_parquet_data_java: pd.DataFrame) -> Path:
     """Create temporary train/test data with embeddings and labels.
 
     Args:
@@ -314,7 +320,7 @@ def sample_train_test_data(temp_data_dir, sample_parquet_data_java):
 
 
 @pytest.fixture
-def sample_trained_models(request, temp_models_dir):
+def sample_trained_models(request: FixtureRequest, temp_models_dir: Path) -> Path:
     """Create dummy model files for testing.
 
     Parametrized by a list of dicts, each specifying:
@@ -349,7 +355,7 @@ def sample_trained_models(request, temp_models_dir):
 
 
 @pytest.fixture
-def mock_optuna_study():
+def mock_optuna_study() -> MagicMock:
     """Create a mock Optuna study with reasonable parameters.
 
     Returns:
@@ -366,7 +372,7 @@ def mock_optuna_study():
 
 
 @pytest.fixture
-def mock_mlflow_client():
+def mock_mlflow_client() -> MagicMock:
     """Create a mock MLflow client.
 
     Returns:
@@ -382,7 +388,7 @@ def mock_mlflow_client():
 
 
 @pytest.fixture
-def mock_predict_setup():
+def mock_predict_setup() -> Generator[dict[str, Any], None, None]:
     """Setup common mocks for prediction tests.
 
     Yields:
@@ -419,7 +425,7 @@ def mock_predict_setup():
 
 
 @pytest.fixture
-def mock_train_setup():
+def mock_train_setup() -> Generator[dict[str, Any], None, None]:
     """Setup common mocks for training tests.
 
     Yields:
@@ -483,7 +489,7 @@ def mock_train_setup():
 
 
 @pytest.fixture(autouse=True)
-def reset_random_seeds():
+def reset_random_seeds() -> None:
     """Reset random seeds before each test for reproducibility.
 
     Note:
@@ -502,7 +508,7 @@ def reset_random_seeds():
 
 
 @pytest.fixture(scope="session")
-def all_datasets():
+def all_datasets() -> dict[str, pd.DataFrame]:
     """Load all raw datasets once for the entire test session.
 
     Returns:
@@ -523,7 +529,9 @@ def all_datasets():
 
 
 @pytest.fixture(scope="session")
-def datasets_by_language(all_datasets):
+def datasets_by_language(
+    all_datasets: dict[str, pd.DataFrame],
+) -> dict[str, dict[str, pd.DataFrame]]:
     """Organize datasets by language for train/test comparison.
 
     Args:
@@ -547,7 +555,7 @@ def datasets_by_language(all_datasets):
 
 
 @pytest.fixture(scope="module")
-def java_model():
+def java_model() -> Any:
     """Load the Java CatBoost model.
 
     Returns:
@@ -563,7 +571,7 @@ def java_model():
 
 
 @pytest.fixture(scope="module")
-def python_model():
+def python_model() -> Any:
     """Load the Python CatBoost model.
 
     Returns:
@@ -579,7 +587,7 @@ def python_model():
 
 
 @pytest.fixture(scope="module")
-def pharo_model():
+def pharo_model() -> Any:
     """Load the Pharo CatBoost model.
 
     Returns:
@@ -600,7 +608,7 @@ def pharo_model():
 
 
 @pytest.fixture(scope="module")
-def java_st_model():
+def java_st_model() -> Any:
     """Load the Java Sentence Transformer model.
 
     Returns:
@@ -622,7 +630,7 @@ def java_st_model():
 
 
 @pytest.fixture(scope="module")
-def python_st_model():
+def python_st_model() -> Any:
     """Load the Python Sentence Transformer model.
 
     Returns:
@@ -644,7 +652,7 @@ def python_st_model():
 
 
 @pytest.fixture(scope="module")
-def pharo_st_model():
+def pharo_st_model() -> Any:
     """Load the Pharo Sentence Transformer model.
 
     Returns:
@@ -666,7 +674,7 @@ def pharo_st_model():
 
 
 @pytest.fixture(scope="module")
-def java_embedder():
+def java_embedder() -> SetFitModel:
     """Load the Java SetFit embedder.
 
     Returns:
@@ -682,7 +690,7 @@ def java_embedder():
 
 
 @pytest.fixture(scope="module")
-def python_embedder():
+def python_embedder() -> SetFitModel:
     """Load the Python SetFit embedder.
 
     Returns:
@@ -698,7 +706,7 @@ def python_embedder():
 
 
 @pytest.fixture(scope="module")
-def pharo_embedder():
+def pharo_embedder() -> SetFitModel:
     """Load the Pharo SetFit embedder.
 
     Returns:
@@ -714,7 +722,7 @@ def pharo_embedder():
 
 
 @pytest.fixture(scope="module")
-def java_test_data():
+def java_test_data() -> pd.DataFrame:
     """Load Java test data from raw parquet file.
 
     Returns:
@@ -730,7 +738,7 @@ def java_test_data():
 
 
 @pytest.fixture(scope="module")
-def python_test_data():
+def python_test_data() -> pd.DataFrame:
     """Load Python test data from raw parquet file.
 
     Returns:
@@ -746,7 +754,7 @@ def python_test_data():
 
 
 @pytest.fixture(scope="module")
-def pharo_test_data():
+def pharo_test_data() -> pd.DataFrame:
     """Load Pharo test data from raw parquet file.
 
     Returns:
