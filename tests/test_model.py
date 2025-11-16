@@ -36,13 +36,16 @@ predict_comment_type_st(model, text)
     Generate predictions using Sentence Transformer model directly.
 """
 
+from typing import Any
+
+import numpy as np
 import pytest
 import torch
 
 from nygaardcodecommentclassification import config
 
 
-def predict_comment_type(model, embedder, text):
+def predict_comment_type(model: Any, embedder: Any, text: str) -> np.ndarray:
     """Generate predictions using CatBoost model with SetFit embedder.
 
     Args:
@@ -58,7 +61,7 @@ def predict_comment_type(model, embedder, text):
     return predictions.flatten()
 
 
-def predict_comment_type_st(model, text):
+def predict_comment_type_st(model: Any, text: str) -> np.ndarray:
     """Generate predictions using Sentence Transformer model.
 
     Args:
@@ -89,7 +92,9 @@ def predict_comment_type_st(model, text):
         ("test that we can start with namenodes on the same cluster", [1, 0, 1, 0, 0, 0, 0]),
     ],
 )
-def test_minimum_functionality_java(java_model, java_embedder, text, expected_labels):
+def test_minimum_functionality_java(
+    java_model: Any, java_embedder: Any, text: str, expected_labels: list[int]
+) -> None:
     """Test Java model on multi-label examples from test dataset."""
     predictions = predict_comment_type(java_model, java_embedder, text)
     # Verify all expected labels are predicted
@@ -109,7 +114,9 @@ def test_minimum_functionality_java(java_model, java_embedder, text, expected_la
         ("response from being loaded in a frame in any site, set the frame", [1, 0, 1, 0, 0]),
     ],
 )
-def test_minimum_functionality_python(python_model, python_embedder, text, expected_labels):
+def test_minimum_functionality_python(
+    python_model: Any, python_embedder: Any, text: str, expected_labels: list[int]
+) -> None:
     """Test Python model on multi-label examples from test dataset."""
     predictions = predict_comment_type(python_model, python_embedder, text)
     # Verify all expected labels are predicted
@@ -132,7 +139,9 @@ def test_minimum_functionality_python(python_model, python_embedder, text, expec
         ("then i execute those methods with the example as a receiver", [1, 1, 0, 0, 0, 0]),
     ],
 )
-def test_minimum_functionality_pharo(pharo_model, pharo_embedder, text, expected_labels):
+def test_minimum_functionality_pharo(
+    pharo_model: Any, pharo_embedder: Any, text: str, expected_labels: list[int]
+) -> None:
     """Test Pharo model on multi-label examples from test dataset."""
     predictions = predict_comment_type(pharo_model, pharo_embedder, text)
     # Verify all expected labels are predicted
@@ -159,7 +168,9 @@ def test_minimum_functionality_pharo(pharo_model, pharo_embedder, text, expected
         ("test that we can start with namenodes on the same cluster", [1, 0, 1, 0, 0, 0, 0]),
     ],
 )
-def test_minimum_functionality_java_st(java_st_model, text, expected_labels):
+def test_minimum_functionality_java_st(
+    java_st_model: Any, text: str, expected_labels: list[int]
+) -> None:
     """Test Java Sentence Transformer model on multi-label examples from the test dataset."""
     predictions = predict_comment_type_st(java_st_model, text)
     # Verify all expected labels are predicted
@@ -183,7 +194,9 @@ def test_minimum_functionality_java_st(java_st_model, text, expected_labels):
         ("response from being loaded in a frame in any site, set the frame", [1, 0, 1, 0, 0]),
     ],
 )
-def test_minimum_functionality_python_st(python_st_model, text, expected_labels):
+def test_minimum_functionality_python_st(
+    python_st_model: Any, text: str, expected_labels: list[int]
+) -> None:
     """Test Python Sentence Transformer model on multi-label examples from the test dataset."""
     predictions = predict_comment_type_st(python_st_model, text)
     # Verify all expected labels are predicted
@@ -210,7 +223,9 @@ def test_minimum_functionality_python_st(python_st_model, text, expected_labels)
         ("then i execute those methods with the example as a receiver", [1, 1, 0, 0, 0, 0]),
     ],
 )
-def test_minimum_functionality_pharo_st(pharo_st_model, text, expected_labels):
+def test_minimum_functionality_pharo_st(
+    pharo_st_model: Any, text: str, expected_labels: list[int]
+) -> None:
     """Test Pharo Sentence Transformer model on multi-label examples from the test dataset."""
     predictions = predict_comment_type_st(pharo_st_model, text)
     # Verify all expected labels are predicted
@@ -237,7 +252,9 @@ def test_minimum_functionality_pharo_st(pharo_st_model, text, expected_labels):
         ("pharo_model", "pharo_embedder", "pharo_test_data", "Pharo"),
     ],
 )
-def test_invariance_case_changes(model_fixture, embedder_fixture, data_fixture, language, request):
+def test_invariance_case_changes(
+    model_fixture: str, embedder_fixture: str, data_fixture: str, language: str, request: Any
+) -> None:
     """Test that case changes don't significantly affect classification."""
     model = request.getfixturevalue(model_fixture)
     embedder = request.getfixturevalue(embedder_fixture)
@@ -279,7 +296,9 @@ def test_invariance_case_changes(model_fixture, embedder_fixture, data_fixture, 
         ("pharo_st_model", "pharo_test_data", "Pharo"),
     ],
 )
-def test_invariance_case_changes_st(model_fixture, data_fixture, language, request):
+def test_invariance_case_changes_st(
+    model_fixture: str, data_fixture: str, language: str, request: Any
+) -> None:
     """Test that case changes don't significantly affect Sentence Transformer classification."""
     # Get the model and data fixtures dynamically at runtime, in this way we can parametrize on the fixture names
     model = request.getfixturevalue(model_fixture)
@@ -314,7 +333,9 @@ def test_invariance_case_changes_st(model_fixture, data_fixture, language, reque
         ("pharo_model", "pharo_embedder", "pharo_test_data", "Pharo"),
     ],
 )
-def test_invariance_whitespace(model_fixture, embedder_fixture, data_fixture, language, request):
+def test_invariance_whitespace(
+    model_fixture: str, embedder_fixture: str, data_fixture: str, language: str, request: Any
+) -> None:
     """Test that whitespace changes don't significantly affect classification."""
     model = request.getfixturevalue(model_fixture)
     embedder = request.getfixturevalue(embedder_fixture)
@@ -357,7 +378,9 @@ def test_invariance_whitespace(model_fixture, embedder_fixture, data_fixture, la
         ("pharo_st_model", "pharo_test_data", "Pharo"),
     ],
 )
-def test_invariance_whitespace_st(model_fixture, data_fixture, language, request):
+def test_invariance_whitespace_st(
+    model_fixture: str, data_fixture: str, language: str, request: Any
+) -> None:
     """Test that whitespace changes don't significantly affect Sentence Transformer classification."""
     model = request.getfixturevalue(model_fixture)
     test_data = request.getfixturevalue(data_fixture)
@@ -395,7 +418,9 @@ def test_invariance_whitespace_st(model_fixture, data_fixture, language, request
         ("pharo_model", "pharo_embedder", "pharo_test_data", "Pharo"),
     ],
 )
-def test_invariance_minor_typos(model_fixture, embedder_fixture, data_fixture, language, request):
+def test_invariance_minor_typos(
+    model_fixture: str, embedder_fixture: str, data_fixture: str, language: str, request: Any
+) -> None:
     """Test that minor typos don't completely change classification."""
     model = request.getfixturevalue(model_fixture)
     embedder = request.getfixturevalue(embedder_fixture)
@@ -432,7 +457,9 @@ def test_invariance_minor_typos(model_fixture, embedder_fixture, data_fixture, l
         ("pharo_st_model", "pharo_test_data", "Pharo"),
     ],
 )
-def test_invariance_minor_typos_st(model_fixture, data_fixture, language, request):
+def test_invariance_minor_typos_st(
+    model_fixture: str, data_fixture: str, language: str, request: Any
+) -> None:
     """Test that minor typos don't completely change Sentence Transformer classification."""
     model = request.getfixturevalue(model_fixture)
     test_data = request.getfixturevalue(data_fixture)
@@ -493,8 +520,14 @@ def test_invariance_minor_typos_st(model_fixture, data_fixture, language, reques
     ],
 )
 def test_directional_add_keyword(
-    model_fixture, embedder_fixture, data_fixture, language, text_modifier, label_name, request
-):
+    model_fixture: str,
+    embedder_fixture: str,
+    data_fixture: str,
+    language: str,
+    text_modifier: Any,
+    label_name: str,
+    request: Any,
+) -> None:
     """Test that adding specific keywords increases corresponding label prediction."""
     model = request.getfixturevalue(model_fixture)
     embedder = request.getfixturevalue(embedder_fixture)
@@ -553,8 +586,13 @@ def test_directional_add_keyword(
     ],
 )
 def test_directional_add_keyword_st(
-    model_fixture, data_fixture, language, text_modifier, label_name, request
-):
+    model_fixture: str,
+    data_fixture: str,
+    language: str,
+    text_modifier: Any,
+    label_name: str,
+    request: Any,
+) -> None:
     """Test that adding specific keywords increases corresponding label prediction for Sentence Transformer."""
     model = request.getfixturevalue(model_fixture)
     test_data = request.getfixturevalue(data_fixture)
