@@ -20,11 +20,14 @@ Mock Strategy
 - This balance ensures meaningful integration testing while keeping tests fast
 """
 
+from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import joblib
 from loguru import logger
 import numpy as np
+import pandas as pd
 
 from nygaardcodecommentclassification import config, features
 from nygaardcodecommentclassification.modeling import train
@@ -46,20 +49,20 @@ class TestCompletePipelineAllLanguages:
     @patch("nygaardcodecommentclassification.features.SetFitModel.from_pretrained")
     def test_full_pipeline_all_languages(
         self,
-        mock_model,
-        mock_mlflow,
-        mock_dagshub,
-        mock_optuna,
-        mock_optuna_trials,
-        mock_mlflow_client,
-        monkeypatch_config,
-        temp_data_dir,
-        temp_models_dir,
-        sample_parquet_data_java,
-        sample_parquet_data_python,
-        sample_parquet_data_pharo,
-        setfit_model,
-    ):
+        mock_model: MagicMock,
+        mock_mlflow: MagicMock,
+        mock_dagshub: MagicMock,
+        mock_optuna: MagicMock,
+        mock_optuna_trials: int,
+        mock_mlflow_client: MagicMock,
+        monkeypatch_config: Any,
+        temp_data_dir: Path,
+        temp_models_dir: Path,
+        sample_parquet_data_java: pd.DataFrame,
+        sample_parquet_data_python: pd.DataFrame,
+        sample_parquet_data_pharo: pd.DataFrame,
+        setfit_model: MagicMock,
+    ) -> None:
         """Test complete pipeline for all supported languages.
 
         Args:
