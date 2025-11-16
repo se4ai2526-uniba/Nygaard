@@ -6,10 +6,38 @@ This module tests the model training pipeline including:
 - SetFit sentence transformer fine-tuning
 - MLflow experiment tracking integration
 
-Mock Strategy:
-- Optuna optimization is mocked to avoid expensive hyperparameter search
-- MLflow is mocked to avoid database dependencies and speed up tests
-- External dependencies (DagsHub) are mocked for isolation
+Available Test Classes
+----------------------
+TestLoadFeaturesAndLabelsCatBoost
+    Tests for loading preprocessed embeddings and labels from disk.
+    Validates proper error handling and data validation.
+
+TestTrainCatBoost
+    Tests for CatBoost classifier training with Optuna hyperparameter
+    optimization and MLflow tracking.
+
+TestTrainSentenceTransformer
+    Tests for SetFit sentence transformer fine-tuning on multi-label
+    classification tasks.
+
+Key Components Tested
+---------------------
+1. **Data Loading**: Loading embeddings and labels from numpy files
+2. **Hyperparameter Optimization**: Optuna study creation and execution
+3. **Model Training**: CatBoost and SetFit training loops
+4. **Model Persistence**: Saving trained models to disk
+5. **Experiment Tracking**: MLflow integration for logging
+
+Mock Strategy
+-------------
+- Optuna optimization: Mocked to avoid expensive hyperparameter search (3+ minutes)
+  Uses mock_optuna_study fixture with fixed best_params
+- MLflow: Mocked to avoid database operations and server dependencies
+  Uses mock_mlflow_client fixture for consistent setup
+- DagsHub: Mocked to avoid external service calls
+- joblib.dump: Verified for save logic without actual file I/O overhead
+- load_dataset: Mocked to avoid HuggingFace Hub downloads
+- SetFitModel: Mocked to avoid downloading large models
 """
 
 from unittest.mock import MagicMock
@@ -22,10 +50,10 @@ from nygaardcodecommentclassification.modeling import train
 
 
 class TestLoadFeaturesAndLabelsCatBoost:
-    """Test the private _load_features_and_labels_catboost function.
+    """Test the _load_features_and_labels_catboost function.
 
-    This function is critical for loading preprocessed data correctly.
-    Tests ensure proper error handling and data validation.
+    Note:
+        Tests proper error handling and data validation.
     """
 
     def test_load_features_and_labels_successfully(
@@ -34,14 +62,8 @@ class TestLoadFeaturesAndLabelsCatBoost:
         """Test successful loading of embeddings and labels from disk.
 
         Args:
-            sample_train_test_data: Fixture with sample numpy files
-            monkeypatch: For path patching
-
-        Verifies:
-            - Correct shape (10 samples, 384 dimensions)
-            - Correct label shape (10 samples, 7 classes)
-            - Data type is float32
-            - No NaN or infinite values
+            sample_train_test_data (Path): Fixture with sample numpy files.
+            monkeypatch_config: For path patching.
         """
         X, y = train._load_features_and_labels_catboost("java_train", "embeddings")
 
@@ -53,7 +75,12 @@ class TestLoadFeaturesAndLabelsCatBoost:
     def test_load_features_embeddings_not_found(self, temp_data_dir, monkeypatch_config):
         """Test FileNotFoundError when embeddings file is missing.
 
-        Ensures proper error handling for missing input files.
+        Args:
+            temp_data_dir (Path): Temporary directory.
+            monkeypatch_config: Configuration patching.
+
+        Raises:
+            FileNotFoundError: When embeddings file doesn't exist.
         """
         with pytest.raises(
             FileNotFoundError,
@@ -64,7 +91,12 @@ class TestLoadFeaturesAndLabelsCatBoost:
     def test_load_features_labels_not_found(self, temp_data_dir, monkeypatch_config):
         """Test FileNotFoundError when labels file is missing.
 
-        Embeddings exist but labels don't - should raise specific error.
+        Args:
+            temp_data_dir (Path): Temporary directory.
+            monkeypatch_config: Configuration patching.
+
+        Raises:
+            FileNotFoundError: When labels file doesn't exist but embeddings do.
         """
         # Create only embeddings file, not labels
         embeddings = np.random.rand(10, 384).astype(np.float32)
@@ -74,12 +106,28 @@ class TestLoadFeaturesAndLabelsCatBoost:
             train._load_features_and_labels_catboost("java_train", "embeddings")
 
     def test_load_features_invalid_feature_type(self, sample_train_test_data, monkeypatch_config):
-        """Test FileNotFoundError with invalid feature type."""
+        """Test FileNotFoundError with invalid feature type.
+
+        Args:
+            sample_train_test_data (Path): Sample data fixture.
+            monkeypatch_config: Configuration patching.
+
+        Raises:
+            FileNotFoundError: When feature_type is invalid.
+        """
         with pytest.raises(FileNotFoundError):
             train._load_features_and_labels_catboost("java_train", "invalid_type")
 
     def test_load_features_python_split(self, temp_data_dir, monkeypatch_config):
-        """Test loading features for Python language split."""
+        """Test loading features for Python language split.
+
+        Args:
+            temp_data_dir (Path): Temporary directory.
+            monkeypatch_config: Configuration patching.
+
+        Note:
+            Python has 5 label categories.
+        """
         # Create Python data with 5 labels
         embeddings = np.random.rand(8, 384).astype(np.float32)
         labels = np.random.randint(0, 2, (8, 5)).astype(np.float32)
@@ -95,11 +143,14 @@ class TestLoadFeaturesAndLabelsCatBoost:
 class TestTrainCatBoost:
     """Test the train_catboost function.
 
-    Mock Strategy:
-    - Optuna: Avoid expensive hyperparameter optimization (3+ minutes)
-      Uses mock_optuna_study fixture with fixed best_params
-    - MLflow: Avoid database operations and server dependencies
-      Uses mock_mlflow_client fixture for consistent setup
+    Note:
+        Mock Strategy: Optuna is mocked to avoid expensive hyperparameter
+        optimization (3+ minutes), using mock_optuna_study fixture with fixed
+        best_params. MLflow is mocked to avoid database operations and server
+        dependencies, using mock_mlflow_client fixture for consistent setup.
+        DagsHub, joblib.dump are also mocked. These fixtures reduce test time
+        from minutes to milliseconds while maintaining full code coverage.
+
     - DagsHub: Avoid external service calls
     - joblib.dump: Verify save logic without actual file I/O overhead
 
@@ -121,11 +172,15 @@ class TestTrainCatBoost:
     ):
         """Test successful CatBoost training with Optuna tuning.
 
-        Verifies complete training pipeline execution including:
-        - Data loading
-        - Optuna optimization setup
-        - Model training
-        - Model saving via joblib
+        Args:
+            mock_train_setup (dict): Dictionary of mocked training dependencies.
+            sample_train_test_data (Path): Pre-generated embeddings and labels.
+            temp_models_dir (Path): Temporary models directory.
+            monkeypatch_config: Configuration patching.
+
+        Note:
+            Verifies complete training pipeline execution including data loading,
+            Optuna optimization setup, model training, and model saving via joblib.
         """
         mocks = mock_train_setup
 
@@ -244,7 +299,12 @@ class TestTrainCatBoost:
 
 
 class TestTrainSentenceTransformer:
-    """Test the train_sentence_transformer function with realistic scenarios."""
+    """Test the train_sentence_transformer function with realistic scenarios.
+
+    Note:
+        Tests cover dataset loading, model loading from HuggingFace Hub,
+        error handling for missing models, and model persistence.
+    """
 
     def test_train_sentence_transformer_loads_dataset(
         self,
@@ -253,7 +313,17 @@ class TestTrainSentenceTransformer:
         temp_models_dir,
         monkeypatch_config,
     ):
-        """Test that train_sentence_transformer loads the dataset correctly."""
+        """Test that train_sentence_transformer loads the dataset correctly.
+
+        Args:
+            mock_train_setup (dict): Mocked training dependencies.
+            sample_parquet_data_java (pd.DataFrame): Sample Java dataset.
+            temp_models_dir (Path): Temporary models directory.
+            monkeypatch_config: Configuration patching.
+
+        Note:
+            Verifies load_dataset is called with correct parameters.
+        """
         mocks = mock_train_setup
 
         # Create mock dataset with real data structure from fixture
@@ -285,7 +355,17 @@ class TestTrainSentenceTransformer:
         monkeypatch_config,
         caplog,
     ):
-        """Test error handling when SetFit model cannot be loaded from Hub."""
+        """Test error handling when SetFit model cannot be loaded from Hub.
+
+        Args:
+            mock_train_setup (dict): Mocked training dependencies.
+            temp_models_dir (Path): Temporary models directory.
+            monkeypatch_config: Configuration patching.
+            caplog: Pytest fixture for capturing log output.
+
+        Note:
+            Verifies error is logged when model loading fails.
+        """
         mocks = mock_train_setup
 
         # Mock dataset loading
