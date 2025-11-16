@@ -36,7 +36,7 @@ Functions
 - `clean_whitespace_in_combo`: Normalize whitespace and newlines in `combo`.
 - `remove_java_extension`: Strip trailing `.java` extensions for Java only.
 
-Raises
+Raises:
 ------
 `RuntimeError`: Propagated errors during Hugging Face dataset download.
 `FileNotFoundError`: Missing expected parquet files during CLI operations.
