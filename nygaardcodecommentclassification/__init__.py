@@ -13,5 +13,3 @@ Available submodules
 - `modeling.train`: Training entry points (CatBoost and SetFit).
 - `modeling.predict`: Evaluation and MLflow logging utilities.
 """
-
-from nygaardcodecommentclassification import config  # noqa: F401
