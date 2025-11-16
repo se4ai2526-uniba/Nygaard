@@ -37,6 +37,8 @@ Mock Strategy
 - This makes tests fast, deterministic, and independent of network
 """
 
+from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pandas as pd
@@ -52,7 +54,9 @@ class TestDatasetMain:
     """
 
     @patch("nygaardcodecommentclassification.dataset.load_dataset")
-    def test_main_creates_raw_data_dir(self, mock_load_dataset, temp_data_dir, monkeypatch_config):
+    def test_main_creates_raw_data_dir(
+        self, mock_load_dataset: MagicMock, temp_data_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test that load_dataset_from_hf creates the raw data directory.
 
         Args:
@@ -71,7 +75,9 @@ class TestDatasetMain:
         assert config.RAW_DATA_DIR.exists()
 
     @patch("nygaardcodecommentclassification.dataset.load_dataset")
-    def test_main_saves_parquet_files(self, mock_load_dataset, temp_data_dir, monkeypatch_config):
+    def test_main_saves_parquet_files(
+        self, mock_load_dataset: MagicMock, temp_data_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test that load_dataset_from_hf saves parquet files for each split.
 
         Args:
@@ -101,8 +107,8 @@ class TestDatasetMain:
 
     @patch("nygaardcodecommentclassification.dataset.load_dataset")
     def test_main_loads_correct_dataset(
-        self, mock_load_dataset, temp_data_dir, monkeypatch_config
-    ):
+        self, mock_load_dataset: MagicMock, temp_data_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test that load_dataset_from_hf loads correct dataset from HuggingFace Hub.
 
         Args:
@@ -122,8 +128,8 @@ class TestDatasetMain:
 
     @patch("nygaardcodecommentclassification.dataset.load_dataset")
     def test_main_handles_multiple_splits(
-        self, mock_load_dataset, temp_data_dir, monkeypatch_config
-    ):
+        self, mock_load_dataset: MagicMock, temp_data_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test that load_dataset_from_hf correctly handles all dataset splits.
 
         Args:
@@ -151,7 +157,9 @@ class TestDatasetMain:
             assert expected_file.exists(), f"Expected file {expected_file} not found"
 
     @patch("nygaardcodecommentclassification.dataset.load_dataset")
-    def test_main_parquet_content(self, mock_load_dataset, temp_data_dir, monkeypatch_config):
+    def test_main_parquet_content(
+        self, mock_load_dataset: MagicMock, temp_data_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test that saved parquet files preserve data integrity.
 
         Args:
@@ -184,7 +192,9 @@ class TestDatasetMain:
 class TestSaveDataset:
     """Test suite for save_dataset function."""
 
-    def test_save_dataset_creates_directory(self, temp_data_dir, monkeypatch_config):
+    def test_save_dataset_creates_directory(
+        self, temp_data_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test that save_dataset creates the interim directory if it doesn't exist."""
         test_data = pd.DataFrame({"combo": ["test"], "labels": [[1, 0]]})
 
@@ -192,7 +202,9 @@ class TestSaveDataset:
 
         assert config.INTERIM_DATA_DIR.exists()
 
-    def test_save_dataset_saves_parquet(self, temp_data_dir, monkeypatch_config):
+    def test_save_dataset_saves_parquet(
+        self, temp_data_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test that save_dataset correctly saves a parquet file."""
         test_data = pd.DataFrame({"combo": ["comment 1", "comment 2"], "labels": [[1, 0], [0, 1]]})
 
@@ -209,7 +221,7 @@ class TestSaveDataset:
 class TestSquashConflictingLabels:
     """Test suite for squash_conflicting_labels function."""
 
-    def test_squash_conflicting_labels_merges_conflicts(self):
+    def test_squash_conflicting_labels_merges_conflicts(self) -> None:
         """Test that conflicting labels are merged correctly."""
         test_data = pd.DataFrame(
             {
@@ -231,7 +243,7 @@ class TestSquashConflictingLabels:
 
         assert np.array_equal(merged_row.iloc[0]["labels"], [1, 1, 0])
 
-    def test_squash_no_conflicts(self):
+    def test_squash_no_conflicts(self) -> None:
         """Test that datasets without conflicts are unchanged."""
         test_data = pd.DataFrame(
             {"combo": ["unique1", "unique2", "unique3"], "labels": [[1, 0], [0, 1], [1, 1]]}
@@ -242,7 +254,7 @@ class TestSquashConflictingLabels:
         assert len(result) == len(test_data)
         assert result["combo"].tolist() == test_data["combo"].tolist()
 
-    def test_squash_same_labels_not_squashed(self):
+    def test_squash_same_labels_not_squashed(self) -> None:
         """Test that duplicate combos with same labels are not squashed."""
         test_data = pd.DataFrame(
             {"combo": ["duplicate", "duplicate"], "labels": [[1, 0, 0], [1, 0, 0]]}
@@ -257,7 +269,7 @@ class TestSquashConflictingLabels:
 class TestRemoveDuplicateCombos:
     """Test suite for remove_duplicate_combos function."""
 
-    def test_remove_duplicate_combos_keeps_first(self):
+    def test_remove_duplicate_combos_keeps_first(self) -> None:
         """Test that only the first occurrence is kept."""
         test_data = pd.DataFrame(
             {
@@ -274,7 +286,7 @@ class TestRemoveDuplicateCombos:
         # First occurrence should be kept
         assert result[result["combo"] == "dup"].iloc[0]["comment_sentence"] == "first"
 
-    def test_remove_duplicates_all_unique(self):
+    def test_remove_duplicates_all_unique(self) -> None:
         """Test dataset with no duplicates remains unchanged."""
         test_data = pd.DataFrame({"combo": ["a", "b", "c"], "labels": [[1, 0], [0, 1], [1, 1]]})
 
@@ -287,7 +299,7 @@ class TestRemoveDuplicateCombos:
 class TestRemoveShortComments:
     """Test suite for remove_short_comments function."""
 
-    def test_remove_short_comments_default_min_length(self):
+    def test_remove_short_comments_default_min_length(self) -> None:
         """Test that comments shorter than 5 characters are removed."""
         test_data = pd.DataFrame(
             {
@@ -302,7 +314,7 @@ class TestRemoveShortComments:
         assert len(result) == 2
         assert result["comment_sentence"].tolist() == ["abcde", "abcdef"]
 
-    def test_remove_short_comments_custom_min_length(self):
+    def test_remove_short_comments_custom_min_length(self) -> None:
         """Test with custom minimum length."""
         test_data = pd.DataFrame(
             {
@@ -321,7 +333,7 @@ class TestRemoveShortComments:
 class TestCleanWhitespaceInComments:
     """Test suite for clean_whitespace_in_comments function."""
 
-    def test_clean_multiple_spaces(self):
+    def test_clean_multiple_spaces(self) -> None:
         """Test that multiple spaces are reduced to single space."""
         test_data = pd.DataFrame(
             {
@@ -334,7 +346,7 @@ class TestCleanWhitespaceInComments:
 
         assert result["comment_sentence"].tolist() == ["a b c", "normal text", "leading"]
 
-    def test_clean_leading_trailing_whitespace(self):
+    def test_clean_leading_trailing_whitespace(self) -> None:
         """Test removal of leading and trailing whitespace."""
         test_data = pd.DataFrame(
             {
@@ -351,28 +363,28 @@ class TestCleanWhitespaceInComments:
 class TestCleanComboWhitespaceSingle:
     """Test suite for clean_combo_whitespace_single function."""
 
-    def test_clean_tabs_to_spaces(self):
+    def test_clean_tabs_to_spaces(self) -> None:
         """Test that tabs are converted to spaces."""
         result = dataset.clean_combo_whitespace_single("text\twith\ttabs")
         assert "\t" not in result
         assert result == "text with tabs"
 
-    def test_clean_multiple_newlines(self):
+    def test_clean_multiple_newlines(self) -> None:
         """Test that multiple consecutive newlines are handled."""
         result = dataset.clean_combo_whitespace_single("line1\n\n\nline2")
         assert result == "line1\nline2"
 
-    def test_clean_mixed_whitespace(self):
+    def test_clean_mixed_whitespace(self) -> None:
         """Test cleaning of mixed whitespace issues."""
         result = dataset.clean_combo_whitespace_single("  line1  \n\t  line2  \n  ")
         assert result == "line1\nline2"
 
-    def test_clean_empty_string(self):
+    def test_clean_empty_string(self) -> None:
         """Test handling of empty string."""
         result = dataset.clean_combo_whitespace_single("")
         assert result == ""
 
-    def test_clean_none_value(self):
+    def test_clean_none_value(self) -> None:
         """Test handling of None value."""
         result = dataset.clean_combo_whitespace_single(None)
         assert result is None
@@ -381,22 +393,22 @@ class TestCleanComboWhitespaceSingle:
 class TestRemoveJavaExtensionSingle:
     """Test suite for remove_java_extension_single function."""
 
-    def test_remove_java_extension(self):
+    def test_remove_java_extension(self) -> None:
         """Test that .java extension is removed."""
         result = dataset.remove_java_extension_single("MyClass.java")
         assert result == "MyClass"
 
-    def test_no_java_extension(self):
+    def test_no_java_extension(self) -> None:
         """Test that strings without .java are unchanged."""
         result = dataset.remove_java_extension_single("MyClass.py")
         assert result == "MyClass.py"
 
-    def test_java_in_middle(self):
+    def test_java_in_middle(self) -> None:
         """Test that .java in middle of string is not removed."""
         result = dataset.remove_java_extension_single("java.test.java")
         assert result == "java.test"
 
-    def test_empty_string(self):
+    def test_empty_string(self) -> None:
         """Test handling of empty string."""
         result = dataset.remove_java_extension_single("")
         assert result == ""
@@ -405,7 +417,7 @@ class TestRemoveJavaExtensionSingle:
 class TestCleanWhitespaceInCombo:
     """Test suite for clean_whitespace_in_combo function."""
 
-    def test_clean_combo_whitespace(self):
+    def test_clean_combo_whitespace(self) -> None:
         """Test that combo column whitespace is cleaned."""
         test_data = pd.DataFrame(
             {
@@ -419,7 +431,7 @@ class TestCleanWhitespaceInCombo:
         assert "  " not in result["combo"].iloc[0]
         assert "\t" not in result["combo"].iloc[1]
 
-    def test_missing_combo_column(self):
+    def test_missing_combo_column(self) -> None:
         """Test handling when combo column is missing."""
         test_data = pd.DataFrame({"other_column": ["a", "b", "c"], "labels": [[1], [1], [1]]})
 
@@ -432,7 +444,7 @@ class TestCleanWhitespaceInCombo:
 class TestRemoveJavaExtension:
     """Test suite for remove_java_extension function."""
 
-    def test_remove_java_extension_java_split(self):
+    def test_remove_java_extension_java_split(self) -> None:
         """Test that .java extension is removed for Java splits."""
         test_data = pd.DataFrame(
             {"combo": ["Class1.java", "Class2.java", "Class3"], "labels": [[1], [1], [1]]}
@@ -442,7 +454,7 @@ class TestRemoveJavaExtension:
 
         assert result["combo"].tolist() == ["Class1", "Class2", "Class3"]
 
-    def test_no_removal_python_split(self):
+    def test_no_removal_python_split(self) -> None:
         """Test that .java extension is NOT removed for Python splits."""
         test_data = pd.DataFrame({"combo": ["file.java", "file.py"], "labels": [[1], [1]]})
 
@@ -451,7 +463,7 @@ class TestRemoveJavaExtension:
         # Should remain unchanged for Python
         assert result["combo"].tolist() == ["file.java", "file.py"]
 
-    def test_no_removal_pharo_split(self):
+    def test_no_removal_pharo_split(self) -> None:
         """Test that .java extension is NOT removed for Pharo splits."""
         test_data = pd.DataFrame({"combo": ["file.java"], "labels": [[1]]})
 
@@ -463,7 +475,7 @@ class TestRemoveJavaExtension:
 class TestCleanDataset:
     """Test suite for clean_dataset function."""
 
-    def test_clean_dataset_applies_all_steps(self):
+    def test_clean_dataset_applies_all_steps(self) -> None:
         """Test that clean_dataset applies all cleaning steps in sequence."""
         # Create data with various issues
         test_data_java = pd.DataFrame(
@@ -498,8 +510,13 @@ class TestCleanCommand:
     @patch("nygaardcodecommentclassification.dataset.save_dataset")
     @patch("nygaardcodecommentclassification.dataset.clean_dataset")
     def test_clean_command_loads_all_splits(
-        self, mock_clean, mock_save, mock_read_parquet, temp_data_dir, monkeypatch_config
-    ):
+        self,
+        mock_clean: MagicMock,
+        mock_save: MagicMock,
+        mock_read_parquet: MagicMock,
+        temp_data_dir: Path,
+        monkeypatch_config: Any,
+    ) -> None:
         """Test that clean_command loads all expected splits."""
         # Create dummy parquet files
         for split_name in config.LANGUAGES_SPLITS:
