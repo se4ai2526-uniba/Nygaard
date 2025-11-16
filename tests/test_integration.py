@@ -6,9 +6,15 @@ This module tests the entire workflow from end to end:
 3. Model training (CatBoost and SetFit)
 4. Model evaluation and prediction
 
-Mock Strategy for Integration Tests:
-- Minimal mocking - only external dependencies
-- SetFit models mocked (too large for CI/CD)
+Available Test Classes
+----------------------
+TestCompletePipelineAllLanguages
+    Tests the complete end-to-end pipeline for all supported languages
+    (Java, Python, Pharo).
+
+Mock Strategy
+-------------
+- SetFit models mocked
 - MLflow/Optuna mocked (infrastructure dependencies)
 - Real data structures and transformations used
 - This balance ensures meaningful integration testing while keeping tests fast
@@ -25,13 +31,11 @@ from nygaardcodecommentclassification.modeling import train
 
 
 class TestCompletePipelineAllLanguages:
-    """Test the complete pipeline for all languages (Java, Python, Pharo).
+    """Test the complete pipeline for all languages.
 
-    This test suite validate:
-    - Multi-language support
-    - Complete data pipeline
-    - Model training and evaluation
-    - Cross-language consistency
+    Note:
+        Validates multi-language support, data pipeline, model training,
+        and cross-language consistency.
     """
 
     @patch("nygaardcodecommentclassification.modeling.train.MlflowClient")
@@ -58,32 +62,20 @@ class TestCompletePipelineAllLanguages:
     ):
         """Test complete pipeline for all supported languages.
 
-        This test verifies:
-        - Dataset preparation for all languages
-        - Feature extraction for all languages
-        - Model training for all languages
-        - Predictions work for all languages
-
-        Pipeline Steps Tested:
-        1. SETUP: Create raw parquet files for 3 languages
-        2. EXTRACTION: Generate embeddings using mocked SetFit models
-        3. TRAINING: Train CatBoost classifiers with mocked Optuna
-        4. EVALUATION: Load models and verify predictions work
-
-        Mock Components:
-        - SetFit models: Generate hash-based embeddings
-        - Optuna: Skip expensive hyperparameter search (use fixed params)
-        - MLflow: Avoid database dependencies
-
-        Real Components:
-        - Data pipeline logic
-        - File I/O operations
-        - NumPy array operations
-        - Model save/load cycle
-        - Prediction logic
-
-        This balance ensures we test real system behavior while keeping
-        execution time under 10 seconds instead of 10+ minutes.
+        Args:
+            mock_model (MagicMock): Mocked SetFit model loader.
+            mock_mlflow (MagicMock): Mocked MLflow tracking.
+            mock_dagshub (MagicMock): Mocked DagsHub integration.
+            mock_optuna (MagicMock): Mocked Optuna optimization.
+            mock_optuna_trials (int): Number of Optuna trials.
+            mock_mlflow_client (MagicMock): Mocked MLflow client.
+            monkeypatch_config: Configuration patching.
+            temp_data_dir (Path): Temporary data directory.
+            temp_models_dir (Path): Temporary models directory.
+            sample_parquet_data_java (pd.DataFrame): Java dataset.
+            sample_parquet_data_python (pd.DataFrame): Python dataset.
+            sample_parquet_data_pharo (pd.DataFrame): Pharo dataset.
+            setfit_model (MagicMock): Mocked SetFit model.
         """
         # STEP 1: Save raw datasets for all languages
         datasets = {
