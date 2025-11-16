@@ -1,8 +1,40 @@
 """Tests for dataset module.
 
-This module tests the dataset downloading and preparation functionality,
-ensuring that data is correctly fetched from HuggingFace Hub and saved
-locally in the appropriate format.
+This module tests the dataset downloading, preparation, and cleaning functionality,
+ensuring that data is correctly fetched from HuggingFace Hub, saved locally,
+and processed through various cleaning pipelines.
+
+Available Test Classes
+----------------------
+TestDatasetMain
+    Tests for dataset download and preparation from HuggingFace Hub.
+TestSaveDataset
+    Tests for saving processed datasets to disk.
+TestSquashConflictingLabels
+    Tests for merging samples with conflicting label annotations.
+TestRemoveDuplicateCombos
+    Tests for duplicate sample removal.
+TestRemoveShortComments
+    Tests for filtering comments below minimum length.
+TestCleanWhitespaceInComments
+    Tests for whitespace normalization in comment text.
+TestCleanComboWhitespaceSingle
+    Tests for whitespace cleaning in combo field (single sample).
+TestRemoveJavaExtensionSingle
+    Tests for .java file extension removal (single sample).
+TestCleanWhitespaceInCombo
+    Tests for whitespace cleaning in combo field (batch).
+TestRemoveJavaExtension
+    Tests for .java file extension removal (batch).
+TestCleanDataset
+    Tests for complete dataset cleaning pipeline.
+TestCleanCommand
+    Tests for the main clean command orchestration.
+
+Mock Strategy
+-------------
+- load_dataset is mocked to avoid actual network calls to HuggingFace
+- This makes tests fast, deterministic, and independent of network
 """
 
 from unittest.mock import MagicMock, patch
@@ -13,31 +45,20 @@ from nygaardcodecommentclassification import config, dataset
 
 
 class TestDatasetMain:
-    """Test suite for dataset download and preparation functionality.
+    """Test dataset download and preparation functionality.
 
-    These tests verify that:
-    - Raw data directories are created correctly
-    - Parquet files are saved for all dataset splits
-    - Correct dataset is loaded from HuggingFace Hub
-    - Data integrity is maintained during the save process
-
-    Mock Strategy:
-    - `load_dataset` is mocked to avoid actual network calls to HuggingFace
-    - This makes tests fast, deterministic, and independent of network
+    Note:
+        Mocks load_dataset to avoid network calls to HuggingFace.
     """
 
     @patch("nygaardcodecommentclassification.dataset.load_dataset")
     def test_main_creates_raw_data_dir(self, mock_load_dataset, temp_data_dir, monkeypatch_config):
-        """Test that load_dataset_from_hf() creates the raw data directory if it doesn't exist.
+        """Test that load_dataset_from_hf creates the raw data directory.
 
         Args:
-            mock_load_dataset: Mocked HuggingFace load_dataset function
-            temp_data_dir: Temporary directory fixture for testing
-            monkeypatch: Pytest fixture for patching config values
-
-        Verifies:
-            - Raw data directory is created
-            - Directory structure is correct
+            mock_load_dataset (MagicMock): Mocked HuggingFace load_dataset.
+            temp_data_dir (Path): Temporary directory fixture.
+            monkeypatch_config: Pytest fixture for patching config.
         """
         # Mock the dataset
         mock_split = MagicMock()
@@ -51,17 +72,12 @@ class TestDatasetMain:
 
     @patch("nygaardcodecommentclassification.dataset.load_dataset")
     def test_main_saves_parquet_files(self, mock_load_dataset, temp_data_dir, monkeypatch_config):
-        """Test that load_dataset_from_hf() saves parquet files for each dataset split.
+        """Test that load_dataset_from_hf saves parquet files for each split.
 
         Args:
-            mock_load_dataset: Mocked load_dataset to return controlled test data
-            temp_data_dir: Temporary directory for file operations
-            monkeypatch: For patching configuration paths
-
-        Verifies:
-            - Parquet files are created for train and test splits
-            - File naming convention is followed correctly
-            - Multiple splits are handled properly
+            mock_load_dataset (MagicMock): Mocked load_dataset.
+            temp_data_dir (Path): Temporary directory.
+            monkeypatch_config: For patching configuration.
         """
         # Mock the dataset with multiple splits
         mock_split_train = MagicMock()
@@ -87,16 +103,12 @@ class TestDatasetMain:
     def test_main_loads_correct_dataset(
         self, mock_load_dataset, temp_data_dir, monkeypatch_config
     ):
-        """Test that load_dataset_from_hf() loads the correct dataset from HuggingFace Hub.
+        """Test that load_dataset_from_hf loads correct dataset from HuggingFace Hub.
 
         Args:
-            mock_load_dataset: Mocked function to verify correct arguments
-            temp_data_dir: Temporary directory fixture
-            monkeypatch: For configuration patching
-
-        Verifies:
-            - Correct dataset name from config is used
-            - load_dataset is called with appropriate parameters
+            mock_load_dataset (MagicMock): Mocked function.
+            temp_data_dir (Path): Temporary directory.
+            monkeypatch_config: For configuration patching.
         """
         mock_split = MagicMock()
         mock_split.to_pandas.return_value = pd.DataFrame({"combo": ["test"], "labels": [[1]]})
@@ -112,19 +124,13 @@ class TestDatasetMain:
     def test_main_handles_multiple_splits(
         self, mock_load_dataset, temp_data_dir, monkeypatch_config
     ):
-        """Test that load_dataset_from_hf() correctly handles all dataset splits for multiple languages.
+        """Test that load_dataset_from_hf correctly handles all dataset splits.
 
         Args:
-            mock_load_dataset: Mocked to return multi-language, multi-split data
-            temp_data_dir: Temporary directory for testing
-            monkeypatch: Configuration patching fixture
-
-        Verifies:
-            - All language splits (Java, Python, Pharo) are processed
-            - Both train and test splits are created
-            - Files exist with correct naming convention
+            mock_load_dataset (MagicMock): Mocked to return multi-language data.
+            temp_data_dir (Path): Temporary directory.
+            monkeypatch_config: Configuration patching.
         """
-
         # Create mock splits for all languages
         splits = {}
         for lang in ["java", "python", "pharo"]:
@@ -149,14 +155,9 @@ class TestDatasetMain:
         """Test that saved parquet files preserve data integrity.
 
         Args:
-            mock_load_dataset: Mocked to return known test data
-            temp_data_dir: Temporary directory for file I/O
-            monkeypatch: Configuration patching
-
-        Verifies:
-            - Data shape is preserved after save/load
-            - Column names are maintained correctly
-            - Actual data values match the original
+            mock_load_dataset (MagicMock): Mocked to return known test data.
+            temp_data_dir (Path): Temporary directory for file I/O.
+            monkeypatch_config: Configuration patching.
         """
         test_data = pd.DataFrame(
             {
