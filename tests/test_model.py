@@ -1,3 +1,41 @@
+"""Model behavior and performance tests.
+
+This module tests trained models on real data to verify:
+- Minimum functionality requirements (correct predictions on known examples)
+- Invariance properties (robustness to case changes, whitespace, typos)
+- Directional expectations (adding keywords increases relevant label scores)
+
+Test Categories
+---------------
+
+Minimum Functionality Tests
+    Verify models make correct predictions on specific examples from test data.
+    Tests both CatBoost and Sentence Transformer models.
+
+Invariance Tests
+    Verify models are robust to input perturbations:
+    - Case changes (uppercase/lowercase)
+    - Whitespace variations (leading/trailing, multiple spaces)
+    - Minor typos (single character changes)
+
+Directional Tests
+    Verify models respond appropriately to keyword additions:
+    - Adding '@deprecated' increases deprecation score (Java)
+    - Adding 'If you want to:' increases DevelopmentNotes score (Python)
+    - Adding 'example' increases Example score (Pharo)
+
+Note:
+----
+Sentence Transformer tests are skipped when CUDA is not available.
+
+Available Functions
+-------------------
+predict_comment_type(model, embedder, text)
+    Generate predictions using CatBoost model with SetFit embedder.
+predict_comment_type_st(model, text)
+    Generate predictions using Sentence Transformer model directly.
+"""
+
 import pytest
 import torch
 
@@ -5,15 +43,15 @@ from nygaardcodecommentclassification import config
 
 
 def predict_comment_type(model, embedder, text):
-    """Generate predictions for a given text using the model and embedder.
+    """Generate predictions using CatBoost model with SetFit embedder.
 
     Args:
-        model: The trained CatBoost classifier
-        embedder: The SetFit model for generating embeddings
-        text: Input text to classify
+        model (CatBoostClassifier): The trained classifier.
+        embedder (SetFitModel): SetFit model for generating embeddings.
+        text (str): Input text to classify.
 
     Returns:
-        numpy.ndarray: Binary predictions for each category (multi-label)
+        numpy.ndarray: Binary predictions, shape (num_labels,).
     """
     embedding = embedder.encode([text], show_progress_bar=False)
     predictions = model.predict(embedding)
@@ -21,14 +59,14 @@ def predict_comment_type(model, embedder, text):
 
 
 def predict_comment_type_st(model, text):
-    """Generate predictions for a given text using the Sentence Transformer model.
+    """Generate predictions using Sentence Transformer model.
 
     Args:
-        model: The trained SetFit model (Sentence Transformer)
-        text: Input text to classify
+        model (SetFitModel): The trained SetFit model.
+        text (str): Input text to classify.
 
     Returns:
-        numpy.ndarray: Binary predictions for each category (multi-label)
+        numpy.ndarray: Binary predictions, shape (num_labels,).
     """
     predictions = model.predict([text])
     if len(predictions.shape) == 1:
@@ -52,7 +90,7 @@ def predict_comment_type_st(model, text):
     ],
 )
 def test_minimum_functionality_java(java_model, java_embedder, text, expected_labels):
-    """Test Java model on multi-label examples from the test dataset."""
+    """Test Java model on multi-label examples from test dataset."""
     predictions = predict_comment_type(java_model, java_embedder, text)
     # Verify all expected labels are predicted
     ok = True
@@ -72,6 +110,7 @@ def test_minimum_functionality_java(java_model, java_embedder, text, expected_la
     ],
 )
 def test_minimum_functionality_python(python_model, python_embedder, text, expected_labels):
+    """Test Python model on multi-label examples from test dataset."""
     predictions = predict_comment_type(python_model, python_embedder, text)
     # Verify all expected labels are predicted
     ok = True
@@ -94,6 +133,7 @@ def test_minimum_functionality_python(python_model, python_embedder, text, expec
     ],
 )
 def test_minimum_functionality_pharo(pharo_model, pharo_embedder, text, expected_labels):
+    """Test Pharo model on multi-label examples from test dataset."""
     predictions = predict_comment_type(pharo_model, pharo_embedder, text)
     # Verify all expected labels are predicted
     ok = True
@@ -241,7 +281,6 @@ def test_invariance_case_changes(model_fixture, embedder_fixture, data_fixture, 
 )
 def test_invariance_case_changes_st(model_fixture, data_fixture, language, request):
     """Test that case changes don't significantly affect Sentence Transformer classification."""
-
     # Get the model and data fixtures dynamically at runtime, in this way we can parametrize on the fixture names
     model = request.getfixturevalue(model_fixture)
     test_data = request.getfixturevalue(data_fixture)
