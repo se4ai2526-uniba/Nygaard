@@ -4,11 +4,28 @@ This module tests the embedding generation process using SetFit models.
 It ensures that text data is correctly transformed into numerical embeddings
 that can be used for machine learning model training.
 
-Key Testing Aspects:
+Available Test Classes
+----------------------
+TestFeatureExtraction
+    Comprehensive tests for the feature extraction pipeline across all
+    programming languages (Java, Python, Pharo).
+
+Key Testing Aspects
+-------------------
 - Feature extraction for multiple programming languages (Java, Python, Pharo)
 - Handling of missing data files or columns
 - Error recovery and continuation of processing
-- Proper embedding dimensions and shapes
+- Proper embedding dimensions and shapes (384-dimensional vectors)
+- Label array extraction and validation
+- File I/O operations (saving embeddings and labels to disk)
+
+Mock Strategy
+-------------
+SetFit models are mocked to avoid downloading large models from HuggingFace:
+- Reduces test time from minutes to seconds
+- Mock models generate deterministic embeddings based on text hash
+- Guarantees: Same input → Same output (reproducibility)
+- Avoids network dependencies and large file downloads (models can be GBs)
 """
 
 from unittest.mock import patch
@@ -22,11 +39,8 @@ from nygaardcodecommentclassification import config, features
 class TestFeatureExtraction:
     """Test suite for feature extraction functionality.
 
-    Mock Strategy:
-    - SetFit models are mocked to avoid downloading large models from HuggingFace
-    - This reduces test time from minutes to seconds
-    - Mock models generate deterministic embeddings based on text hash
-    - Guarantees: Same input → Same output (reproducibility)
+    Note:
+        SetFit models are mocked to avoid downloading large models.
     """
 
     def test_extract_features_missing_file_raises(
@@ -35,18 +49,14 @@ class TestFeatureExtraction:
         """Test that FileNotFoundError is raised when data files are missing.
 
         Args:
-            monkeypatch_config: Configuration patching fixture
-            temp_data_dir: Temporary directory for test files
-            sample_parquet_data_java: Sample Java dataset
-            setfit_model: Mocked SetFit model
+            monkeypatch_config: Configuration patching fixture.
+            temp_data_dir (Path): Temporary directory for test files.
+            sample_parquet_data_java (pd.DataFrame): Sample Java dataset.
+            setfit_model (MagicMock): Mocked SetFit model.
 
-        Scenario:
-            - Request processing for Python (files don't exist)
-
-        Expected Behavior:
-            - FileNotFoundError is raised
+        Raises:
+            FileNotFoundError: When Python data files don't exist.
         """
-
         with patch(
             "nygaardcodecommentclassification.features.SetFitModel.from_pretrained"
         ) as mock_model:
@@ -63,20 +73,16 @@ class TestFeatureExtraction:
     def test_extract_features_missing_text_column_raises(
         self, monkeypatch_config, temp_data_dir, setfit_model
     ):
-        """Test that ValueError is raised when dataset missing required text column.
+        """Test that ValueError is raised when dataset is missing required text column.
 
         Args:
-            monkeypatch_config: Configuration fixture
-            temp_data_dir: Temporary test directory
-            setfit_model: Mocked SetFit model
+            monkeypatch_config: Configuration fixture.
+            temp_data_dir (Path): Temporary test directory.
+            setfit_model (MagicMock): Mocked SetFit model.
 
-        Scenario:
-            - Dataset lacks the 'combo' column (required text field)
-
-        Expected Behavior:
-            - ValueError is raised
+        Raises:
+            ValueError: When the 'combo' column is missing from the dataset.
         """
-
         # Create parquet data without the required 'combo' column
         bad_data = {
             "index": [1, 2],
@@ -110,21 +116,13 @@ class TestFeatureExtraction:
         """Test extraction proceeds when labels column is missing.
 
         Args:
-            monkeypatch_config: Config patching
-            temp_data_dir: Temporary directory
-            setfit_model: Mocked model
+            monkeypatch_config: Config patching.
+            temp_data_dir (Path): Temporary directory.
+            setfit_model (MagicMock): Mocked model.
 
-        Scenario:
-            - Dataset has text but no labels
-
-        Expected Behavior:
-            - Embeddings ARE created (we can still extract features)
-            - Labels are NOT created (no source data)
-            - Useful for inference on unlabeled data
-
-        This supports scenarios where we want embeddings without training labels.
+        Note:
+            Embeddings are created but labels are not. Useful for inference.
         """
-
         # Create parquet data without labels column
         data_no_labels = {
             "index": [1, 2],
@@ -160,18 +158,13 @@ class TestFeatureExtraction:
         """Test behavior with empty splits parameter.
 
         Args:
-            monkeypatch_config: Configuration fixture
-            temp_data_dir: Temporary directory
+            monkeypatch_config: Configuration fixture.
+            temp_data_dir (Path): Temporary directory.
 
-        Scenario:
-            - Empty string passed as splits parameter
-
-        Expected Behavior:
-            - No model loading occurs
-            - No processing happens
-            - Function returns gracefully
-
-        Edge case testing for parameter validation.
+        Note:
+            When empty string is passed as splits parameter, no model loading
+            occurs, no processing happens, and function returns gracefully.
+            This is an edge case test for parameter validation.
         """
         with patch(
             "nygaardcodecommentclassification.features.SetFitModel.from_pretrained"
@@ -188,16 +181,12 @@ class TestFeatureExtraction:
         """Test that FileNotFoundError is raised when no files exist for requested languages.
 
         Args:
-            monkeypatch_config: Configuration patching
-            temp_data_dir: Temporary directory (empty)
-            setfit_model: Mocked model
+            monkeypatch_config: Configuration patching.
+            temp_data_dir (Path): Temporary directory (empty).
+            setfit_model (MagicMock): Mocked model.
 
-        Scenario:
-            - Request Java processing
-            - No files exist
-
-        Expected Behavior:
-            - FileNotFoundError is raised
+        Raises:
+            FileNotFoundError: When Java data files don't exist.
         """
         # Don't create any files
         with patch(
@@ -218,16 +207,12 @@ class TestFeatureExtraction:
         """Test that FileNotFoundError is raised for unsupported language (Ruby).
 
         Args:
-            monkeypatch_config: Configuration fixture
-            temp_data_dir: Temporary directory
-            setfit_model: Mocked model
+            monkeypatch_config: Configuration fixture.
+            temp_data_dir (Path): Temporary directory.
+            setfit_model (MagicMock): Mocked model.
 
-        Scenario:
-            - Request Ruby language processing
-            - Ruby files don't exist
-
-        Expected Behavior:
-            - FileNotFoundError is raised
+        Raises:
+            FileNotFoundError: When Ruby data files don't exist.
         """
         # Don't create any Ruby files
         with patch(
