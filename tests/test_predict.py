@@ -58,6 +58,8 @@ Mock Strategy
 - Profiler: Partially mocked to test logic without actual profiling overhead
 """
 
+from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -81,8 +83,8 @@ class TestDiscoverModels:
         indirect=True,
     )
     def test_discover_models_finds_catboost(
-        self, temp_models_dir, sample_trained_models, monkeypatch_config
-    ):
+        self, temp_models_dir: Path, sample_trained_models: Path, monkeypatch_config: Any
+    ) -> None:
         """Test discovery of CatBoost models."""
         models = predict.discover_models()
 
@@ -106,8 +108,8 @@ class TestDiscoverModels:
         indirect=True,
     )
     def test_discover_models_finds_sentence_transformer(
-        self, temp_models_dir, sample_trained_models, monkeypatch_config
-    ):
+        self, temp_models_dir: Path, sample_trained_models: Path, monkeypatch_config: Any
+    ) -> None:
         """Test discovery of Sentence Transformer models."""
         models = predict.discover_models()
 
@@ -139,8 +141,8 @@ class TestDiscoverModels:
         indirect=True,
     )
     def test_discover_models_finds_mixed_models(
-        self, temp_models_dir, sample_trained_models, monkeypatch_config
-    ):
+        self, temp_models_dir: Path, sample_trained_models: Path, monkeypatch_config: Any
+    ) -> None:
         """Test discovery of both CatBoost and Sentence Transformer models."""
         models = predict.discover_models()
 
@@ -158,7 +160,7 @@ class TestRetrieveModelInfo:
         models by type/features for batch evaluation.
     """
 
-    def test_retrieve_model_info_empty_list(self):
+    def test_retrieve_model_info_empty_list(self) -> None:
         """Test retrieve_model_info with empty model list.
 
         Note:
@@ -168,7 +170,7 @@ class TestRetrieveModelInfo:
 
         assert models_dict == {}
 
-    def test_retrieve_model_info_single_catboost(self, temp_models_dir):
+    def test_retrieve_model_info_single_catboost(self, temp_models_dir: Path) -> None:
         """Test retrieve_model_info groups single CatBoost model.
 
         Args:
@@ -192,7 +194,7 @@ class TestRetrieveModelInfo:
         assert models_dict[("catboost", "embeddings")]["python"] is None
         assert models_dict[("catboost", "embeddings")]["pharo"] is None
 
-    def test_retrieve_model_info_multiple_languages(self, temp_models_dir):
+    def test_retrieve_model_info_multiple_languages(self, temp_models_dir: Path) -> None:
         """Test retrieve_model_info groups models by language.
 
         Args:
@@ -220,7 +222,7 @@ class TestRetrieveModelInfo:
         assert models_dict[("catboost", "embeddings")]["python"] is not None
         assert models_dict[("catboost", "embeddings")]["pharo"] is None
 
-    def test_retrieve_model_info_sentence_transformer(self, temp_models_dir):
+    def test_retrieve_model_info_sentence_transformer(self, temp_models_dir: Path) -> None:
         """Test retrieve_model_info with Sentence Transformer models.
 
         Args:
@@ -259,7 +261,7 @@ class TestScoreSubmission:
         This balances accuracy with efficiency for competition ranking.
     """
 
-    def test_score_submission_perfect_score(self):
+    def test_score_submission_perfect_score(self) -> None:
         """Test score with perfect metrics.
 
         Note:
@@ -273,7 +275,7 @@ class TestScoreSubmission:
 
         assert score == pytest.approx(1.0, abs=0.01)
 
-    def test_score_submission_zero_f1(self):
+    def test_score_submission_zero_f1(self) -> None:
         """Test score with zero F1 still gets runtime/flops bonus.
 
         Note:
@@ -292,7 +294,7 @@ class TestScoreSubmission:
         # score = 0 + 0.2 * 0.8 + 0.2 * 0.8 = 0.32
         assert score == pytest.approx(0.32, abs=0.01)
 
-    def test_score_submission_medium_metrics(self):
+    def test_score_submission_medium_metrics(self) -> None:
         """Test score with typical metrics.
 
         Note:
@@ -310,7 +312,7 @@ class TestScoreSubmission:
         # score = 0.6 * 0.8 + 0.2 * 0.6 + 0.2 * 0.6 = 0.48 + 0.12 + 0.12 = 0.72
         assert score == pytest.approx(0.72, abs=0.01)
 
-    def test_score_submission_clamped_to_zero(self):
+    def test_score_submission_clamped_to_zero(self) -> None:
         """Test score doesn't go negative when exceeding max values.
 
         Note:
@@ -337,7 +339,7 @@ class TestComputeModelScores:
         For multi-label classification with label-wise aggregation.
     """
 
-    def test_compute_model_scores_perfect_predictions(self):
+    def test_compute_model_scores_perfect_predictions(self) -> None:
         """Test score computation with perfect predictions.
 
         Note:
@@ -355,7 +357,7 @@ class TestComputeModelScores:
             assert score["recall"] == pytest.approx(1.0, abs=0.01)
             assert score["f1"] == pytest.approx(1.0, abs=0.01)
 
-    def test_compute_model_scores_zero_predictions(self):
+    def test_compute_model_scores_zero_predictions(self) -> None:
         """Test score computation with zero predictions.
 
         Note:
@@ -369,7 +371,7 @@ class TestComputeModelScores:
         assert len(category_scores) == 2
         assert f1_mean == pytest.approx(0.0, abs=0.01)
 
-    def test_compute_model_scores_partial_predictions(self):
+    def test_compute_model_scores_partial_predictions(self) -> None:
         """Test score computation with partial correct predictions.
 
         Note:
@@ -399,7 +401,7 @@ class TestProfilerPrediction:
     - Test caching logic by counting encode() calls
     """
 
-    def test_profiler_prediction_with_embeddings(self, setfit_model):
+    def test_profiler_prediction_with_embeddings(self, setfit_model: MagicMock) -> None:
         """Test profiler with embeddings feature type.
 
         Scenario: CatBoost model requires embeddings from SetFit.
@@ -424,7 +426,7 @@ class TestProfilerPrediction:
         assert gflops >= 0
         assert mock_embedder.encode.called
 
-    def test_profiler_prediction_without_embedder_raises(self):
+    def test_profiler_prediction_without_embedder_raises(self) -> None:
         """Test profiler raises error when embedder is required but not provided.
 
         Error handling: Embeddings feature type requires an embedder.
@@ -456,11 +458,11 @@ class TestRunModelByLang:
 
     def test_run_model_by_lang_catboost(
         self,
-        mock_predict_setup,
-        sample_train_test_data,
-        temp_models_dir,
-        monkeypatch_config,
-    ):
+        mock_predict_setup: dict[str, Any],
+        sample_train_test_data: Path,
+        temp_models_dir: Path,
+        monkeypatch_config: Any,
+    ) -> None:
         """Test run_model_by_lang with CatBoost model returns expected results.
 
         Full prediction pipeline test for CatBoost:
@@ -517,11 +519,11 @@ class TestRunModelByLang:
 
     def test_run_model_by_lang_sentence_transformer(
         self,
-        mock_predict_setup,
-        sample_train_test_data,
-        temp_models_dir,
-        monkeypatch_config,
-    ):
+        mock_predict_setup: dict[str, Any],
+        sample_train_test_data: Path,
+        temp_models_dir: Path,
+        monkeypatch_config: Any,
+    ) -> None:
         """Test run_model_by_lang with Sentence Transformer model returns expected results."""
         mocks = mock_predict_setup
 
@@ -574,7 +576,9 @@ class TestRunModelByLang:
         assert gflops == 200.0
         assert runtime == 2.0
 
-    def test_run_model_by_lang_missing_labels(self, temp_models_dir, monkeypatch_config):
+    def test_run_model_by_lang_missing_labels(
+        self, temp_models_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test run_model_by_lang handles missing label files gracefully.
 
         Error handling: Returns None when labels file doesn't exist.
