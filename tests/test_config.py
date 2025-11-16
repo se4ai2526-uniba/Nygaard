@@ -1,4 +1,16 @@
-"""Tests for configuration module."""
+"""Tests for the configuration module.
+
+This module validates that all configuration paths, constants, and settings
+are properly defined and structured for the Nygaard code comment classification
+project.
+
+Available Test Classes
+----------------------
+TestConfigPaths
+    Tests for directory path configurations and hierarchy.
+TestConfigConstants
+    Tests for project constants like dataset names, languages, and labels.
+"""
 
 from pathlib import Path
 
@@ -9,7 +21,7 @@ class TestConfigPaths:
     """Test configuration path definitions."""
 
     def test_proj_root_exists(self):
-        """Test that PROJ_ROOT is defined and is a Path object."""
+        """Test that PROJ_ROOT is defined as a Path object."""
         assert isinstance(config.PROJ_ROOT, Path)
 
     def test_data_dir_is_path(self):
@@ -37,12 +49,12 @@ class TestConfigConstants:
     """Test configuration constants."""
 
     def test_dataset_name_is_string(self):
-        """Test that DATASET_NAME is defined as a string."""
+        """Test that DATASET_NAME is defined as a non-empty string."""
         assert isinstance(config.DATASET_NAME, str)
         assert len(config.DATASET_NAME) > 0
 
     def test_languages_list(self):
-        """Test that LANGUAGES contains expected languages."""
+        """Test that LANGUAGES contains java, python, and pharo."""
         assert isinstance(config.LANGUAGES, list)
         assert "java" in config.LANGUAGES
         assert "python" in config.LANGUAGES
@@ -50,19 +62,19 @@ class TestConfigConstants:
         assert len(config.LANGUAGES) == 3
 
     def test_feature_types_list(self):
-        """Test that FEATURE_TYPES is defined."""
+        """Test that FEATURE_TYPES contains 'embeddings'."""
         assert isinstance(config.FEATURE_TYPES, list)
         assert "embeddings" in config.FEATURE_TYPES
 
     def test_labels_structure(self):
-        """Test that LABELS dictionary has correct structure."""
+        """Test that LABELS dictionary contains java, python, and pharo."""
         assert isinstance(config.LABELS, dict)
         assert "java" in config.LABELS
         assert "python" in config.LABELS
         assert "pharo" in config.LABELS
 
     def test_labels_java(self):
-        """Test Java labels are correctly defined."""
+        """Test Java labels contain 7 categories."""
         java_labels = config.LABELS["java"]
         assert isinstance(java_labels, list)
         assert len(java_labels) == 7
@@ -74,10 +86,8 @@ class TestConfigConstants:
         assert "deprecation" in java_labels
         assert "rational" in java_labels
 
-
-
     def test_labels_python(self):
-        """Test Python labels are correctly defined."""
+        """Test Python labels contain 5 categories."""
         python_labels = config.LABELS["python"]
         assert isinstance(python_labels, list)
         assert len(python_labels) == 5
@@ -87,9 +97,8 @@ class TestConfigConstants:
         assert "DevelopmentNotes" in python_labels
         assert "Expand" in python_labels
 
-
     def test_labels_pharo(self):
-        """Test Pharo labels are correctly defined."""
+        """Test Pharo labels contain 6 categories."""
         pharo_labels = config.LABELS["pharo"]
         assert isinstance(pharo_labels, list)
         assert len(pharo_labels) == 6
@@ -100,25 +109,24 @@ class TestConfigConstants:
         assert "Keymessages" in pharo_labels
         assert "Collaborators" in pharo_labels
 
-
     def test_seed_constant(self):
-        """Test that SEED is defined and is an integer."""
+        """Test that SEED is an integer equal to 42."""
         assert isinstance(config.SEED, int)
         assert config.SEED == 42
 
     def test_optuna_config(self):
-        """Test Optuna configuration constants."""
+        """Test Optuna configuration constants are positive integers."""
         assert isinstance(config.OPTUNA_CROSS_VALIDATION_FOLDS, int)
         assert config.OPTUNA_CROSS_VALIDATION_FOLDS > 0
         assert isinstance(config.OPTUNA_TRIALS, int)
         assert config.OPTUNA_TRIALS > 0
 
     def test_sentence_transformer_models(self):
-        """Test that sentence transformer models are defined."""
+        """Test that SENTENCE_TRANSFORMER_MODELS is a non-empty dictionary."""
         assert isinstance(config.SENTENCE_TRANSFORMER_MODELS, dict)
         assert len(config.SENTENCE_TRANSFORMER_MODELS) > 0
         # Check that values are valid HF model identifiers
         for key, value in config.SENTENCE_TRANSFORMER_MODELS.items():
             assert isinstance(key, str)
             assert isinstance(value, str)
-            assert "/" in value 
+            assert "/" in value
