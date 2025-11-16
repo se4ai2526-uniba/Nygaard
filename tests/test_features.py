@@ -28,7 +28,9 @@ SetFit models are mocked to avoid downloading large models from HuggingFace:
 - Avoids network dependencies and large file downloads (models can be GBs)
 """
 
-from unittest.mock import patch
+from pathlib import Path
+from typing import Any
+from unittest.mock import MagicMock, patch
 
 import pandas as pd
 import pytest
@@ -44,8 +46,12 @@ class TestFeatureExtraction:
     """
 
     def test_extract_features_missing_file_raises(
-        self, monkeypatch_config, temp_data_dir, sample_parquet_data_java, setfit_model
-    ):
+        self,
+        monkeypatch_config: Any,
+        temp_data_dir: Path,
+        sample_parquet_data_java: pd.DataFrame,
+        setfit_model: MagicMock,
+    ) -> None:
         """Test that FileNotFoundError is raised when data files are missing.
 
         Args:
@@ -71,8 +77,8 @@ class TestFeatureExtraction:
                 )
 
     def test_extract_features_missing_text_column_raises(
-        self, monkeypatch_config, temp_data_dir, setfit_model
-    ):
+        self, monkeypatch_config: Any, temp_data_dir: Path, setfit_model: MagicMock
+    ) -> None:
         """Test that ValueError is raised when dataset is missing required text column.
 
         Args:
@@ -111,8 +117,8 @@ class TestFeatureExtraction:
                 )
 
     def test_extract_features_missing_labels_column(
-        self, monkeypatch_config, temp_data_dir, setfit_model
-    ):
+        self, monkeypatch_config: Any, temp_data_dir: Path, setfit_model: MagicMock
+    ) -> None:
         """Test extraction proceeds when labels column is missing.
 
         Args:
@@ -154,7 +160,9 @@ class TestFeatureExtraction:
         assert not (config.PROCESSED_DATA_DIR / "labels_java_train.npy").exists()
         assert not (config.PROCESSED_DATA_DIR / "labels_java_test.npy").exists()
 
-    def test_extract_features_empty_splits(self, monkeypatch_config, temp_data_dir):
+    def test_extract_features_empty_splits(
+        self, monkeypatch_config: Any, temp_data_dir: Path
+    ) -> None:
         """Test behavior with empty splits parameter.
 
         Args:
@@ -176,8 +184,8 @@ class TestFeatureExtraction:
         mock_model.assert_not_called()
 
     def test_extract_features_missing_files_raises(
-        self, monkeypatch_config, temp_data_dir, setfit_model
-    ):
+        self, monkeypatch_config: Any, temp_data_dir: Path, setfit_model: MagicMock
+    ) -> None:
         """Test that FileNotFoundError is raised when no files exist for requested languages.
 
         Args:
@@ -202,8 +210,8 @@ class TestFeatureExtraction:
                 )
 
     def test_extract_features_unsupported_language_raises(
-        self, monkeypatch_config, temp_data_dir, setfit_model
-    ):
+        self, monkeypatch_config: Any, temp_data_dir: Path, setfit_model: MagicMock
+    ) -> None:
         """Test that FileNotFoundError is raised for unsupported language (Ruby).
 
         Args:
