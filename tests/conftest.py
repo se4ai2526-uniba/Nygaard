@@ -1,33 +1,37 @@
-"""Pytest configuration and shared fixtures for the test suite.
+"""Shared pytest fixtures for the Nygaard test suite.
 
-This module provides reusable test fixtures that are shared across all test files.
-Fixtures reduce code duplication and ensure consistency in test setup.
+Provides reusable fixtures for temporary directories, sample datasets,
+mocked models, and configuration patching to enable fast, isolated testing.
 
-Fixture Categories:
-1. **Directory Fixtures**: Temporary directories for isolated testing
-2. **Data Fixtures**: Sample datasets for different programming languages
-3. **Model Fixtures**: Mocked ML models (SetFit, CatBoost)
-4. **Configuration Fixtures**: Patched config values for testing
+Available Fixtures
+------------------
+Directory Management
+    temp_data_dir, temp_models_dir
 
-Key Design Decisions:
-- Use temporary directories to avoid polluting the real filesystem
-- Mock heavy models to keep tests fast (seconds instead of minutes)
-- Provide realistic sample data that mimics production data structure
-- Use deterministic random seeds for reproducible tests
+Sample Datasets
+    sample_parquet_data_java, sample_parquet_data_python, sample_parquet_data_pharo,
+    sample_embeddings, sample_labels, sample_train_test_data
 
-Mock Philosophy:
-Fixtures mock external dependencies (HuggingFace Hub, large model files) but
-keep the actual data processing logic real. This ensures we test the system's
-behavior while maintaining fast, reliable tests.
+Model Mocks
+    setfit_model, mock_catboost_model, sample_trained_models
+
+Configuration
+    monkeypatch_config
+
+Experiment Tracking Mocks
+    mock_optuna_study, mock_mlflow_client, mock_predict_setup, mock_train_setup
+
+Utilities
+    reset_random_seeds, all_datasets, datasets_by_language
 """
 
 import random
 from unittest.mock import MagicMock, patch
 
+import joblib
 import numpy as np
 import pandas as pd
 import pytest
-import joblib
 from setfit import SetFitModel
 
 import nygaardcodecommentclassification.config as config
@@ -38,19 +42,10 @@ def temp_data_dir(tmp_path):
     """Create temporary data directory structure.
 
     Args:
-        tmp_path: pytest built-in fixture providing temporary directory
+        tmp_path (Path): pytest built-in fixture providing temporary directory.
 
     Returns:
-        Path: Base data directory with raw/ and processed/ subdirectories
-
-    Directory Structure Created:
-        temp_dir/
-            data/
-                raw/         # For parquet files from HuggingFace
-                processed/   # For numpy embeddings and labels
-
-    Usage:
-        Provides isolated filesystem for each test, automatically cleaned up.
+        Path: Base data directory with raw/ and processed/ subdirectories.
     """
     data_dir = tmp_path / "data"
     raw_dir = data_dir / "raw"
@@ -65,15 +60,10 @@ def temp_models_dir(tmp_path):
     """Create temporary models directory structure.
 
     Args:
-        tmp_path: pytest temporary directory fixture
+        tmp_path (Path): pytest temporary directory fixture.
 
     Returns:
-        Path: Models directory for storing trained model files
-
-    Used For:
-        - Testing model saving during training
-        - Testing model discovery during prediction
-        - Isolating tests from real model artifacts
+        Path: Models directory for storing trained model files.
     """
     models_dir = tmp_path / "models"
     models_dir.mkdir(parents=True)
@@ -85,21 +75,7 @@ def sample_parquet_data_java():
     """Generate sample DataFrame similar to real Java dataset.
 
     Returns:
-        pd.DataFrame: 20 rows of synthetic Java code comment data
-
-    Schema:
-        - index: Sequential identifier (0-19)
-        - class: Java class name (alternating between two classes)
-        - comment_sentence: Sample comment text
-        - partition: Always 0 (single partition for testing)
-        - combo: Concatenated comment + class for embedding
-        - labels: Multi-label binary vectors (7 categories for Java)
-
-    Label Distribution:
-        Includes single labels, multi-labels, and various combinations
-        to test model behavior across different scenarios.
-
-    Java has 7 label categories.
+        pd.DataFrame: 20 rows with 7 label categories.
     """
     # Generate varied labels for Java (7 labels)
     labels_list = [
@@ -143,14 +119,7 @@ def sample_parquet_data_python():
     """Generate sample DataFrame similar to real Python dataset.
 
     Returns:
-        pd.DataFrame: 20 rows of synthetic Python code comment data
-
-    Differences from Java:
-        - Different class names (Python modules: module.py, parser.py, utils.py)
-        - 5 label categories (vs 7 for Java)
-        - Different label combinations
-
-    Schema matches sample_parquet_data_java for consistency.
+        pd.DataFrame: 20 rows with 5 label categories.
     """
     # Generate varied labels for Python (5 labels)
     labels_list = [
@@ -194,16 +163,7 @@ def sample_parquet_data_pharo():
     """Generate sample DataFrame similar to real Pharo dataset.
 
     Returns:
-        pd.DataFrame: 20 rows of synthetic Pharo code comment data
-
-    Pharo Specifics:
-        - Smalltalk-style class names (Object, String, Array)
-        - 6 label categories (between Python's 5 and Java's 7)
-        - Unique label distributions
-
-    Three Language Support:
-        By providing fixtures for Java, Python, and Pharo, we can test
-        multi-language support which is a key feature of the system.
+        pd.DataFrame: 20 rows with 6 label categories.
     """
     # Generate varied labels for Pharo (6 labels)
     labels_list = [
@@ -242,13 +202,13 @@ def sample_parquet_data_pharo():
 
 
 def _create_setfit_model(language):
-    """Helper function to create a mocked SetFit model with deterministic embeddings.
+    """Create a mocked SetFit model with deterministic embeddings.
 
     Args:
-        language: Language identifier ('java', 'python', 'pharo')
+        language (str): Language identifier.
 
     Returns:
-        MagicMock: Mocked SetFit model with encode() method
+        MagicMock: Mocked SetFit model with deterministic encode() method.
     """
     from unittest.mock import MagicMock
 
@@ -270,6 +230,14 @@ def _create_setfit_model(language):
 
 @pytest.fixture(params=["java", "python", "pharo"])
 def setfit_model(request):
+    """Create a mocked SetFit model for the requested language.
+
+    Args:
+        request: Pytest request fixture with language parameter.
+
+    Returns:
+        MagicMock: Mocked SetFit model with deterministic encode() method.
+    """
     return _create_setfit_model(request.param)
 
 
@@ -278,11 +246,7 @@ def sample_embeddings():
     """Generate sample embeddings array.
 
     Returns:
-        np.ndarray: Shape (3, 384) float32 array
-
-    Purpose:
-        Simple fixture for tests that need embeddings but don't care
-        about the actual values. Useful for testing array operations.
+        np.ndarray: Shape (3, 384) float32 array.
     """
     # 3 samples, 384 dimensions (typical for sentence transformers)
     return np.random.rand(3, 384).astype(np.float32)
@@ -293,14 +257,7 @@ def sample_labels():
     """Generate sample labels array.
 
     Returns:
-        np.ndarray: Shape (3, 4) binary label array
-
-    Multi-Label Format:
-        Each row is one sample, each column is a binary label (0 or 1).
-        A sample can have multiple labels simultaneously.
-
-    Example:
-        [1, 0, 1, 0] means sample has label 0 and label 2 active.
+        np.ndarray: Shape (3, 4) binary multi-label array.
     """
     # 3 samples, 4 labels
     return np.array([[1, 0, 1, 0], [0, 1, 0, 1], [1, 1, 0, 0]])
@@ -311,23 +268,9 @@ def monkeypatch_config(monkeypatch, temp_data_dir, temp_models_dir):
     """Monkeypatch config paths to use temporary directories.
 
     Args:
-        monkeypatch: pytest fixture for patching
-        temp_data_dir: Temporary data directory
-        temp_models_dir: Temporary models directory
-
-    Purpose:
-        Redirects all config paths to temporary directories so tests
-        don't read/write real project directories.
-
-    Patched Paths:
-        - DATA_DIR → temp_data_dir
-        - RAW_DATA_DIR → temp_data_dir/raw
-        - PROCESSED_DATA_DIR → temp_data_dir/processed
-        - MODELS_DIR → temp_models_dir
-
-    Safety:
-        This fixture is used by most tests to ensure complete isolation
-        from production data and models.
+        monkeypatch: pytest fixture for patching.
+        temp_data_dir (Path): Temporary data directory.
+        temp_models_dir (Path): Temporary models directory.
     """
     monkeypatch.setattr("nygaardcodecommentclassification.config.DATA_DIR", temp_data_dir)
     monkeypatch.setattr(
@@ -342,24 +285,14 @@ def monkeypatch_config(monkeypatch, temp_data_dir, temp_models_dir):
 
 @pytest.fixture
 def sample_train_test_data(temp_data_dir, sample_parquet_data_java):
-    """Create temporary train/test data with embeddings and labels for CatBoost training.
+    """Create temporary train/test data with embeddings and labels.
 
     Args:
-        temp_data_dir: Temporary directory fixture
-        sample_parquet_data_java: Java dataset (unused but kept for consistency)
+        temp_data_dir (Path): Temporary directory fixture.
+        sample_parquet_data_java (pd.DataFrame): Java dataset.
 
     Returns:
-        Path: temp_data_dir with populated processed/ directory
-
-    Creates:
-        - embeddings_java_train.npy: (10, 384) float32
-        - embeddings_java_test.npy: (5, 384) float32
-        - labels_java_train.npy: (10, 7) float32
-        - labels_java_test.npy: (5, 7) float32
-
-    Usage:
-        Used by training tests to provide pre-extracted features
-        without running the full feature extraction pipeline.
+        Path: temp_data_dir with populated processed/ directory.
     """
     processed_dir = temp_data_dir / "processed"
 
@@ -420,11 +353,7 @@ def mock_optuna_study():
     """Create a mock Optuna study with reasonable parameters.
 
     Returns:
-        MagicMock: Mocked Optuna study object
-
-    Mocked Behavior:
-        - best_params: Returns fixed hyperparameters
-        - optimize(): Mocked to avoid actual optimization
+        MagicMock: Mocked Optuna study with fixed best_params.
     """
     from unittest.mock import MagicMock
 
@@ -441,11 +370,7 @@ def mock_mlflow_client():
     """Create a mock MLflow client.
 
     Returns:
-        MagicMock: Mocked MLflow client
-
-    Mocked Methods:
-        - get_experiment_by_name(): Returns mock experiment
-        - Various logging methods
+        MagicMock: Mocked MLflow client.
     """
     from unittest.mock import MagicMock
 
@@ -460,14 +385,9 @@ def mock_mlflow_client():
 def mock_predict_setup():
     """Setup common mocks for prediction tests.
 
-    Returns:
-        dict: Dictionary of started mock patches
-
-    Includes mocks for:
-        - load_dataset: HuggingFace dataset loading
-        - joblib.load: Model loading
-        - mlflow: Experiment tracking
-        - profiler_prediction: Performance profiling
+    Yields:
+        dict: Dictionary of mocked dependencies (load_dataset, joblib.load,
+            mlflow, profiler_prediction).
     """
     from unittest.mock import MagicMock, patch
 
@@ -502,18 +422,10 @@ def mock_predict_setup():
 def mock_train_setup():
     """Setup common mocks for training tests.
 
-    Returns:
-        dict: Dictionary of started mock patches
-
-    Includes mocks for:
-        - optuna: Hyperparameter optimization
-        - mlflow: Experiment tracking
-        - MlflowClient: MLflow client
-        - joblib.dump: Model saving
-        - load_dataset: Dataset loading
-        - SetFitModel.from_pretrained: Model loading
+    Yields:
+        dict: Dictionary of mocked dependencies (optuna, mlflow, MlflowClient,
+            joblib.dump, load_dataset, SetFitModel.from_pretrained).
     """
-
     # Start patches
     mock_optuna = patch("nygaardcodecommentclassification.modeling.train.optuna").start()
     mock_mlflow = patch("nygaardcodecommentclassification.modeling.train.mlflow").start()
@@ -574,18 +486,8 @@ def mock_train_setup():
 def reset_random_seeds():
     """Reset random seeds before each test for reproducibility.
 
-    Seeds Set:
-        - random: Python built-in random
-        - numpy: NumPy random number generator
-        - torch: PyTorch random (if available)
-
-    Purpose:
-        Ensures tests are deterministic and reproducible across runs.
-        Critical for debugging flaky tests.
-
-    Auto-use:
-        Applied to ALL tests automatically via autouse=True.
-        No need to explicitly request this fixture.
+    Note:
+        Seeds random, numpy, and torch (if available) to 42.
     """
     random.seed(42)
     np.random.seed(42)
@@ -604,11 +506,10 @@ def all_datasets():
     """Load all raw datasets once for the entire test session.
 
     Returns:
-        dict: Dictionary mapping 'lang_split' → DataFrame
+        dict: Dictionary mapping 'lang_split' to DataFrame.
 
-    Example keys: 'java_train', 'python_test', 'pharo_train'
-
-    Note: Uses scope="session" to load data only once, improving performance.
+    Raises:
+        FileNotFoundError: If dataset file is not found.
     """
     datasets = {}
     for lang in config.LANGUAGES:
@@ -625,11 +526,11 @@ def all_datasets():
 def datasets_by_language(all_datasets):
     """Organize datasets by language for train/test comparison.
 
-    Returns:
-        dict: Nested dict {lang: {'train': df, 'test': df}}
+    Args:
+        all_datasets (dict): Dictionary of all loaded datasets.
 
-    Example:
-        datasets_by_language['java']['train'] → java_train DataFrame
+    Returns:
+        dict: Nested dict {lang: {'train': df, 'test': df}}.
     """
     by_lang = {}
     for lang in config.LANGUAGES:
@@ -640,15 +541,21 @@ def datasets_by_language(all_datasets):
     return by_lang
 
 
-
-
 # ============================================================================
 # CATBOOST MODEL FIXTURES
 # ============================================================================
 
+
 @pytest.fixture(scope="module")
 def java_model():
-    """Load the Java CatBoost model."""
+    """Load the Java CatBoost model.
+
+    Returns:
+        CatBoostClassifier: The trained Java CatBoost model loaded from disk.
+
+    Raises:
+        pytest.skip: If the model file is not found at the expected path.
+    """
     model_path = config.MODELS_DIR / "java" / "embeddings" / "catboost.pkl"
     if not model_path.exists():
         pytest.skip(f"Java model not found at {model_path}")
@@ -657,7 +564,14 @@ def java_model():
 
 @pytest.fixture(scope="module")
 def python_model():
-    """Load the Python CatBoost model."""
+    """Load the Python CatBoost model.
+
+    Returns:
+        CatBoostClassifier: The trained Python CatBoost model loaded from disk.
+
+    Raises:
+        pytest.skip: If the model file is not found at the expected path.
+    """
     model_path = config.MODELS_DIR / "python" / "embeddings" / "catboost.pkl"
     if not model_path.exists():
         pytest.skip(f"Python model not found at {model_path}")
@@ -666,7 +580,14 @@ def python_model():
 
 @pytest.fixture(scope="module")
 def pharo_model():
-    """Load the Pharo CatBoost model."""
+    """Load the Pharo CatBoost model.
+
+    Returns:
+        CatBoostClassifier: The trained Pharo CatBoost model loaded from disk.
+
+    Raises:
+        pytest.skip: If the model file is not found at the expected path.
+    """
     model_path = config.MODELS_DIR / "pharo" / "embeddings" / "catboost.pkl"
     if not model_path.exists():
         pytest.skip(f"Pharo model not found at {model_path}")
@@ -677,10 +598,24 @@ def pharo_model():
 # SENTENCE TRANSFORMER MODEL FIXTURES
 # ============================================================================
 
+
 @pytest.fixture(scope="module")
 def java_st_model():
-    """Load the Java Sentence Transformer model."""
-    model_path = config.MODELS_DIR / "java" / "sentence_transformers" / "paraphrase-MiniLM-L3-v2" / "model.pkl"
+    """Load the Java Sentence Transformer model.
+
+    Returns:
+        SetFitModel: The trained Java Sentence Transformer model loaded from disk.
+
+    Raises:
+        pytest.skip: If the model file is not found at the expected path.
+    """
+    model_path = (
+        config.MODELS_DIR
+        / "java"
+        / "sentence_transformers"
+        / "paraphrase-MiniLM-L3-v2"
+        / "model.pkl"
+    )
     if not model_path.exists():
         pytest.skip(f"Java Sentence Transformer model not found at {model_path}")
     return joblib.load(model_path)
@@ -688,8 +623,21 @@ def java_st_model():
 
 @pytest.fixture(scope="module")
 def python_st_model():
-    """Load the Python Sentence Transformer model."""
-    model_path = config.MODELS_DIR / "python" / "sentence_transformers" / "paraphrase-MiniLM-L3-v2" / "model.pkl"
+    """Load the Python Sentence Transformer model.
+
+    Returns:
+        SetFitModel: The trained Python Sentence Transformer model loaded from disk.
+
+    Raises:
+        pytest.skip: If the model file is not found at the expected path.
+    """
+    model_path = (
+        config.MODELS_DIR
+        / "python"
+        / "sentence_transformers"
+        / "paraphrase-MiniLM-L3-v2"
+        / "model.pkl"
+    )
     if not model_path.exists():
         pytest.skip(f"Python Sentence Transformer model not found at {model_path}")
     return joblib.load(model_path)
@@ -697,8 +645,21 @@ def python_st_model():
 
 @pytest.fixture(scope="module")
 def pharo_st_model():
-    """Load the Pharo Sentence Transformer model."""
-    model_path = config.MODELS_DIR / "pharo" / "sentence_transformers" / "paraphrase-MiniLM-L3-v2" / "model.pkl"
+    """Load the Pharo Sentence Transformer model.
+
+    Returns:
+        SetFitModel: The trained Pharo Sentence Transformer model loaded from disk.
+
+    Raises:
+        pytest.skip: If the model file is not found at the expected path.
+    """
+    model_path = (
+        config.MODELS_DIR
+        / "pharo"
+        / "sentence_transformers"
+        / "paraphrase-MiniLM-L3-v2"
+        / "model.pkl"
+    )
     if not model_path.exists():
         pytest.skip(f"Pharo Sentence Transformer model not found at {model_path}")
     return joblib.load(model_path)
@@ -706,7 +667,14 @@ def pharo_st_model():
 
 @pytest.fixture(scope="module")
 def java_embedder():
-    """Load the Java SetFit embedder."""
+    """Load the Java SetFit embedder.
+
+    Returns:
+        SetFitModel: The Java SetFit model for generating embeddings.
+
+    Raises:
+        pytest.skip: If the model cannot be loaded from HuggingFace Hub.
+    """
     try:
         return SetFitModel.from_pretrained("NLBSE/nlbse26_java")
     except Exception as e:
@@ -715,7 +683,14 @@ def java_embedder():
 
 @pytest.fixture(scope="module")
 def python_embedder():
-    """Load the Python SetFit embedder."""
+    """Load the Python SetFit embedder.
+
+    Returns:
+        SetFitModel: The Python SetFit model for generating embeddings.
+
+    Raises:
+        pytest.skip: If the model cannot be loaded from HuggingFace Hub.
+    """
     try:
         return SetFitModel.from_pretrained("NLBSE/nlbse26_python")
     except Exception as e:
@@ -724,7 +699,14 @@ def python_embedder():
 
 @pytest.fixture(scope="module")
 def pharo_embedder():
-    """Load the Pharo SetFit embedder."""
+    """Load the Pharo SetFit embedder.
+
+    Returns:
+        SetFitModel: The Pharo SetFit model for generating embeddings.
+
+    Raises:
+        pytest.skip: If the model cannot be loaded from HuggingFace Hub.
+    """
     try:
         return SetFitModel.from_pretrained("NLBSE/nlbse26_pharo")
     except Exception as e:
@@ -733,7 +715,14 @@ def pharo_embedder():
 
 @pytest.fixture(scope="module")
 def java_test_data():
-    """Load Java test data from raw parquet file."""
+    """Load Java test data from raw parquet file.
+
+    Returns:
+        pd.DataFrame: Java test dataset with columns: combo, comment_sentence, labels.
+
+    Raises:
+        pytest.skip: If the test data file is not found.
+    """
     data_path = config.RAW_DATA_DIR / "java_test-00000-of-00001.parquet"
     if not data_path.exists():
         pytest.skip(f"Java test data not found at {data_path}")
@@ -742,7 +731,14 @@ def java_test_data():
 
 @pytest.fixture(scope="module")
 def python_test_data():
-    """Load Python test data from raw parquet file."""
+    """Load Python test data from raw parquet file.
+
+    Returns:
+        pd.DataFrame: Python test dataset with columns: combo, comment_sentence, labels.
+
+    Raises:
+        pytest.skip: If the test data file is not found.
+    """
     data_path = config.RAW_DATA_DIR / "python_test-00000-of-00001.parquet"
     if not data_path.exists():
         pytest.skip(f"Python test data not found at {data_path}")
@@ -751,9 +747,15 @@ def python_test_data():
 
 @pytest.fixture(scope="module")
 def pharo_test_data():
-    """Load Pharo test data from raw parquet file."""
+    """Load Pharo test data from raw parquet file.
+
+    Returns:
+        pd.DataFrame: Pharo test dataset with columns: combo, comment_sentence, labels.
+
+    Raises:
+        pytest.skip: If the test data file is not found.
+    """
     data_path = config.RAW_DATA_DIR / "pharo_test-00000-of-00001.parquet"
     if not data_path.exists():
         pytest.skip(f"Pharo test data not found at {data_path}")
     return pd.read_parquet(data_path)
-
