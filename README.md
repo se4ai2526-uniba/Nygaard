@@ -11,11 +11,12 @@ This task is about Code Comment Classification for 3 different programming langu
 
 In Milestone 1 we set up the project structure by using the [Cookiecutter Data Science template](https://cookiecutter-data-science.drivendata.org/#quickstart). We also created the MLCanvas file describing the project.
 
+---
 
 ## Milestone 2: Reproducibility
 
 ### Initial Setup
- We created a virtual environment with <b>uv</b> and installed all necessary dependencies.
+We created a virtual environment with <b>uv</b> and installed all necessary dependencies.
 
 ### DVC Integration
 We configured all necessary files for DVC integration and created a reproducible pipeline for our experiments
@@ -31,6 +32,42 @@ Within our code we integrated MLFlow to track experiments and log parameters, me
 
 Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/8>
 
+---
+
+## Milestone 3: Quality Assurance
+
+**Previous Milestone feedback**
+
+* Updated [README](https://github.com/se4ai2526-uniba/Nygaard/tree/Milestone3/README.md) with Milestone 1 and Milestone 2 details.
+* [MLFlow Revising](https://github.com/se4ai2526-uniba/Nygaard/pull/17): we grouped evaluation experiments to easily compare them with eachother.
+
+### [Code Quality Tests](https://github.com/se4ai2526-uniba/Nygaard/pull/19)
+
+- Created tests for code quality.
+
+### [Docstring and Type Hinting](https://github.com/se4ai2526-uniba/Nygaard/pull/28)
+
+- Added docstrings and type hinting to all functions and methods in the codebase.
+
+### [Data Quality Tests](https://github.com/se4ai2526-uniba/Nygaard/pull/21)
+
+- Created tests for data quality.
+
+### [Dataset Cleaning](https://github.com/se4ai2526-uniba/Nygaard/pull/23)
+
+- Implemented functions to clean the dataset according to the data quality tests result.
+
+### [Model Quality Tests](https://github.com/se4ai2526-uniba/Nygaard/pull/26)
+
+- Created tests for model quality.
+
+---
+
+- [Tests Report](https://github.com/se4ai2526-uniba/Nygaard/pull/30) in [test_report.md](https://github.com/se4ai2526-uniba/Nygaard/blob/Milestone3/reports/test_report.md)
+
+Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/31>
+
+---
 
 ## Project Organization
 
@@ -85,3 +122,4 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 
 --------
 
+<div align="center">🚀</div>
