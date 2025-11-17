@@ -47,7 +47,7 @@
 
 ## Data Quality and Validation Tests (test_data.py)
 
-### <span style='color:orange'>Basic Data Quality Tests</span>
+### <span style='color:orange'>TestBasicDataQuality</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
@@ -56,7 +56,7 @@
 | minimum_comment_length_on_combo | Verify comments meet minimum length requirement on 'combo' field (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
 | minimum_comment_length_on_comment_sentence | Verify comments meet minimum 5 character length on 'comment_sentence' field (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (4/6) | Found comments below 5 characters: Java Train (17), Python Train (27), Pharo Train (25), Pharo Test (4). | Add minimum length filter in data cleaning pipeline | **<span style='color:green'>YES</span>** |
 
-### <span style='color:orange'>Schema Validation Tests</span>
+### <span style='color:orange'>TestSchemaValidation</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
@@ -64,20 +64,20 @@
 | labels_are_binary | Verify all label values are 0 or 1 (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
 | at_least_one_label_per_sample | Verify each sample has at least one active label (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
 
-### <span style='color:orange'>Train-Test Consistency Tests</span>
+### <span style='color:orange'>TestTrainTestConsistency</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
 | train_test_columns_match | Verify train and test splits have identical columns (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
 | train_test_label_dimensions_match | Verify train and test have same number of labels (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
 
-### <span style='color:orange'>Deepchecks Integration Tests</span>
+### <span style='color:orange'>TestDeepchecks</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
 | deepchecks_train_test_validation | Run Deepchecks NLP train-test validation suite (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
 
-### <span style='color:orange'>Duplicates and Conflicts</span>
+### <span style='color:orange'>TestDuplicatesAndConflicts</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
@@ -85,7 +85,7 @@
 | no_identical_samples_with_different_labels | Verify identical samples don't have conflicting labels (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (2/6) | **CRITICAL**: Java Train (1 conflict), Java Test (1 conflict). | Merge conflicting labels using logical OR | **<span style='color:green'>YES</span>** |
 | train_test_leakage | Verify no data leakage between train and test splits (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
 
-### <span style='color:orange'>Character and Pattern Validation Tests</span>
+### <span style='color:orange'>TestCharacterAndPatternValidation</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
