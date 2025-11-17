@@ -247,7 +247,7 @@
 
 ## Model Behavior Tests (test_model.py)
 
-### <span style='color:orange'>Minimum Functionality Tests - CatBoost</span>
+### <span style='color:orange'>TestMinimumFunctionalityCatBoost</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
@@ -255,7 +255,7 @@
 | minimum_functionality_python | Test Python CatBoost model on 3 multi-label examples | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
 | minimum_functionality_pharo | Test Pharo CatBoost model on 3 multi-label examples | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
 
-### <span style='color:orange'>Minimum Functionality Tests - Sentence Transformer</span>
+### <span style='color:orange'>TestMinimumFunctionalitySentenceTransformer</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
@@ -269,7 +269,7 @@
 | minimum_functionality_pharo_st | Test Pharo ST model: "i allow elements to optimize working with children for different cases" | **<span style='color:red'>FAILED</span>** | Pattern repeated on Pharo ST. | Re-train model | **<span style='color:red'>NO</span>** |
 | minimum_functionality_pharo_st | Test Pharo ST model: "then i execute those methods with the example as a receiver" | **<span style='color:red'>FAILED</span>** | 3/3 tests failed for Pharo ST. | Re-train model | **<span style='color:red'>NO</span>** |
 
-### <span style='color:orange'>Invariance Tests - CatBoost</span>
+### <span style='color:orange'>TestInvarianceCatBoost</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
@@ -277,7 +277,7 @@
 | invariance_whitespace | Test robustness to whitespace changes for Java, Python, Pharo (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
 | invariance_minor_typos | Test robustness to minor typos for Java, Python, Pharo (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
 
-### <span style='color:orange'>Invariance Tests - Sentence Transformer</span>
+### <span style='color:orange'>TestInvarianceSentenceTransformer</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
@@ -287,7 +287,7 @@
 | invariance_minor_typos_st | Test Python ST robustness to typos | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 | invariance_minor_typos_st | Test Pharo ST robustness to typos | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 
-### <span style='color:orange'>Directional Tests - CatBoost</span>
+### <span style='color:orange'>TestDirectionalCatBoost</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
@@ -295,7 +295,7 @@
 | directional_add_keyword | Test Python: adding "If you want to:" increases DevelopmentNotes probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 | directional_add_keyword | Test Pharo: adding "example" increases Example label probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 
-### <span style='color:orange'>Directional Tests - Sentence Transformer</span>
+### <span style='color:orange'>TestDirectionalSentenceTransformer</span>
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
