@@ -1,9 +1,15 @@
-"""Model evaluation pipeline that logs metrics and artifacts to MLflow."""
+"""Model evaluation pipeline with MLflow logging.
+
+This module discovers trained models on disk, runs evaluation on the test
+splits for each supported language, computes metrics (precision/recall/F1 per
+label and language), profiles runtime and FLOPs, and logs everything to MLflow.
+"""
 
 import argparse
 import logging
 import random
 import time
+from typing import Any, Dict, List, Optional, Tuple
 
 import dagshub
 from datasets import load_dataset
@@ -27,11 +33,20 @@ if torch.cuda.is_available():
 logger = logging.getLogger(__name__)
 
 
-def apply_raw_data_cleaning(data_list, lang, input_dir):
-    """Apply cleaning transformations to raw data.
+def apply_raw_data_cleaning(data_list: List[str], lang: str, input_dir: str) -> List[str]:
+    """Apply minimal cleaning to raw inputs to match cleaned processing.
 
-    When using raw data, apply clean_whitespace_in_combo and remove_java_extension
-    for Java splits to match the cleaned data processing.
+    For raw inputs, normalizes whitespace in `combo` values and, for Java,
+    removes the trailing `.java` extension so predictions are consistent with
+    the cleaned pipeline.
+
+    Args:
+        data_list: Sequence of raw `combo` strings.
+        lang: Language key (e.g., ``"java"``).
+        input_dir: Input directory alias (``"raw"`` or ``"clean"``).
+
+    Returns:
+        A list of cleaned `combo` strings.
     """
     if input_dir != "raw":
         return data_list
@@ -48,8 +63,14 @@ def apply_raw_data_cleaning(data_list, lang, input_dir):
     return cleaned_data
 
 
-def discover_models():
-    """Discover trained models on disk grouped by language and feature type."""
+def discover_models() -> List[Dict[str, Any]]:
+    """Discover trained models on disk.
+
+    Returns:
+        A list of dictionaries describing discovered models. Each item includes
+        keys like ``type`` (``"catboost"`` or ``"sentence_transformer"``),
+        ``lang``, ``feature_type`` or ``model_name``, and ``path`` to the model.
+    """
     models = []
     if config.MODELS_DIR.exists():
         for lang_dir in config.MODELS_DIR.iterdir():
@@ -88,8 +109,18 @@ def discover_models():
     return models
 
 
-def retrieve_model_info(models):
-    """Group discovered models by their type and feature configuration."""
+def retrieve_model_info(
+    models: List[Dict[str, Any]],
+) -> Dict[Tuple[str, str], Dict[str, Optional[Dict[str, Any]]]]:
+    """Group discovered models by type and feature configuration.
+
+    Args:
+        models: List of model info dictionaries as returned by `discover_models`.
+
+    Returns:
+        A dict keyed by tuples describing the model family, mapping to a
+        per-language dict: ``{("catboost", "embeddings"): {"java": {...}, ...}}``.
+    """
     models_dict = {}
     for model_info in models:
         # Build a unique key for the model
@@ -106,8 +137,17 @@ def retrieve_model_info(models):
     return models_dict
 
 
-def score_submission(avg_f1, avg_runtime, avg_flops):
-    """Calculate the final competition score."""
+def score_submission(avg_f1: float, avg_runtime: float, avg_flops: float) -> float:
+    """Compute the competition score from F1, runtime, and FLOPs.
+
+    Args:
+        avg_f1: Mean F1 score across languages.
+        avg_runtime: Average runtime in seconds.
+        avg_flops: Average GFLOPs.
+
+    Returns:
+        A float representing the final score.
+    """
     max_avg_runtime = 5.0
     max_avg_flops = 5000.0  # Max GFLOPs
 
@@ -118,16 +158,22 @@ def score_submission(avg_f1, avg_runtime, avg_flops):
     return final_score
 
 
-def compute_model_scores(y_true, y_pred, lan):
-    """Calculate precision, recall, and F1 for every label and return metrics.
+def compute_model_scores(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    lan: str,
+) -> Tuple[List[Dict[str, Any]], float]:
+    """Calculate precision, recall, and F1 per label for a language.
 
     Args:
-        y_true: Ground truth labels
-        y_pred: Predicted labels
-        lan: Language identifier
+        y_true: Ground-truth binary label matrix (shape: ``n_labels x n_samples``).
+        y_pred: Predicted binary label matrix (shape: ``n_labels x n_samples``).
+        lan: Language identifier (e.g., ``"python"``).
 
     Returns:
-        Tuple[List[Dict], float]: (per-category metrics, mean F1 score)
+        A tuple ``(category_scores, mean_f1)`` where ``category_scores`` is a
+        list of dicts with per-label metrics and ``mean_f1`` is the macro F1
+        averaged over labels.
     """
     category_scores = []
     f1_scores = []
@@ -155,8 +201,28 @@ def compute_model_scores(y_true, y_pred, lan):
     return category_scores, np.mean(f1_scores)
 
 
-def profiler_prediction(model, data, feature_type, iterations=10, embedder=None, vectorizer=None):
-    """Profile prediction runtime and FLOPs for the provided model and features."""
+def profiler_prediction(
+    model: Any,
+    data: Any,
+    feature_type: str,
+    iterations: int = 10,
+    embedder: Optional[SetFitModel] = None,
+    vectorizer: Optional[Any] = None,
+) -> Tuple[np.ndarray, float, float]:
+    """Profile prediction runtime and FLOPs for a model/feature setup.
+
+    Args:
+        model: The trained model or callable used for prediction.
+        data: Input texts or features for prediction.
+        feature_type: Feature family (e.g., ``"embeddings"`` or ``"sentence_transformer"``).
+        iterations: Number of warm/repeat iterations to profile.
+        embedder: Optional encoder used when ``feature_type == "embeddings"``.
+        vectorizer: Reserved for alternative feature types (unused here).
+
+    Returns:
+        Tuple ``(y_pred, runtime, gflops)`` with predictions, total runtime (s),
+        and profiled GFLOPs across all iterations.
+    """
     prepared_data = None
     with torch.profiler.profile(with_flops=True) as p:
         begin = time.time()
@@ -181,8 +247,28 @@ def profiler_prediction(model, data, feature_type, iterations=10, embedder=None,
     return y_pred, runtime, gflops  # , prepared_data
 
 
-def run_model_by_lang(model_info, model_path, lang, feature_type, model_type, input_dir="raw"):
-    """Run inference and logging for a single language-specific model."""
+def run_model_by_lang(
+    model_info: Dict[str, Any],
+    model_path: Any,
+    lang: str,
+    feature_type: str,
+    model_type: str,
+    input_dir: str = "raw",
+) -> Tuple[float, List[Dict[str, Any]], float, float]:
+    """Run inference, compute metrics, and profile a single language model.
+
+    Args:
+        model_info: Dictionary describing the model (from discovery phase).
+        model_path: Path to the serialized model on disk.
+        lang: Language key (``"java"``, ``"python"``, or ``"pharo"``).
+        feature_type: Feature family (e.g., ``"embeddings"`` or ``"sentence_transformer"``).
+        model_type: Model family (``"catboost"`` or ``"sentence_transformer"``).
+        input_dir: Input directory alias (``"raw"`` or ``"clean"``).
+
+    Returns:
+        Tuple ``(gflops, category_scores, f1_mean, runtime)``. Returns ``None``
+        for all fields if a blocking error occurs.
+    """
     # Map alias to actual directory
     if input_dir == "raw":
         data_dir = config.RAW_DATA_DIR
@@ -322,11 +408,14 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type, in
     return gflops, category_scores, f1_mean, runtime
 
 
-def main(input_dir="raw"):
-    """Evaluate trained models, compute metrics, and log the results to MLflow.
+def main(input_dir: str = "raw") -> None:
+    """Evaluate trained models and log metrics/artifacts to MLflow.
 
     Args:
-        input_dir: Input directory: "raw" for raw data (default) or "clean" for cleaned data.
+        input_dir: Input directory alias: ``"raw"`` (default) or ``"clean"``.
+
+    Returns:
+        None. Logs metrics to MLflow and prints summary statistics.
     """
     dagshub.init(repo_owner="se4ai2526-uniba", repo_name="Nygaard", mlflow=True)
     logger.info("Start Prediction Stage...")

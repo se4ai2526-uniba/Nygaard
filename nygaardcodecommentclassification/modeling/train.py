@@ -1,12 +1,22 @@
-"""Training entry points for the Nygaard code comment classifiers."""
+"""Training entry points for the Nygaard code comment classifiers.
+
+This module trains two families of models per language:
+
+- CatBoost classifiers over precomputed embeddings (with Optuna tuning)
+- SetFit (Sentence-Transformer) models fine-tuned with lightweight training
+
+Artifacts are saved under `models/` and relevant parameters and metrics are
+logged to MLflow.
+"""
 
 import argparse
 import json
 import logging
 import time
+from typing import Tuple
 
 from catboost import CatBoostClassifier
-import dagshub  #
+import dagshub
 from datasets import load_dataset
 import joblib
 import mlflow
@@ -28,15 +38,17 @@ if torch.cuda.is_available():
     torch.cuda.manual_seed_all(config.SEED)
 
 
-def _load_features_and_labels_catboost(split: str, feature_type: str):
-    """Load pre-computed features and labels for a CatBoost experiment.
+def _load_features_and_labels_catboost(
+    split: str, feature_type: str
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Load precomputed features and labels for a CatBoost experiment.
 
     Args:
-        split: Dataset split identifier, e.g. ``"python_train"``.
-        feature_type: Feature variant to load, ``"embeddings"``.
+        split: Dataset split identifier (e.g., ``"python_train"``).
+        feature_type: Feature variant to load
 
     Returns:
-        Tuple of NumPy arrays ``(X, y)`` containing features and multi-label targets.
+        Tuple ``(X, y)`` of NumPy arrays containing features and multi-label targets.
 
     Raises:
         FileNotFoundError: If the expected feature or label files are missing.
@@ -54,12 +66,16 @@ def _load_features_and_labels_catboost(split: str, feature_type: str):
     return X, y
 
 
-def train_catboost(lang: str, feature_type: str):
-    """Train a CatBoost classifier with Optuna tuning for a language/feature pair.
+def train_catboost(lang: str, feature_type: str) -> None:
+    """Train a CatBoost classifier with Optuna tuning.
 
     Args:
-        lang: Programming language key matching the pre-processed dataset.
-        feature_type: Feature family to use ( ``"embeddings"``).
+        lang: Programming language key matching the processed dataset.
+        feature_type: Feature family to use (e.g., ``"embeddings"``).
+
+    Returns:
+        None. Saves the trained model to ``models/{lang}/{feature_type}/catboost.pkl``
+        and logs parameters/metrics to MLflow.
     """
     logger.info(f"=== TRAIN: {lang} - {feature_type} ===")
     train_split = f"{lang}_train"
@@ -175,13 +191,19 @@ def train_catboost(lang: str, feature_type: str):
 
 def train_sentence_transformer(
     lang: str, model_name: str, model_path_hf: str, input_dir: str = "raw"
-):
+) -> None:
     """Fine-tune a SetFit sentence transformer for the provided language.
+
     Args:
         lang: Language key matching the Hugging Face parquet dataset.
-        model_name: Local alias for the Hugging Face SetFit checkpoint.
-        model_path_hf: Fully qualified identifier to load from Hugging Face Hub.
-        input_dir: Input directory: "raw" for raw data (default) or "clean" for cleaned data.
+        model_name: Local alias used for saving/registration.
+        model_path_hf: Fully qualified HF identifier of the base model.
+        input_dir: Input directory alias: ``"raw"`` or ``"clean"``.
+
+    Returns:
+        None. Saves the fine-tuned model under
+        ``models/{lang}/sentence_transformers/{model_name}/model.pkl`` and
+        logs training metadata to MLflow.
     """
     # Map alias to actual directory
     if input_dir == "raw":
@@ -298,11 +320,14 @@ def train_sentence_transformer(
             traceback.print_exc()
 
 
-def main(input_dir: str = "raw"):
-    """Configure MLflow and orchestrate CatBoost and SetFit training runs.
+def main(input_dir: str = "raw") -> None:
+    """Orchestrate CatBoost and SetFit training runs with MLflow logging.
 
     Args:
-        input_dir: Input directory: "raw" for raw data (default) or "clean" for cleaned data.
+        input_dir: Input directory alias: ``"raw"`` (default) or ``"clean"``.
+
+    Returns:
+        None. Produces trained model artifacts under `models/`.
     """
     dagshub.init(repo_owner="se4ai2526-uniba", repo_name="Nygaard", mlflow=True)
     for lang in config.LANGUAGES:

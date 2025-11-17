@@ -1,3 +1,10 @@
+"""Feature extraction utilities for embeddings and label arrays.
+
+This module loads language-specific splits, computes sentence embeddings using
+SetFit/Sentence-Transformer models, and stores both embeddings and labels as
+NumPy arrays under `data/processed/`.
+"""
+
 import argparse
 import os
 
@@ -21,23 +28,24 @@ def main(
     labels_name: str = "labels_{split}.npy",
     model_name: str = "NLBSE/nlbse26_{lang}",
     input_dir: str = "raw",
-):
+) -> None:
     """Generate embeddings and label arrays for the requested splits.
 
-    Parameters
-    ----------
-    splits: str
-        Comma-separated list of split identifiers (e.g. ``java_train``).
-    text_column: str
-        Name of the column containing the text used for feature extraction.
-    emb_name: str
-        Filename template for the embedding numpy outputs.
-    labels_name: str
-        Filename template for the label numpy outputs.
-    model_name: str
-        Hugging Face identifier of the sentence embedding model, parameterised by language.
-    input_dir: str
-        Input directory: "raw" for raw data or "clean" for cleaned data.
+    Args:
+        splits: Comma-separated list of split identifiers (e.g., ``"java_train"``).
+        text_column: Name of the text column to encode (e.g., ``"combo"``).
+        emb_name: Filename template for embedding outputs (uses ``{split}``).
+        labels_name: Filename template for label outputs (uses ``{split}``).
+        model_name: HF model name template parameterized by language (``{lang}``).
+        input_dir: Input directory alias: ``"raw"`` or ``"clean"``.
+
+    Returns:
+        None. Saves ``.npy`` files for embeddings and labels under
+        `data/processed/`.
+
+    Raises:
+        FileNotFoundError: If an expected parquet split is missing.
+        ValueError: If the specified text column does not exist in a split.
     """
     # Map alias to actual directory
     if input_dir == "raw":

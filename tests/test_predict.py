@@ -7,21 +7,59 @@ This module tests the complete prediction pipeline including:
 - Metrics computation (F1, precision, recall)
 - Submission scoring calculation
 
-Key Concepts Tested:
-1. Model Discovery: Finding trained models in the models directory
-2. Profiling: Measuring inference time and computational cost
-3. Evaluation: Computing classification metrics
-4. Scoring: Calculating competition-style scores
+Available Test Classes
+----------------------
+TestDiscoverModels
+    Tests for finding trained models in the models directory.
+    Validates discovery of both CatBoost and Sentence Transformer models.
 
-Mock Strategy:
-- joblib.load: Mocked to avoid loading real trained models
+TestRetrieveModelInfo
+    Tests for organizing discovered models into structured dictionaries
+    grouped by model type and feature type.
+
+TestScoreSubmission
+    Tests for calculating competition-style scores that balance:
+    - Model accuracy (F1 score) - 60% weight
+    - Runtime efficiency - 20% weight
+    - Computational cost (FLOPs) - 20% weight
+
+TestComputeModelScores
+    Tests for computing per-sample classification metrics:
+    - Precision: tp / (tp + fp)
+    - Recall: tp / (tp + fn)
+    - F1: harmonic mean of precision and recall
+
+TestProfilerPrediction
+    Tests for measuring inference performance:
+    - Prediction runtime (seconds)
+    - Computational cost (GFLOPs)
+    - Embeddings caching for efficiency
+
+TestRunModelByLang
+    Tests for the main prediction orchestrator that:
+    - Loads test data and labels
+    - Loads trained model
+    - Runs profiled predictions
+    - Computes evaluation metrics
+    - Logs results to MLflow
+
+Key Concepts Tested
+-------------------
+1. **Model Discovery**: Finding trained models in the models directory
+2. **Profiling**: Measuring inference time and computational cost
+3. **Evaluation**: Computing classification metrics
+4. **Scoring**: Calculating competition-style scores
+
+Mock Strategy
+-------------
+- joblib.load: Mocked to avoid loading real trained models (can be GBs)
 - MLflow: Mocked to avoid database dependencies
 - Datasets: Mocked to avoid HuggingFace Hub calls
 - Profiler: Partially mocked to test logic without actual profiling overhead
-
-This allows testing prediction logic independently of training.
 """
 
+from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import numpy as np
@@ -33,12 +71,8 @@ from nygaardcodecommentclassification.modeling import predict
 class TestDiscoverModels:
     """Test the discover_models function.
 
-    This function scans the models directory to find trained models.
-    It supports two model types:
-    - CatBoost: models/[lang]/embeddings/catboost.pkl
-    - Sentence Transformers: models/[lang]/sentence_transformers/[name]/model.pkl
-
-    Tests ensure correct discovery and metadata extraction.
+    Note:
+        Scans models directory for CatBoost and Sentence Transformer models.
     """
 
     @pytest.mark.parametrize(
@@ -49,8 +83,9 @@ class TestDiscoverModels:
         indirect=True,
     )
     def test_discover_models_finds_catboost(
-        self, temp_models_dir, sample_trained_models, monkeypatch_config
-    ):
+        self, temp_models_dir: Path, sample_trained_models: Path, monkeypatch_config: Any
+    ) -> None:
+        """Test discovery of CatBoost models."""
         models = predict.discover_models()
 
         assert len(models) == 1
@@ -73,8 +108,9 @@ class TestDiscoverModels:
         indirect=True,
     )
     def test_discover_models_finds_sentence_transformer(
-        self, temp_models_dir, sample_trained_models, monkeypatch_config
-    ):
+        self, temp_models_dir: Path, sample_trained_models: Path, monkeypatch_config: Any
+    ) -> None:
+        """Test discovery of Sentence Transformer models."""
         models = predict.discover_models()
 
         assert len(models) == 1
@@ -105,8 +141,9 @@ class TestDiscoverModels:
         indirect=True,
     )
     def test_discover_models_finds_mixed_models(
-        self, temp_models_dir, sample_trained_models, monkeypatch_config
-    ):
+        self, temp_models_dir: Path, sample_trained_models: Path, monkeypatch_config: Any
+    ) -> None:
+        """Test discovery of both CatBoost and Sentence Transformer models."""
         models = predict.discover_models()
 
         assert len(models) == 2
@@ -117,26 +154,31 @@ class TestDiscoverModels:
 class TestRetrieveModelInfo:
     """Test the retrieve_model_info function.
 
-    This function organizes discovered models into a structured dictionary:
-    {(model_type, feature_type): {lang: model_info}}
-
-    Purpose: Group models by type/features for batch evaluation.
+    Note:
+        This function organizes discovered models into a structured dictionary:
+        {(model_type, feature_type): {lang: model_info}}. Purpose is to group
+        models by type/features for batch evaluation.
     """
 
-    def test_retrieve_model_info_empty_list(self):
+    def test_retrieve_model_info_empty_list(self) -> None:
         """Test retrieve_model_info with empty model list.
 
-        Edge case: No models discovered.
+        Note:
+            Edge case: No models discovered.
         """
         models_dict = predict.retrieve_model_info([])
 
         assert models_dict == {}
 
-    def test_retrieve_model_info_single_catboost(self, temp_models_dir):
+    def test_retrieve_model_info_single_catboost(self, temp_models_dir: Path) -> None:
         """Test retrieve_model_info groups single CatBoost model.
 
-        Verifies proper initialization of all language slots (Java, Python, Pharo)
-        even when only one language has a trained model.
+        Args:
+            temp_models_dir (Path): Temporary models directory.
+
+        Note:
+            Verifies proper initialization of all language slots (Java, Python,
+            Pharo) even when only one language has a trained model.
         """
         model_info = {
             "type": "catboost",
@@ -152,8 +194,12 @@ class TestRetrieveModelInfo:
         assert models_dict[("catboost", "embeddings")]["python"] is None
         assert models_dict[("catboost", "embeddings")]["pharo"] is None
 
-    def test_retrieve_model_info_multiple_languages(self, temp_models_dir):
-        """Test retrieve_model_info groups models by language."""
+    def test_retrieve_model_info_multiple_languages(self, temp_models_dir: Path) -> None:
+        """Test retrieve_model_info groups models by language.
+
+        Args:
+            temp_models_dir (Path): Temporary models directory.
+        """
         models = [
             {
                 "type": "catboost",
@@ -176,8 +222,12 @@ class TestRetrieveModelInfo:
         assert models_dict[("catboost", "embeddings")]["python"] is not None
         assert models_dict[("catboost", "embeddings")]["pharo"] is None
 
-    def test_retrieve_model_info_sentence_transformer(self, temp_models_dir):
-        """Test retrieve_model_info with Sentence Transformer models."""
+    def test_retrieve_model_info_sentence_transformer(self, temp_models_dir: Path) -> None:
+        """Test retrieve_model_info with Sentence Transformer models.
+
+        Args:
+            temp_models_dir (Path): Temporary models directory.
+        """
         model_info = {
             "type": "sentence_transformer",
             "lang": "java",
@@ -201,20 +251,21 @@ class TestRetrieveModelInfo:
 class TestScoreSubmission:
     """Test the score_submission function.
 
-    Score Formula:
-    score = 0.6 * F1 + 0.2 * runtime_score + 0.2 * flops_score
+    Note:
+        Score Formula: score = 0.6 * F1 + 0.2 * runtime_score + 0.2 * flops_score
 
-    Where:
-    - runtime_score = max((5.0 - avg_runtime) / 5.0, 0)
-    - flops_score = max((5000.0 - avg_flops) / 5000.0, 0)
+        Where:
+            runtime_score = max((5.0 - avg_runtime) / 5.0, 0)
+            flops_score = max((5000.0 - avg_flops) / 5000.0, 0)
 
-    This balances accuracy with efficiency for competition ranking.
+        This balances accuracy with efficiency for competition ranking.
     """
 
-    def test_score_submission_perfect_score(self):
+    def test_score_submission_perfect_score(self) -> None:
         """Test score with perfect metrics.
 
-        Perfect F1=1.0, zero runtime and FLOPs → score = 1.0
+        Note:
+            Perfect F1=1.0, zero runtime and FLOPs results in score = 1.0.
         """
         avg_f1 = 1.0
         avg_runtime = 0.0
@@ -224,11 +275,12 @@ class TestScoreSubmission:
 
         assert score == pytest.approx(1.0, abs=0.01)
 
-    def test_score_submission_zero_f1(self):
+    def test_score_submission_zero_f1(self) -> None:
         """Test score with zero F1 still gets runtime/flops bonus.
 
-        Even with F1=0, efficient models can get up to 0.4 points.
-        This encourages optimization even for poor accuracy.
+        Note:
+            Even with F1=0, efficient models can get up to 0.4 points.
+            This encourages optimization even for poor accuracy.
         """
         avg_f1 = 0.0
         avg_runtime = 1.0
@@ -242,8 +294,12 @@ class TestScoreSubmission:
         # score = 0 + 0.2 * 0.8 + 0.2 * 0.8 = 0.32
         assert score == pytest.approx(0.32, abs=0.01)
 
-    def test_score_submission_medium_metrics(self):
-        """Test score with typical metrics."""
+    def test_score_submission_medium_metrics(self) -> None:
+        """Test score with typical metrics.
+
+        Note:
+            Tests calculation with F1=0.8, runtime=2.0s, flops=2000.
+        """
         avg_f1 = 0.8
         avg_runtime = 2.0
         avg_flops = 2000.0
@@ -256,8 +312,12 @@ class TestScoreSubmission:
         # score = 0.6 * 0.8 + 0.2 * 0.6 + 0.2 * 0.6 = 0.48 + 0.12 + 0.12 = 0.72
         assert score == pytest.approx(0.72, abs=0.01)
 
-    def test_score_submission_clamped_to_zero(self):
-        """Test score doesn't go negative when exceeding max values."""
+    def test_score_submission_clamped_to_zero(self) -> None:
+        """Test score doesn't go negative when exceeding max values.
+
+        Note:
+            When runtime and flops exceed maximums, their scores are clamped to 0.
+        """
         avg_f1 = 0.5
         avg_runtime = 10.0  # Exceeds max_avg_runtime of 5.0
         avg_flops = 10000.0  # Exceeds max_avg_flops of 5000.0
@@ -273,18 +333,17 @@ class TestScoreSubmission:
 class TestComputeModelScores:
     """Test the compute_model_scores function.
 
-    Computes per-sample metrics:
-    - Precision: tp / (tp + fp)
-    - Recall: tp / (tp + fn)
-    - F1: 2 * (precision * recall) / (precision + recall)
-
-    For multi-label classification with label-wise aggregation.
+    Note:
+        Computes per-sample metrics: Precision (tp / (tp + fp)),
+        Recall (tp / (tp + fn)), and F1 (harmonic mean of precision and recall).
+        For multi-label classification with label-wise aggregation.
     """
 
-    def test_compute_model_scores_perfect_predictions(self):
+    def test_compute_model_scores_perfect_predictions(self) -> None:
         """Test score computation with perfect predictions.
 
-        When y_true == y_pred exactly, expect all metrics = 1.0
+        Note:
+            When y_true == y_pred exactly, all metrics should equal 1.0.
         """
         y_true = np.array([[1, 0, 1], [0, 1, 0]])
         y_pred = np.array([[1, 0, 1], [0, 1, 0]])
@@ -298,8 +357,12 @@ class TestComputeModelScores:
             assert score["recall"] == pytest.approx(1.0, abs=0.01)
             assert score["f1"] == pytest.approx(1.0, abs=0.01)
 
-    def test_compute_model_scores_zero_predictions(self):
-        """Test score computation with zero predictions."""
+    def test_compute_model_scores_zero_predictions(self) -> None:
+        """Test score computation with zero predictions.
+
+        Note:
+            When model predicts all zeros, F1 score should be 0.0.
+        """
         y_true = np.array([[1, 0, 1], [0, 1, 0]])
         y_pred = np.array([[0, 0, 0], [0, 0, 0]])
 
@@ -308,8 +371,12 @@ class TestComputeModelScores:
         assert len(category_scores) == 2
         assert f1_mean == pytest.approx(0.0, abs=0.01)
 
-    def test_compute_model_scores_partial_predictions(self):
-        """Test score computation with partial correct predictions."""
+    def test_compute_model_scores_partial_predictions(self) -> None:
+        """Test score computation with partial correct predictions.
+
+        Note:
+            Tests scenario where some but not all predictions are correct.
+        """
         y_true = np.array([[1, 0, 1], [0, 1, 0]])
         y_pred = np.array([[1, 0, 0], [0, 1, 0]])  # Missing last label in first sample
 
@@ -334,7 +401,7 @@ class TestProfilerPrediction:
     - Test caching logic by counting encode() calls
     """
 
-    def test_profiler_prediction_with_embeddings(self, setfit_model):
+    def test_profiler_prediction_with_embeddings(self, setfit_model: MagicMock) -> None:
         """Test profiler with embeddings feature type.
 
         Scenario: CatBoost model requires embeddings from SetFit.
@@ -359,7 +426,7 @@ class TestProfilerPrediction:
         assert gflops >= 0
         assert mock_embedder.encode.called
 
-    def test_profiler_prediction_without_embedder_raises(self):
+    def test_profiler_prediction_without_embedder_raises(self) -> None:
         """Test profiler raises error when embedder is required but not provided.
 
         Error handling: Embeddings feature type requires an embedder.
@@ -391,11 +458,11 @@ class TestRunModelByLang:
 
     def test_run_model_by_lang_catboost(
         self,
-        mock_predict_setup,
-        sample_train_test_data,
-        temp_models_dir,
-        monkeypatch_config,
-    ):
+        mock_predict_setup: dict[str, Any],
+        sample_train_test_data: Path,
+        temp_models_dir: Path,
+        monkeypatch_config: Any,
+    ) -> None:
         """Test run_model_by_lang with CatBoost model returns expected results.
 
         Full prediction pipeline test for CatBoost:
@@ -452,11 +519,11 @@ class TestRunModelByLang:
 
     def test_run_model_by_lang_sentence_transformer(
         self,
-        mock_predict_setup,
-        sample_train_test_data,
-        temp_models_dir,
-        monkeypatch_config,
-    ):
+        mock_predict_setup: dict[str, Any],
+        sample_train_test_data: Path,
+        temp_models_dir: Path,
+        monkeypatch_config: Any,
+    ) -> None:
         """Test run_model_by_lang with Sentence Transformer model returns expected results."""
         mocks = mock_predict_setup
 
@@ -509,13 +576,14 @@ class TestRunModelByLang:
         assert gflops == 200.0
         assert runtime == 2.0
 
-    def test_run_model_by_lang_missing_labels(self, temp_models_dir, monkeypatch_config):
+    def test_run_model_by_lang_missing_labels(
+        self, temp_models_dir: Path, monkeypatch_config: Any
+    ) -> None:
         """Test run_model_by_lang handles missing label files gracefully.
 
         Error handling: Returns None when labels file doesn't exist.
         Allows partial evaluation when some test sets are missing.
         """
-
         model_info = {
             "type": "catboost",
             "lang": "java",

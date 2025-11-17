@@ -1,4 +1,7 @@
-from pathlib import Path
+# noqa: D100
+# To skip docstring requirement for this example script
+
+from pathlib import Path  # noqa: I001
 
 from loguru import logger
 from tqdm import tqdm
@@ -9,8 +12,9 @@ from nygaardcodecommentclassification.config import FIGURES_DIR, PROCESSED_DATA_
 app = typer.Typer()
 
 
+# To skip docstring requirement for this example function
 @app.command()
-def main(
+def main(  # noqa: D103
     # ---- REPLACE DEFAULT PATHS AS APPROPRIATE ----
     input_path: Path = PROCESSED_DATA_DIR / "dataset.csv",
     output_path: Path = FIGURES_DIR / "plot.png",
