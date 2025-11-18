@@ -1,11 +1,22 @@
-"""Training entry points for the Nygaard code comment classifiers."""
+"""Training entry points for the Nygaard code comment classifiers.
 
+This module trains two families of models per language:
+
+- CatBoost classifiers over precomputed embeddings (with Optuna tuning)
+- SetFit (Sentence-Transformer) models fine-tuned with lightweight training
+
+Artifacts are saved under `models/` and relevant parameters and metrics are
+logged to MLflow.
+"""
+
+import argparse
 import json
 import logging
 import time
+from typing import Tuple
 
 from catboost import CatBoostClassifier
-import dagshub  #
+import dagshub
 from datasets import load_dataset
 import joblib
 import mlflow
@@ -19,39 +30,31 @@ from sklearn.model_selection import KFold, cross_val_score, train_test_split
 from sklearn.multioutput import MultiOutputClassifier
 import torch
 
-from nygaardcodecommentclassification.config import (
-    FEATURE_TYPES,
-    LANGUAGES,
-    MODELS_DIR,
-    OPTUNA_CROSS_VALIDATION_FOLDS,
-    OPTUNA_TRIALS,
-    PROCESSED_DATA_DIR,
-    RAW_DATA_DIR,
-    SEED,
-    SENTENCE_TRANSFORMER_MODELS,
-)
+from nygaardcodecommentclassification import config
 
 logger = logging.getLogger(__name__)
-torch.manual_seed(SEED)
+torch.manual_seed(config.SEED)
 if torch.cuda.is_available():
-    torch.cuda.manual_seed_all(SEED)
+    torch.cuda.manual_seed_all(config.SEED)
 
 
-def _load_features_and_labels_catboost(split: str, feature_type: str):
-    """Load pre-computed features and labels for a CatBoost experiment.
+def _load_features_and_labels_catboost(
+    split: str, feature_type: str
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Load precomputed features and labels for a CatBoost experiment.
 
     Args:
-        split: Dataset split identifier, e.g. ``"python_train"``.
-        feature_type: Feature variant to load, ``"embeddings"``.
+        split: Dataset split identifier (e.g., ``"python_train"``).
+        feature_type: Feature variant to load
 
     Returns:
-        Tuple of NumPy arrays ``(X, y)`` containing features and multi-label targets.
+        Tuple ``(X, y)`` of NumPy arrays containing features and multi-label targets.
 
     Raises:
         FileNotFoundError: If the expected feature or label files are missing.
     """
-    emb_path = PROCESSED_DATA_DIR / f"embeddings_{split}.npy"
-    labels_path = PROCESSED_DATA_DIR / f"labels_{split}.npy"
+    emb_path = config.PROCESSED_DATA_DIR / f"embeddings_{split}.npy"
+    labels_path = config.PROCESSED_DATA_DIR / f"labels_{split}.npy"
     X = np.load(emb_path) if feature_type == "embeddings" and emb_path.exists() else None
     if X is None:
         raise FileNotFoundError(
@@ -63,12 +66,16 @@ def _load_features_and_labels_catboost(split: str, feature_type: str):
     return X, y
 
 
-def train_catboost(lang: str, feature_type: str):
-    """Train a CatBoost classifier with Optuna tuning for a language/feature pair.
+def train_catboost(lang: str, feature_type: str) -> None:
+    """Train a CatBoost classifier with Optuna tuning.
 
     Args:
-        lang: Programming language key matching the pre-processed dataset.
-        feature_type: Feature family to use ( ``"embeddings"``).
+        lang: Programming language key matching the processed dataset.
+        feature_type: Feature family to use (e.g., ``"embeddings"``).
+
+    Returns:
+        None. Saves the trained model to ``models/{lang}/{feature_type}/catboost.pkl``
+        and logs parameters/metrics to MLflow.
     """
     logger.info(f"=== TRAIN: {lang} - {feature_type} ===")
     train_split = f"{lang}_train"
@@ -86,7 +93,7 @@ def train_catboost(lang: str, feature_type: str):
             CatBoostClassifier(
                 **params,
                 verbose=0,
-                random_state=SEED,
+                random_state=config.SEED,
                 allow_writing_files=False,
                 task_type="GPU" if torch.cuda.is_available() else "CPU",
             )
@@ -96,7 +103,7 @@ def train_catboost(lang: str, feature_type: str):
             clf,
             X_train,
             y_train,
-            cv=KFold(n_splits=OPTUNA_CROSS_VALIDATION_FOLDS),
+            cv=KFold(n_splits=config.OPTUNA_CROSS_VALIDATION_FOLDS),
             scoring=scorer,
             verbose=0,
             n_jobs=1,
@@ -104,7 +111,7 @@ def train_catboost(lang: str, feature_type: str):
         return float(np.mean(scores))
 
     optuna.logging.set_verbosity(optuna.logging.WARNING)
-    sampler = optuna.samplers.TPESampler(seed=SEED)
+    sampler = optuna.samplers.TPESampler(seed=config.SEED)
     # Use a MedianPruner to stop unpromising trials early and reduce total runtime
     pruner = optuna.pruners.MedianPruner(n_startup_trials=5, n_warmup_steps=0, interval_steps=1)
 
@@ -112,7 +119,7 @@ def train_catboost(lang: str, feature_type: str):
     study_cb = optuna.create_study(
         study_name=study_name, direction="maximize", sampler=sampler, pruner=pruner
     )
-    study_cb.optimize(cb_objective, n_trials=OPTUNA_TRIALS)
+    study_cb.optimize(cb_objective, n_trials=config.OPTUNA_TRIALS)
     best_cb_params = study_cb.best_params
 
     logger.info(f"Best CatBoost params for {lang} ({feature_type}): {best_cb_params}")
@@ -122,7 +129,7 @@ def train_catboost(lang: str, feature_type: str):
         CatBoostClassifier(
             **cb_params,
             verbose=0,
-            random_state=SEED,
+            random_state=config.SEED,
             allow_writing_files=False,
             task_type="GPU" if torch.cuda.is_available() else "CPU",
         )
@@ -155,8 +162,8 @@ def train_catboost(lang: str, feature_type: str):
                 "learning_rate": {"type": "float", "low": 1e-2, "high": 0.5, "log": True},
             }
             mlflow.log_param("optuna_search_space", json.dumps(search_space))
-            mlflow.log_param("optuna_trials", OPTUNA_TRIALS)
-            mlflow.log_param("optuna_cv_folds", OPTUNA_CROSS_VALIDATION_FOLDS)
+            mlflow.log_param("config.optuna_trials", config.OPTUNA_TRIALS)
+            mlflow.log_param("optuna_cv_folds", config.OPTUNA_CROSS_VALIDATION_FOLDS)
         except Exception:
             logger.debug("Could not log Optuna search space to MLflow")
         try:
@@ -175,31 +182,50 @@ def train_catboost(lang: str, feature_type: str):
             logger.info(f"CatBoost model for {lang} ({feature_type}) logged to MLflow")
         except Exception as e:
             logger.warning(f"Error logging model: {e}")
-        out_dir = MODELS_DIR / lang / feature_type
+        out_dir = config.MODELS_DIR / lang / feature_type
         out_dir.mkdir(parents=True, exist_ok=True)
         cb_path = out_dir / "catboost.pkl"
         joblib.dump(cb, cb_path)
         logger.info(f"CatBoost for {lang} ({feature_type}) saved to {cb_path}")
 
 
-def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
+def train_sentence_transformer(
+    lang: str, model_name: str, model_path_hf: str, input_dir: str = "raw"
+) -> None:
     """Fine-tune a SetFit sentence transformer for the provided language.
+
     Args:
         lang: Language key matching the Hugging Face parquet dataset.
-        model_name: Local alias for the Hugging Face SetFit checkpoint.
-        model_path_hf: Fully qualified identifier to load from Hugging Face Hub.
+        model_name: Local alias used for saving/registration.
+        model_path_hf: Fully qualified HF identifier of the base model.
+        input_dir: Input directory alias: ``"raw"`` or ``"clean"``.
+
+    Returns:
+        None. Saves the fine-tuned model under
+        ``models/{lang}/sentence_transformers/{model_name}/model.pkl`` and
+        logs training metadata to MLflow.
     """
+    # Map alias to actual directory
+    if input_dir == "raw":
+        data_dir = config.RAW_DATA_DIR
+        file_suffix = "00000-of-00001"
+    elif input_dir == "clean":
+        data_dir = config.INTERIM_DATA_DIR
+        file_suffix = "cleaned-00000-of-00001"
+    else:
+        raise ValueError(f"Invalid input_dir: {input_dir}. Must be 'raw' or 'clean'.")
+
     logger.info(f"=== TRAIN: {lang} - SentenceTransformer ({model_name}) ===")
     train_dataset = load_dataset(
         "parquet",
-        data_files={f"{lang}_train": str(RAW_DATA_DIR / f"{lang}_train-00000-of-00001.parquet")},
+        data_files={f"{lang}_train": str(data_dir / f"{lang}_train-{file_suffix}.parquet")},
     )
 
     train_texts = train_dataset[f"{lang}_train"]["combo"]
     train_labels = train_dataset[f"{lang}_train"]["labels"]
 
     train_texts_split, val_texts, train_labels_split, val_labels = train_test_split(
-        train_texts, train_labels, test_size=0.95, random_state=SEED
+        train_texts, train_labels, test_size=0.9, random_state=config.SEED
     )
     logger.info(f"Train/Val split for {lang}: {len(train_texts_split)} / {len(val_texts)}")
     experiment_name = f"nygaard_training_{lang}_sentence_transformer_{model_name}"
@@ -232,10 +258,10 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
                 num_epochs=1,
                 batch_size=4,
                 num_iterations=1,
-                output_dir=str(MODELS_DIR / lang / "sentence_transformers" / model_name),
+                output_dir=str(config.MODELS_DIR / lang / "sentence_transformers" / model_name),
                 save_strategy="no",
                 report_to="mlflow",
-                seed=SEED,
+                seed=config.SEED,
             )
             train_dict = {
                 "text": list(train_texts_split),
@@ -281,7 +307,7 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
 
             # Save model to disk
             logger.info(f"Saving {model_name} model for {lang}...")
-            out_dir = MODELS_DIR / lang / "sentence_transformers" / model_name
+            out_dir = config.MODELS_DIR / lang / "sentence_transformers" / model_name
             out_dir.mkdir(parents=True, exist_ok=True)
             st_model_path = out_dir / "model.pkl"
             joblib.dump(st_model, st_model_path)
@@ -294,18 +320,36 @@ def train_sentence_transformer(lang: str, model_name: str, model_path_hf: str):
             traceback.print_exc()
 
 
-def main():
-    """Configure MLflow and orchestrate CatBoost and SetFit training runs."""
+def main(input_dir: str = "raw") -> None:
+    """Orchestrate CatBoost and SetFit training runs with MLflow logging.
+
+    Args:
+        input_dir: Input directory alias: ``"raw"`` (default) or ``"clean"``.
+
+    Returns:
+        None. Produces trained model artifacts under `models/`.
+    """
     dagshub.init(repo_owner="se4ai2526-uniba", repo_name="Nygaard", mlflow=True)
-    for lang in LANGUAGES:
-        for feature_type in FEATURE_TYPES:
+    for lang in config.LANGUAGES:
+        for feature_type in config.FEATURE_TYPES:
             train_catboost(lang, feature_type)
-        for model_name, model_path_hf in SENTENCE_TRANSFORMER_MODELS.items():
-            train_sentence_transformer(lang, model_name, model_path_hf)
+        for model_name, model_path_hf in config.SENTENCE_TRANSFORMER_MODELS.items():
+            train_sentence_transformer(lang, model_name, model_path_hf, input_dir=input_dir)
 
 
 if __name__ == "__main__":
     log_fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     logging.basicConfig(level=logging.INFO, format=log_fmt)
     print("GPU available:", torch.cuda.is_available())
-    main()
+
+    parser = argparse.ArgumentParser(description="Train CatBoost and SetFit models.")
+    parser.add_argument(
+        "--input-dir",
+        type=str,
+        choices=["raw", "clean"],
+        default="raw",
+        help="Input directory: 'raw' for raw data (default) or 'clean' for cleaned data.",
+    )
+    args = parser.parse_args()
+
+    main(input_dir=args.input_dir)

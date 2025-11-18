@@ -1,0 +1,357 @@
+# Test Report - Milestone 3
+
+> **Version:** 1.0  
+
+---
+
+## Executive Summary
+
+### Tests Key Metrics
+- **Executed:** 222
+- **<span style='color:green'>Passed</span>:** 197 (88.7%)
+- **<span style='color:red'>Failed</span>:** 25 (11.3%)
+
+---
+
+# Details, Findings and Actions
+
+## Config Tests (test_config.py)
+
+### <span style='color:orange'>TestConfigPaths</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| proj_root_exists | Test that PROJ_ROOT is defined as a Path object | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| data_dir_is_path | Test that DATA_DIR is a Path object | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| models_dir_is_path | Test that MODELS_DIR is a Path object | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| reports_dir_is_path | Test that REPORTS_DIR is a Path object | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| raw_data_dir_relative_to_data_dir | Test that RAW_DATA_DIR is under DATA_DIR | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| processed_data_dir_relative_to_data_dir | Test that PROCESSED_DATA_DIR is under DATA_DIR | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestConfigConstants</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| dataset_name_is_string | Test that DATASET_NAME is defined as a non-empty string | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| languages_list | Test that LANGUAGES contains java, python, and pharo | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| feature_types_list | Test that FEATURE_TYPES contains 'embeddings' | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| labels_structure | Test that LABELS dictionary contains java, python, and pharo | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| labels_java | Test Java labels contain 7 categories | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| labels_python | Test Python labels contain 5 categories | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| labels_pharo | Test Pharo labels contain 6 categories | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| seed_constant | Test that SEED is an integer equal to 42 | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| optuna_config | Test Optuna configuration constants are positive integers | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| sentence_transformer_models | Test that SENTENCE_TRANSFORMER_MODELS is a non-empty dictionary | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+---
+
+## Data Quality and Validation Tests (test_data.py)
+
+### <span style='color:orange'>TestBasicDataQuality</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| no_null_comments | Verify 'combo' column has no null values (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
+| no_empty_comments | Verify 'combo' column has no empty strings (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
+| minimum_comment_length_on_combo | Verify comments meet minimum length requirement on 'combo' field (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
+| minimum_comment_length_on_comment_sentence | Verify comments meet minimum 5 character length on 'comment_sentence' field (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (4/6) | Found comments below 5 characters: Java Train (17), Python Train (27), Pharo Train (25), Pharo Test (4). | Add minimum length filter in data cleaning pipeline | **<span style='color:green'>YES</span>** |
+
+### <span style='color:orange'>TestSchemaValidation</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| label_dimensions | Verify labels have correct dimensions for each language (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
+| labels_are_binary | Verify all label values are 0 or 1 (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
+| at_least_one_label_per_sample | Verify each sample has at least one active label (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
+
+### <span style='color:orange'>TestTrainTestConsistency</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| train_test_columns_match | Verify train and test splits have identical columns (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+| train_test_label_dimensions_match | Verify train and test have same number of labels (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+
+### <span style='color:orange'>TestDeepchecks</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| deepchecks_train_test_validation | Run Deepchecks NLP train-test validation suite (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+
+### <span style='color:orange'>TestDuplicatesAndConflicts</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| no_duplicate_combo_values | Verify 'combo' column has no duplicate values (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (4/6) | Java Train: 770 duplicates (325 unique), Java Test: 116 duplicates, Python Train: 40 duplicates, Pharo Train: 18 duplicates. | Implement deduplication in preprocessing pipeline | **<span style='color:green'>YES</span>** |
+| no_identical_samples_with_different_labels | Verify identical samples don't have conflicting labels (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (2/6) | **CRITICAL**: Java Train (1 conflict), Java Test (1 conflict). | Merge conflicting labels using logical OR | **<span style='color:green'>YES</span>** |
+| train_test_leakage | Verify no data leakage between train and test splits (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+
+### <span style='color:orange'>TestCharacterAndPatternValidation</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| frequent_character_substrings | Test for frequent character-level substrings in datasets (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (1/6) | Java datasets: ".java" appears in 99.98% of samples. May create spurious features. | Remove file extensions in preprocessing | **<span style='color:green'>YES</span>** |
+| special_characters_in_combo | Test for special/unusual characters in 'combo' column (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (1/6) | Java Train: Found 1 sample with em-dash (—) Unicode character. Minimal risk. | Add Unicode normalization in cleaning pipeline | **<span style='color:red'>NO</span>** |
+| excessive_whitespace | Test for excessive or unusual whitespace patterns (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (2/6) | Java Train: 3467 samples with whitespace issues, Java Test: 436 samples. Issues include multiple spaces, mixed tabs/spaces, leading/trailing whitespace. | Add whitespace normalization in preprocessing pipeline | **<span style='color:green'>YES</span>** |
+
+
+---
+
+## Dataset Loading and Preprocessing Tests (test_dataset.py)
+
+### <span style='color:orange'>TestDatasetMain</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| main_creates_raw_data_dir | Test that `load_dataset_from_hf` creates raw data directory | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| main_saves_parquet_files | Test that parquet files are saved for each split | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| main_loads_correct_dataset | Test that correct dataset is loaded from HuggingFace Hub | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| main_handles_multiple_splits | Test that all dataset splits are correctly handled | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| main_parquet_content | Test that saved parquet files preserve data integrity | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestSaveDataset</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| save_dataset_creates_directory | Test that `save_dataset` creates interim directory | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| save_dataset_saves_parquet | Test that dataset is correctly saved as parquet | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestSquashConflictingLabels</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| squash_conflicting_labels_merges_conflicts | Test that conflicting labels are merged using logical OR | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| squash_no_conflicts | Test that datasets without conflicts remain unchanged | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| squash_same_labels_not_squashed | Test that duplicates with same labels are not squashed | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestRemoveDuplicateCombos</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| remove_duplicate_combos_keeps_first | Test that only first occurrence of duplicates is kept | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| remove_duplicates_all_unique | Test that unique datasets remain unchanged | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestRemoveShortComments</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| remove_short_comments_default_min_length | Test removal of comments shorter than 5 characters | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| remove_short_comments_custom_min_length | Test with custom minimum length parameter | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestCleanWhitespaceInComments</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| clean_multiple_spaces | Test that multiple spaces are reduced to single space | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| clean_leading_trailing_whitespace | Test removal of leading and trailing whitespace | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestCleanComboWhitespaceSingle</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| clean_tabs_to_spaces | Test that tabs are converted to spaces | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| clean_multiple_newlines | Test that multiple consecutive newlines are handled | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| clean_mixed_whitespace | Test cleaning of mixed whitespace issues | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| clean_empty_string | Test handling of empty string | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| clean_none_value | Test handling of None value | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestRemoveJavaExtensionSingle</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| remove_java_extension | Test that .java extension is removed | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| no_java_extension | Test that strings without .java are unchanged | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| java_in_middle | Test that .java in middle of string is not removed | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| empty_string | Test handling of empty string | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestCleanWhitespaceInCombo</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| clean_combo_whitespace | Test that combo column whitespace is cleaned | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| missing_combo_column | Test handling when combo column is missing | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestRemoveJavaExtension</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| remove_java_extension_java_split | Test that .java extension is removed for Java splits | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| no_removal_python_split | Test that .java is NOT removed for Python splits | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| no_removal_pharo_split | Test that .java is NOT removed for Pharo splits | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestCleanDataset</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| clean_dataset_applies_all_steps | Test that all cleaning steps are applied in sequence | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestCleanCommand</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| clean_command_loads_all_splits | Test that clean command loads all expected splits | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+---
+
+## Feature Extraction Tests (test_features.py)
+
+### <span style='color:orange'>TestFeatureExtraction</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| extract_features_missing_file_raises | Test that FileNotFoundError is raised when data files are missing | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| extract_features_missing_text_column_raises | Test that ValueError is raised when 'combo' column is missing | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| extract_features_missing_labels_column | Test extraction proceeds when labels column is missing | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| extract_features_empty_splits | Test behavior with empty splits parameter | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| extract_features_missing_files_raises | Test that FileNotFoundError is raised when no files exist | **<span style='color:green'>PASSED</span>** | No action required.  | - | - |
+| extract_features_unsupported_language_raises | Test that FileNotFoundError is raised for unsupported language | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+---
+
+## Integration Tests (test_integration.py)
+
+### <span style='color:orange'>TestCompletePipelineAllLanguages</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| full_pipeline_all_languages | Test pipeline (load → extract → train → predict) for Java, Python, Pharo | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| full_pipeline_with_cleaning_all_languages | Test complete pipeline (load → clean → extract → train → predict) for Java, Python, Pharo | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+---
+
+## Training and Model Tests (test_train.py)
+
+### <span style='color:orange'>TestLoadFeaturesAndLabelsCatBoost</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| load_features_and_labels_successfully | Test successful loading of embeddings and labels from disk | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| load_features_embeddings_not_found | Test FileNotFoundError when embeddings file is missing | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| load_features_labels_not_found | Test FileNotFoundError when labels file is missing | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| load_features_invalid_feature_type | Test FileNotFoundError with invalid feature type | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| load_features_python_split | Test loading features for Python language split (5 labels) | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestTrainCatBoost</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| train_catboost_successfully | Test CatBoost training with Optuna hyperparameter tuning and model saving | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestTrainSentenceTransformer</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| train_sentence_transformer_loads_dataset | Test that Sentence Transformer training loads dataset correctly | **<span style='color:green'>PASSED</span>** | No action required.  | - | - |
+| train_sentence_transformer_model_loading_failure | Test error handling when SetFit model cannot be loaded | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+---
+
+## Model Behavior Tests (test_model.py)
+
+### <span style='color:orange'>TestMinimumFunctionalityCatBoost</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| minimum_functionality_java | Test Java CatBoost model on 3 multi-label examples | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+| minimum_functionality_python | Test Python CatBoost model on 3 multi-label examples | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+| minimum_functionality_pharo | Test Pharo CatBoost model on 3 multi-label examples | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+
+### <span style='color:orange'>TestMinimumFunctionalitySentenceTransformer</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| minimum_functionality_java_st | Test Java ST model: "function that takes an array and return the maximum value" | **<span style='color:red'>FAILED</span>** | Model predictions don't match expected labels. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_java_st | Test Java ST model: "This method is deprecated and should not be used" | **<span style='color:red'>FAILED</span>** | Model doesn't recognize deprecation comments correctly. | Re-train model  | **<span style='color:red'>NO</span>** |
+| minimum_functionality_java_st | Test Java ST model: "test that we can start with namenodes on the same cluster" | **<span style='color:red'>FAILED</span>** | Pattern of failures on Java ST. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_python_st | Test Python ST model: "Param: An int used as a counter" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| minimum_functionality_python_st | Test Python ST model: "Use this class if you want to serialize objects to JSON format" | **<span style='color:red'>FAILED</span>** | Python ST has problems on "Usage" type comments. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_python_st | Test Python ST model: "response from being loaded in a frame in any site, set the frame" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| minimum_functionality_pharo_st | Test Pharo ST model: "This example shows how to use" | **<span style='color:red'>FAILED</span>** | Pharo ST has problems on "Example" type comments. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_pharo_st | Test Pharo ST model: "i allow elements to optimize working with children for different cases" | **<span style='color:red'>FAILED</span>** | Pattern repeated on Pharo ST. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_pharo_st | Test Pharo ST model: "then i execute those methods with the example as a receiver" | **<span style='color:red'>FAILED</span>** | 3/3 tests failed for Pharo ST. | Re-train model | **<span style='color:red'>NO</span>** |
+
+### <span style='color:orange'>TestInvarianceCatBoost</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| invariance_case_changes | Test robustness to case changes for Java, Python, Pharo (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+| invariance_whitespace | Test robustness to whitespace changes for Java, Python, Pharo (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+| invariance_minor_typos | Test robustness to minor typos for Java, Python, Pharo (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+
+### <span style='color:orange'>TestInvarianceSentenceTransformer</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| invariance_case_changes_st | Test robustness to case changes for Java, Python, Pharo ST (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+| invariance_whitespace_st | Test robustness to whitespace changes for Java, Python, Pharo ST (3 parametrized tests) | **<span style='color:green'>PASSED</span>** (3/3) | No action required. | - | - |
+| invariance_minor_typos_st | Test Java ST robustness to typos | **<span style='color:red'>FAILED</span>** | Single typo changes all predictions. | Re-train model | **<span style='color:red'>NO</span>** |
+| invariance_minor_typos_st | Test Python ST robustness to typos | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| invariance_minor_typos_st | Test Pharo ST robustness to typos | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestDirectionalCatBoost</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| directional_add_keyword | Test Java: adding "@deprecated" increases deprecation label probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| directional_add_keyword | Test Python: adding "If you want to:" increases DevelopmentNotes probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| directional_add_keyword | Test Pharo: adding "example" increases Example label probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestDirectionalSentenceTransformer</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| directional_add_keyword_st | Test Java ST: adding "@deprecated" increases deprecation probability | **<span style='color:green'>PASSED</span>** | Java ST responds correctly to this keyword. | - | - |
+| directional_add_keyword_st | Test Python ST: adding "DevelopmentNotes" increases corresponding probability | **<span style='color:red'>FAILED</span>** | Model doesn't respond correctly to "DevelopmentNotes" keyword. | Re-train model | **<span style='color:red'>NO</span>** |
+| directional_add_keyword_st | Test Pharo ST: adding "Example" increases Example label probability | **<span style='color:red'>FAILED</span>** | Model doesn't respond correctly to "Example" keyword. Consistent with minimum functionality failures. | Re-train model | **<span style='color:red'>NO</span>** |
+
+---
+
+## Prediction and Inference Tests (test_predict.py)
+
+### <span style='color:orange'>TestDiscoverModels</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| discover_models_finds_catboost | Test discovery of CatBoost models in models directory | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| discover_models_finds_sentence_transformer | Test discovery of Sentence Transformer models | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| discover_models_finds_mixed_models | Test discovery of both CatBoost and ST models | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestRetrieveModelInfo</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| retrieve_model_info_empty_list | Test with empty model list | **<span style='color:green'>PASSED</span>** | Edge case handled. | - | - |
+| retrieve_model_info_single_catboost | Test grouping single CatBoost model | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| retrieve_model_info_multiple_languages | Test grouping models by language | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| retrieve_model_info_sentence_transformer | Test with Sentence Transformer models | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestScoreSubmission</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| score_submission_perfect_score | Test score calculation with perfect metrics | **<span style='color:green'>PASSED</span>** | Scoring formula works correctly. | - | - |
+| score_submission_zero_f1 | Test score with zero F1 but good runtime/flops | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| score_submission_medium_metrics | Test score with typical metrics | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| score_submission_clamped_to_zero | Test score doesn't go negative when exceeding limits | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestComputeModelScores</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| compute_model_scores_perfect_predictions | Test metrics with perfect predictions | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| compute_model_scores_zero_predictions | Test metrics with zero predictions | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| compute_model_scores_partial_predictions | Test metrics with partial correct predictions | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestProfilerPrediction</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| profiler_prediction_with_embeddings | Test profiler with embeddings feature type | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| profiler_prediction_without_embedder_raises | Test error when embedder is required but not provided | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+### <span style='color:orange'>TestRunModelByLang</span>
+
+| Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
+|-----------|---------|--------|----------------------|-------------------|----------|
+| run_model_by_lang_catboost | Test end-to-end prediction with CatBoost model | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| run_model_by_lang_sentence_transformer | Test end-to-end prediction with ST model | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| run_model_by_lang_missing_labels | Test handling of missing label files | **<span style='color:green'>PASSED</span>** | No action required. | - | - |

@@ -1,8 +1,15 @@
-"""Model evaluation pipeline that logs metrics and artifacts to MLflow."""
+"""Model evaluation pipeline with MLflow logging.
 
+This module discovers trained models on disk, runs evaluation on the test
+splits for each supported language, computes metrics (precision/recall/F1 per
+label and language), profiles runtime and FLOPs, and logs everything to MLflow.
+"""
+
+import argparse
 import logging
 import random
 import time
+from typing import Any, Dict, List, Optional, Tuple
 
 import dagshub
 from datasets import load_dataset
@@ -12,32 +19,65 @@ import numpy as np
 from setfit import SetFitModel
 import torch
 
-from nygaardcodecommentclassification.config import (
-    FEATURE_TYPES,
-    LABELS,
-    LANGUAGES,
-    MODELS_DIR,
-    PROCESSED_DATA_DIR,
-    RAW_DATA_DIR,
-    SEED,
-    SENTENCE_TRANSFORMER_MODELS,
+from nygaardcodecommentclassification import config
+from nygaardcodecommentclassification.dataset import (
+    clean_combo_whitespace_single,
+    remove_java_extension_single,
 )
 
-random.seed(SEED)
-torch.manual_seed(SEED)
+random.seed(config.SEED)
+torch.manual_seed(config.SEED)
 if torch.cuda.is_available():
-    torch.cuda.manual_seed_all(SEED)
+    torch.cuda.manual_seed_all(config.SEED)
+
+logger = logging.getLogger(__name__)
 
 
-def discover_models():
-    """Discover trained models on disk grouped by language and feature type."""
+def apply_raw_data_cleaning(data_list: List[str], lang: str, input_dir: str) -> List[str]:
+    """Apply minimal cleaning to raw inputs to match cleaned processing.
+
+    For raw inputs, normalizes whitespace in `combo` values and, for Java,
+    removes the trailing `.java` extension so predictions are consistent with
+    the cleaned pipeline.
+
+    Args:
+        data_list: Sequence of raw `combo` strings.
+        lang: Language key (e.g., ``"java"``).
+        input_dir: Input directory alias (``"raw"`` or ``"clean"``).
+
+    Returns:
+        A list of cleaned `combo` strings.
+    """
+    if input_dir != "raw":
+        return data_list
+
+    cleaned_data = []
+    for item in data_list:
+        # Apply whitespace cleaning
+        item = clean_combo_whitespace_single(item)
+        # Apply Java extension removal
+        if lang == "java":
+            item = remove_java_extension_single(item)
+        cleaned_data.append(item)
+
+    return cleaned_data
+
+
+def discover_models() -> List[Dict[str, Any]]:
+    """Discover trained models on disk.
+
+    Returns:
+        A list of dictionaries describing discovered models. Each item includes
+        keys like ``type`` (``"catboost"`` or ``"sentence_transformer"``),
+        ``lang``, ``feature_type`` or ``model_name``, and ``path`` to the model.
+    """
     models = []
-    if MODELS_DIR.exists():
-        for lang_dir in MODELS_DIR.iterdir():
+    if config.MODELS_DIR.exists():
+        for lang_dir in config.MODELS_DIR.iterdir():
             lang = lang_dir.name
             # Look for CatBoost models in feature_type subdirectories
             for feature_dir in lang_dir.iterdir():
-                if feature_dir.is_dir() and feature_dir.name in FEATURE_TYPES:
+                if feature_dir.is_dir() and feature_dir.name in config.FEATURE_TYPES:
                     cb_path = feature_dir / "catboost.pkl"
                     if cb_path.exists():
                         models.append(
@@ -52,7 +92,7 @@ def discover_models():
             # Look for Sentence Transformer models (including SetFit variants)
             st_dir = lang_dir / "sentence_transformers"
             if st_dir.exists():
-                for model_name in SENTENCE_TRANSFORMER_MODELS.keys():
+                for model_name in config.SENTENCE_TRANSFORMER_MODELS.keys():
                     model_dir = st_dir / model_name
                     if model_dir.exists():
                         st_model_path = model_dir / "model.pkl"
@@ -69,8 +109,18 @@ def discover_models():
     return models
 
 
-def retrieve_model_info(models):
-    """Group discovered models by their type and feature configuration."""
+def retrieve_model_info(
+    models: List[Dict[str, Any]],
+) -> Dict[Tuple[str, str], Dict[str, Optional[Dict[str, Any]]]]:
+    """Group discovered models by type and feature configuration.
+
+    Args:
+        models: List of model info dictionaries as returned by `discover_models`.
+
+    Returns:
+        A dict keyed by tuples describing the model family, mapping to a
+        per-language dict: ``{("catboost", "embeddings"): {"java": {...}, ...}}``.
+    """
     models_dict = {}
     for model_info in models:
         # Build a unique key for the model
@@ -87,8 +137,17 @@ def retrieve_model_info(models):
     return models_dict
 
 
-def score_submission(avg_f1, avg_runtime, avg_flops):
-    """Calculate the final competition score."""
+def score_submission(avg_f1: float, avg_runtime: float, avg_flops: float) -> float:
+    """Compute the competition score from F1, runtime, and FLOPs.
+
+    Args:
+        avg_f1: Mean F1 score across languages.
+        avg_runtime: Average runtime in seconds.
+        avg_flops: Average GFLOPs.
+
+    Returns:
+        A float representing the final score.
+    """
     max_avg_runtime = 5.0
     max_avg_flops = 5000.0  # Max GFLOPs
 
@@ -99,16 +158,22 @@ def score_submission(avg_f1, avg_runtime, avg_flops):
     return final_score
 
 
-def compute_model_scores(y_true, y_pred, lan):
-    """Calculate precision, recall, and F1 for every label and return metrics.
+def compute_model_scores(
+    y_true: np.ndarray,
+    y_pred: np.ndarray,
+    lan: str,
+) -> Tuple[List[Dict[str, Any]], float]:
+    """Calculate precision, recall, and F1 per label for a language.
 
     Args:
-        y_true: Ground truth labels
-        y_pred: Predicted labels
-        lan: Language identifier
+        y_true: Ground-truth binary label matrix (shape: ``n_labels x n_samples``).
+        y_pred: Predicted binary label matrix (shape: ``n_labels x n_samples``).
+        lan: Language identifier (e.g., ``"python"``).
 
     Returns:
-        Tuple[List[Dict], float]: (per-category metrics, mean F1 score)
+        A tuple ``(category_scores, mean_f1)`` where ``category_scores`` is a
+        list of dicts with per-label metrics and ``mean_f1`` is the macro F1
+        averaged over labels.
     """
     category_scores = []
     f1_scores = []
@@ -124,14 +189,40 @@ def compute_model_scores(y_true, y_pred, lan):
 
         f1_scores.append(f1)
         category_scores.append(
-            {"lan": lan, "cat": LABELS[lan][i], "precision": precision, "recall": recall, "f1": f1}
+            {
+                "lan": lan,
+                "cat": config.LABELS[lan][i],
+                "precision": precision,
+                "recall": recall,
+                "f1": f1,
+            }
         )
 
     return category_scores, np.mean(f1_scores)
 
 
-def profiler_prediction(model, data, feature_type, iterations=10, embedder=None, vectorizer=None):
-    """Profile prediction runtime and FLOPs for the provided model and features."""
+def profiler_prediction(
+    model: Any,
+    data: Any,
+    feature_type: str,
+    iterations: int = 10,
+    embedder: Optional[SetFitModel] = None,
+    vectorizer: Optional[Any] = None,
+) -> Tuple[np.ndarray, float, float]:
+    """Profile prediction runtime and FLOPs for a model/feature setup.
+
+    Args:
+        model: The trained model or callable used for prediction.
+        data: Input texts or features for prediction.
+        feature_type: Feature family (e.g., ``"embeddings"`` or ``"sentence_transformer"``).
+        iterations: Number of warm/repeat iterations to profile.
+        embedder: Optional encoder used when ``feature_type == "embeddings"``.
+        vectorizer: Reserved for alternative feature types (unused here).
+
+    Returns:
+        Tuple ``(y_pred, runtime, gflops)`` with predictions, total runtime (s),
+        and profiled GFLOPs across all iterations.
+    """
     prepared_data = None
     with torch.profiler.profile(with_flops=True) as p:
         begin = time.time()
@@ -145,7 +236,7 @@ def profiler_prediction(model, data, feature_type, iterations=10, embedder=None,
                 if prepared_data is None:
                     prepared_data = data
 
-            if feature_type in FEATURE_TYPES:
+            if feature_type in config.FEATURE_TYPES:
                 y_pred = model.predict(prepared_data)
                 y_pred = y_pred.T if y_pred.ndim > 1 else y_pred
             else:
@@ -156,14 +247,45 @@ def profiler_prediction(model, data, feature_type, iterations=10, embedder=None,
     return y_pred, runtime, gflops  # , prepared_data
 
 
-def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
-    """Run inference and logging for a single language-specific model."""
+def run_model_by_lang(
+    model_info: Dict[str, Any],
+    model_path: Any,
+    lang: str,
+    feature_type: str,
+    model_type: str,
+    input_dir: str = "raw",
+) -> Tuple[float, List[Dict[str, Any]], float, float]:
+    """Run inference, compute metrics, and profile a single language model.
+
+    Args:
+        model_info: Dictionary describing the model (from discovery phase).
+        model_path: Path to the serialized model on disk.
+        lang: Language key (``"java"``, ``"python"``, or ``"pharo"``).
+        feature_type: Feature family (e.g., ``"embeddings"`` or ``"sentence_transformer"``).
+        model_type: Model family (``"catboost"`` or ``"sentence_transformer"``).
+        input_dir: Input directory alias (``"raw"`` or ``"clean"``).
+
+    Returns:
+        Tuple ``(gflops, category_scores, f1_mean, runtime)``. Returns ``None``
+        for all fields if a blocking error occurs.
+    """
+    # Map alias to actual directory
+    if input_dir == "raw":
+        data_dir = config.RAW_DATA_DIR
+        file_suffix = "00000-of-00001"
+    elif input_dir == "clean":
+        data_dir = config.INTERIM_DATA_DIR
+        file_suffix = "cleaned-00000-of-00001"
+    else:
+        raise ValueError(f"Invalid input_dir: {input_dir}. Must be 'raw' or 'clean'.")
+
     logger.info(f"Evaluating model: {lang} - {feature_type} - {model_type}")
+    logger.info(f"Using input directory: {data_dir}")
     # Load test labels
-    labels_path = PROCESSED_DATA_DIR / f"labels_{lang}_test.npy"
+    labels_path = config.PROCESSED_DATA_DIR / f"labels_{lang}_test.npy"
     if not labels_path.exists():
         logger.error(f"Labels not found: {labels_path}")
-        return
+        return None
     y_true = np.load(labels_path).T
 
     if model_type == "catboost":
@@ -209,11 +331,11 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
             embedder = SetFitModel.from_pretrained(f"NLBSE/nlbse26_{lang}")
             ds = load_dataset(
                 "parquet",
-                data_files={
-                    f"{lang}_test": str(RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet")
-                },
+                data_files={f"{lang}_test": str(data_dir / f"{lang}_test-{file_suffix}.parquet")},
             )
             data_input = ds[f"{lang}_test"][:]["combo"]
+            # Apply cleaning if using raw data
+            data_input = apply_raw_data_cleaning(data_input, lang, input_dir)
         else:
             logger.error(f"Unknown feature type: {feature_type}")
             return
@@ -263,7 +385,7 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
         logger.info(f"SentenceTransformer model {model_name} for {lang} logged to MLflow")
         ds = load_dataset(
             "parquet",
-            data_files={f"{lang}_test": str(RAW_DATA_DIR / f"{lang}_test-00000-of-00001.parquet")},
+            data_files={f"{lang}_test": str(data_dir / f"{lang}_test-{file_suffix}.parquet")},
         )
         logger.info(f"Dataset loaded for {lang}")
         dataset_source = mlflow.data.from_huggingface(
@@ -273,7 +395,7 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
 
         y_pred, runtime, gflops = profiler_prediction(
             model,
-            ds[f"{lang}_test"][:]["combo"],
+            apply_raw_data_cleaning(ds[f"{lang}_test"][:]["combo"], lang, input_dir),
             feature_type="sentence_transformer",
             iterations=10,
         )
@@ -286,10 +408,18 @@ def run_model_by_lang(model_info, model_path, lang, feature_type, model_type):
     return gflops, category_scores, f1_mean, runtime
 
 
-def main():
-    """Evaluate trained models, compute metrics, and log the results to MLflow."""
+def main(input_dir: str = "raw") -> None:
+    """Evaluate trained models and log metrics/artifacts to MLflow.
+
+    Args:
+        input_dir: Input directory alias: ``"raw"`` (default) or ``"clean"``.
+
+    Returns:
+        None. Logs metrics to MLflow and prints summary statistics.
+    """
     dagshub.init(repo_owner="se4ai2526-uniba", repo_name="Nygaard", mlflow=True)
     logger.info("Start Prediction Stage...")
+    logger.info(f"Using input directory: {input_dir}")
 
     modelsList = discover_models()
 
@@ -340,18 +470,26 @@ def main():
             mlflow.log_param("num_models", len(model_group))
             mlflow.log_param(
                 "languages",
-                ",".join([lang for lang in LANGUAGES if languages_dict[lang] is not None]),
+                ",".join([lang for lang in config.LANGUAGES if languages_dict[lang] is not None]),
             )
 
             total_flops = 0.0
             total_time = 0.0
             scores = []
-            for lang in LANGUAGES:
+            for lang in config.LANGUAGES:
                 model_info = languages_dict[lang]
+                if model_info is None:
+                    logger.warning(f"No model found for {lang}, skipping.")
+                    continue
                 model_path = model_info["path"]
                 gflops, category_scores, f1_mean, runtime = run_model_by_lang(
-                    model_info, model_path, lang, feature_type, model_type
+                    model_info, model_path, lang, feature_type, model_type, input_dir=input_dir
                 )
+                if gflops is None or category_scores is None or f1_mean is None or runtime is None:
+                    logger.warning(
+                        f"Skipping metrics aggregation for {lang} due to previous errors."
+                    )
+                    continue
                 total_flops += gflops
                 total_time += runtime
                 scores.extend(category_scores)
@@ -361,7 +499,7 @@ def main():
                 language_metrics[lang]["flops"] = gflops
 
             mlflow_metrics = {}
-            for lang in LANGUAGES:
+            for lang in config.LANGUAGES:
                 mlflow_metrics[f"{lang}_precision"] = np.mean(
                     [score["precision"] for score in scores if score["lan"] == lang]
                 )
@@ -373,9 +511,9 @@ def main():
                 mlflow_metrics[f"{lang}_flops"] = language_metrics[lang]["flops"]
 
             # Calculate and log the averages
-            f1_values = [language_metrics[lang]["f1"] for lang in LANGUAGES]
-            time_values = [language_metrics[lang]["time"] for lang in LANGUAGES]
-            flops_values = [language_metrics[lang]["flops"] for lang in LANGUAGES]
+            f1_values = [language_metrics[lang]["f1"] for lang in config.LANGUAGES]
+            time_values = [language_metrics[lang]["time"] for lang in config.LANGUAGES]
+            flops_values = [language_metrics[lang]["flops"] for lang in config.LANGUAGES]
 
             f1_mean = np.mean(f1_values)
             time_mean = np.mean(time_values)
@@ -417,5 +555,17 @@ def main():
 if __name__ == "__main__":
     log_fmt = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     logging.basicConfig(level=logging.INFO, format=log_fmt)
-    logger = logging.getLogger(__name__)
-    main()
+
+    parser = argparse.ArgumentParser(
+        description="Evaluate trained models and log metrics to MLflow."
+    )
+    parser.add_argument(
+        "--input-dir",
+        type=str,
+        choices=["raw", "clean"],
+        default="raw",
+        help="Input directory: 'raw' for raw data (default) or 'clean' for cleaned data.",
+    )
+    args = parser.parse_args()
+
+    main(input_dir=args.input_dir)

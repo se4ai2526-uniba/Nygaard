@@ -1,12 +1,12 @@
 schema: '2.0'
 stages:
   download_data:
-    cmd: uv run nygaardcodecommentclassification/dataset.py
+    cmd: uv run nygaardcodecommentclassification/dataset.py download
     deps:
     - path: nygaardcodecommentclassification/dataset.py
       hash: md5
-      md5: ae80d2859792f76404a3d715eed317f4
-      size: 1031
+      md5: c4aa98cfa548d68b0a54c1718b019143
+      size: 10507
     outs:
     - path: data/raw
       hash: md5
@@ -14,65 +14,85 @@ stages:
       size: 845279
       nfiles: 6
   process_data:
-    cmd: uv run nygaardcodecommentclassification/features.py
+    cmd: uv run nygaardcodecommentclassification/features.py --input-dir clean
     deps:
-    - path: data/raw
+    - path: data/interim
       hash: md5
-      md5: 06ed8c616260e5e7567b0563110acf18.dir
-      size: 845279
+      md5: 084f7a5602fff1d0c9de79d89d422631.dir
+      size: 827659
       nfiles: 6
     - path: nygaardcodecommentclassification/features.py
       hash: md5
-      md5: e9b4f24a1400faf93647609fa9a520c7
-      size: 4583
+      md5: 0b95e8b68406e8af0d94f76d4c581116
+      size: 5258
     outs:
     - path: data/processed
       hash: md5
-      md5: 39d736e29e03fec3f028f9ea91d4bbdd.dir
-      size: 14868856
+      md5: eb121f56ec8005ce6e605f7abb00a3f0.dir
+      size: 13831888
       nfiles: 12
   train:
-    cmd: uv run nygaardcodecommentclassification/modeling/train.py
+    cmd: uv run nygaardcodecommentclassification/modeling/train.py --input-dir 
+      clean
     deps:
+    - path: data/interim
+      hash: md5
+      md5: 084f7a5602fff1d0c9de79d89d422631.dir
+      size: 827659
+      nfiles: 6
     - path: data/processed
       hash: md5
-      md5: 39d736e29e03fec3f028f9ea91d4bbdd.dir
-      size: 14868856
+      md5: eb121f56ec8005ce6e605f7abb00a3f0.dir
+      size: 13831888
       nfiles: 12
+    - path: nygaardcodecommentclassification/modeling/train.py
+      hash: md5
+      md5: 2c24e104b551d7994c545563e4900b58
+      size: 13212
+    outs:
+    - path: models/
+      hash: md5
+      md5: 8eadcca762672b482c8a2828ff4cb38c.dir
+      size: 213492243
+      nfiles: 6
+  evaluate:
+    cmd: uv run nygaardcodecommentclassification/modeling/predict.py --input-dir
+      raw
+    deps:
+    - path: models/java
+      hash: md5
+      md5: c06e5c954913e7aff307e33327333031.dir
+      size: 71346331
+      nfiles: 2
+    - path: models/pharo
+      hash: md5
+      md5: 2cadeebb3c4199153abf8564aa1e7ebe.dir
+      size: 71163366
+      nfiles: 2
+    - path: models/python
+      hash: md5
+      md5: 653d0253649546fe25bbfac0331c9b39.dir
+      size: 70982546
+      nfiles: 2
+    - path: nygaardcodecommentclassification/modeling/predict.py
+      hash: md5
+      md5: 4e54039f6f01a6cf8d818e835c6243c8
+      size: 19398
+  clean_data:
+    cmd: uv run nygaardcodecommentclassification/dataset.py clean
+    deps:
     - path: data/raw
       hash: md5
       md5: 06ed8c616260e5e7567b0563110acf18.dir
       size: 845279
       nfiles: 6
-    - path: nygaardcodecommentclassification/modeling/train.py
+    - path: nygaardcodecommentclassification/dataset.py
       hash: md5
-      md5: 10ffab5284d23b1310203959fddc83a4
-      size: 12534
+      md5: c4aa98cfa548d68b0a54c1718b019143
+      size: 10507
     outs:
-    - path: models/
+    - path: data/interim
       hash: md5
-      md5: ec8b7341a809c0af2a08611912f48be2.dir
-      size: 213486125
+      md5: 084f7a5602fff1d0c9de79d89d422631.dir
+      size: 827659
       nfiles: 6
-  evaluate:
-    cmd: uv run nygaardcodecommentclassification/modeling/predict.py
-    deps:
-    - path: models/java
-      hash: md5
-      md5: 5d2b01d718ac45d8c00222738a1dd599.dir
-      size: 71343453
-      nfiles: 2
-    - path: models/pharo
-      hash: md5
-      md5: ef2ab59c558552ec86ef11cbfc1458d5.dir
-      size: 71161681
-      nfiles: 2
-    - path: models/python
-      hash: md5
-      md5: cb14fc9670154baae0588b469e21353b.dir
-      size: 70980991
-      nfiles: 2
-    - path: nygaardcodecommentclassification/modeling/predict.py
-      hash: md5
-      md5: ac3bce28c16956bba85d87fdcfd059b8
-      size: 17317
