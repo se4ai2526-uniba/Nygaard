@@ -53,7 +53,7 @@
 |-----------|---------|--------|----------------------|-------------------|----------|
 | no_null_comments | Verify 'combo' column has no null values (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
 | no_empty_comments | Verify 'combo' column has no empty strings (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
-| minimum_comment_length_on_combo | Verify comments meet minimum length requirement on 'combo' field (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
+| minimum_comment_length_on_combo | Verify comments meet minimum length requirement on 'combo' field (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (2/6) | Found combos below 10 characters: Python Train (1), Pharo Train (2). | Add minimum length filter in data cleaning pipeline |**<span style='color:green'>YES</span>**  |
 | minimum_comment_length_on_comment_sentence | Verify comments meet minimum 5 character length on 'comment_sentence' field (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (4/6) | Found comments below 5 characters: Java Train (17), Python Train (27), Pharo Train (25), Pharo Test (4). | Add minimum length filter in data cleaning pipeline | **<span style='color:green'>YES</span>** |
 
 ### <span style='color:orange'>TestSchemaValidation</span>
