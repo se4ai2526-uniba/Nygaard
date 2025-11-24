@@ -5,14 +5,91 @@ and preparing data for the View layer (API).
 """
 
 import logging
-from typing import Any, Dict, List
+from pathlib import Path
+from typing import Any, Dict, List, Optional
 
 from models import ModelPredictor, ModelRegistry
 import numpy as np
+import torch
 
 from nygaardcodecommentclassification import config
 
 logger = logging.getLogger("controllers")
+
+
+class InvalidRequestError(Exception):
+    """Raised when a prediction request is invalid (language/model not available).
+
+    Attributes:
+        message: Human-readable error message.
+        details: Optional dictionary with helpful context (e.g., available languages/models).
+    """
+
+    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None) -> None:
+        """Initialize error with message and optional details.
+
+        Args:
+            message: Human-readable error message.
+            details: Optional dictionary with additional context.
+        """
+        super().__init__(message)
+        self.message = message
+        self.details = details or {}
+
+
+class AppController:
+    """Main application controller managing lifecycle and dependencies.
+
+    This controller follows the MVC pattern by centralizing application state
+    and coordinating between the Model layer (ModelRegistry) and View layer (API).
+
+    Attributes:
+        model_registry: Central registry for all ML models.
+        prediction_controller: Controller for handling predictions.
+    """
+
+    _instance: "AppController | None" = None
+
+    def __new__(cls) -> "AppController":
+        """Singleton pattern to ensure single instance across the application."""
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance._initialized = False
+        return cls._instance
+
+    def __init__(self) -> None:
+        """Initialize the AppController (only once due to singleton)."""
+        if self._initialized:
+            return
+        self.model_registry = ModelRegistry()
+        self.prediction_controller = PredictionController(self.model_registry)
+        self._initialized = True
+        logger.info("AppController initialized")
+
+    def startup(self, models_dir: Path) -> None:
+        """Application startup - load all models.
+
+        Args:
+            models_dir: Path to the models directory.
+        """
+        logger.info("AppController startup: loading models...")
+        self.model_registry.load_all_models(models_dir)
+
+    def shutdown(self) -> None:
+        """Application shutdown - release resources."""
+        logger.info("AppController shutdown: releasing resources...")
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        self.model_registry.clear()
+        logger.info("Resources released and cache cleared.")
+
+    def get_prediction_controller(self) -> "PredictionController":
+        """Get the prediction controller instance.
+
+        Returns:
+            PredictionController instance.
+        """
+        return self.prediction_controller
 
 
 class PredictionController:
@@ -45,11 +122,12 @@ class PredictionController:
             Dict with "valid": bool and "error": Optional[str].
         """
         # Check if language is available
-        if language not in self.registry.get_available_languages():
+        available_languages = self.registry.get_available_languages()
+        if language not in available_languages:
             return {
                 "valid": False,
                 "error": f"Language '{language}' not available",
-                "available": self.registry.get_available_languages(),
+                "available_languages": available_languages,
             }
 
         # Check if model type is available
@@ -58,7 +136,7 @@ class PredictionController:
             return {
                 "valid": False,
                 "error": f"Model '{model_type}' not available for {language}",
-                "available": available_types,
+                "available_models": available_types,
             }
 
         # Check model integrity
@@ -88,7 +166,13 @@ class PredictionController:
         # Validation
         validation = self.validate_request(language, model_type)
         if not validation["valid"]:
-            raise ValueError(validation["error"])
+            # Promote to structured exception with helpful details
+            details: Dict[str, Any] = {}
+            if "available_languages" in validation:
+                details["available_languages"] = validation["available_languages"]
+            if "available_models" in validation:
+                details["available_models"] = validation["available_models"]
+            raise InvalidRequestError(validation["error"], details)
 
         # Prediction
         try:

@@ -7,16 +7,15 @@ and response serialization. Application logic is delegated to the Controller lay
 from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Literal, Union
+from typing import Any, Dict, List, Literal
 
-from controllers import PredictionController
-from fastapi import FastAPI, HTTPException
+from controllers import AppController, InvalidRequestError
+from fastapi import FastAPI, HTTPException, Form, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from models import ModelRegistry
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
-import torch
 
 from nygaardcodecommentclassification import config
 
@@ -26,9 +25,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("api")
 
-# --- Global State (MVC) ---
-model_registry = ModelRegistry()
-prediction_controller = PredictionController(model_registry)
+# --- Global Controller (MVC - Singleton) ---
+app_controller = AppController()
 
 # --- Pydantic Models (Data Schema - View) ---
 
@@ -90,7 +88,7 @@ async def lifespan(app: FastAPI):
     """Application lifespan context manager.
 
     Handles startup and shutdown operations for the FastAPI application.
-    Loads all ML models into memory on startup and releases resources on shutdown.
+    Delegates lifecycle management to the AppController.
 
     Args:
         app: FastAPI application instance.
@@ -98,14 +96,11 @@ async def lifespan(app: FastAPI):
     Yields:
         None: Control is yielded back to the application during its lifetime.
     """
-    # Startup
-    model_registry.load_all_models(config.MODELS_DIR)
+    # Startup - delegate to controller
+    app_controller.startup(config.MODELS_DIR)
     yield
-    # Shutdown
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-    model_registry.clear()
-    logger.info("Resources released and cache cleared.")
+    # Shutdown - delegate to controller
+    app_controller.shutdown()
 
 
 # --- App Initialization ---
@@ -117,43 +112,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# --- Enable CORS (Essential for HTML Frontend) ---
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Allow requests from any origin (local file, localhost, etc.)
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-# --- Serve static files for frontend ---
-frontend_dir = Path(__file__).parent / "frontend"
-if frontend_dir.exists():
-    app.mount("/static", StaticFiles(directory=str(frontend_dir)), name="static")
-
 
 # --- Endpoints ---
-
-
-@app.get("/", response_model=None)
-async def root() -> Union[FileResponse, Dict[str, Any]]:
-    """Root endpoint - serves the HTML frontend.
-
-    Returns:
-        FileResponse with index.html or API information dict.
-    """
-    frontend_path = Path(__file__).parent / "frontend" / "index.html"
-    if frontend_path.exists():
-        return FileResponse(frontend_path)
-    else:
-        return {
-            "message": "Nygaard Code Comment Classification API",
-            "version": "1.0",
-            "documentation": "/docs",
-            "alternative_docs": "/redoc",
-            "endpoints": {"health": "/health", "models": "/models", "predict": "/predict"},
-        }
-
 
 @app.get("/health", response_model=None)
 async def health_check() -> Dict[str, Any]:
@@ -162,7 +122,7 @@ async def health_check() -> Dict[str, Any]:
     Returns:
         Dict with status and list of loaded languages.
     """
-    return prediction_controller.get_health_status()
+    return app_controller.get_prediction_controller().get_health_status()
 
 
 @app.get("/models", response_model=None)
@@ -172,15 +132,21 @@ async def list_models() -> Dict[str, List[str]]:
     Returns:
         Dict mapping languages to available model types.
     """
-    return prediction_controller.get_models_info()
+    return app_controller.get_prediction_controller().get_models_info()
 
 
 @app.post("/predict", response_model=PredictionResponse)
 async def predict(request: PredictionRequest) -> PredictionResponse:
-    """Main prediction endpoint.
+    """Main prediction endpoint (JSON API).
 
     Accepts raw text without preprocessing and returns human-readable labels.
     Uses async to handle multiple concurrent requests.
+
+    Example with curl::
+
+        curl -X POST "http://localhost:9000/predict" 
+             -H "Content-Type: application/json" 
+             -d '{"texts": ["This method returns the max value"], "language": "java", "model_type": "catboost"}'
 
     Args:
         request: PredictionRequest with texts, language, and model type.
@@ -192,13 +158,13 @@ async def predict(request: PredictionRequest) -> PredictionResponse:
         HTTPException: 404 for validation errors, 500 for server errors.
     """
     try:
-        # Delegate prediction (CPU-intensive) to thread pool to avoid blocking event loop
         import asyncio
 
         loop = asyncio.get_event_loop()
+        prediction_ctrl = app_controller.get_prediction_controller()
         results_data = await loop.run_in_executor(
-            None,  # Use default ThreadPoolExecutor
-            prediction_controller.predict_and_format,
+            None, 
+            prediction_ctrl.predict_and_format,
             request.texts,
             request.language,
             request.model_type,
@@ -211,9 +177,12 @@ async def predict(request: PredictionRequest) -> PredictionResponse:
             results=results, model_used=request.model_type, language=request.language
         )
 
+    except InvalidRequestError as e:
+        # Client-side input errors with helpful details
+        raise HTTPException(status_code=400, detail={"error": e.message, **(e.details or {})})
     except ValueError as e:
-        # Validation errors
-        raise HTTPException(status_code=404, detail=str(e))
+        # Generic validation errors
+        raise HTTPException(status_code=400, detail=str(e))
     except KeyError as e:
         # Configuration errors
         raise HTTPException(status_code=500, detail=str(e))
@@ -221,6 +190,7 @@ async def predict(request: PredictionRequest) -> PredictionResponse:
         # Generic errors
         logger.error(f"Unhandled error in predict: {e}")
         raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
+
 
 
 if __name__ == "__main__":
