@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nygaard Classifier</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Nygaard Classifier</h1>
+            <p>Inserisci un commento o codice per classificarlo</p>
+        </header>
+
+        <div class="control-panel">
+            <div class="form-group">
+                <label for="language">Linguaggio</label>
+                <select id="language">
+                    <option value="java">Java</option>
+                    <option value="python">Python</option>
+                    <option value="pharo">Pharo</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="model_type">Modello</label>
+                <select id="model_type">
+                    <option value="sentence_transformer">Sentence Transformer</option>
+                    <option value="catboost">CatBoost</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <textarea id="code-input" placeholder="Scrivi qui il codice o il commento... (es. /** Validates user input */)"></textarea>
+        </div>
+
+        <button id="btn-classify" onclick="classifyText()">Analizza Testo</button>
+
+        <div id="results-area" class="results-hidden">
+            <h3>Risultati:</h3>
+            <div id="output-content"></div>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
