@@ -27,7 +27,7 @@ Utilities
 
 from pathlib import Path
 import random
-from typing import Any, Generator
+from typing import Any, Dict, Generator, List
 from unittest.mock import MagicMock, patch
 
 from _pytest.fixtures import FixtureRequest
@@ -36,9 +36,11 @@ import joblib
 import numpy as np
 import pandas as pd
 import pytest
+from fastapi.testclient import TestClient
 from setfit import SetFitModel
 
 import nygaardcodecommentclassification.config as config
+from nygaardcodecommentclassification.api.API import app, controller
 
 
 @pytest.fixture
@@ -767,3 +769,49 @@ def pharo_test_data() -> pd.DataFrame:
     if not data_path.exists():
         pytest.skip(f"Pharo test data not found at {data_path}")
     return pd.read_parquet(data_path)
+
+
+@pytest.fixture
+def client() -> Generator[TestClient, None, None]:
+    """Create a test client for the FastAPI application.
+    
+    Yields:
+        TestClient: Configured test client with mocked model loading.
+    """
+    # Import here to avoid circular imports
+    from nygaardcodecommentclassification.api.API import _executor
+    
+    # Mock the executor to prevent "shutdown" errors during testing
+    with patch.object(controller, 'startup'):
+        with patch.object(controller, 'shutdown'):
+            with patch.object(_executor, 'shutdown'):
+                with TestClient(app) as test_client:
+                    yield test_client
+
+
+@pytest.fixture
+def mock_prediction_result() -> List[Dict[str, Any]]:
+    """Sample prediction result for mocking.
+    
+    Returns:
+        List of prediction result dictionaries.
+    """
+    return [
+        {"text": "This method calculates fibonacci", "labels": ["summary"]},
+        {"text": "TODO: fix this bug", "labels": ["Expand"]},
+    ]
+
+
+@pytest.fixture
+def mock_catboost_predictions() -> np.ndarray:
+    """Mock CatBoost model predictions (multi-label binary array).
+    
+    Returns:
+        numpy array with shape (n_samples, n_labels).
+    """
+    # Simulating 2 samples with 5 labels (Python has 5 labels)
+    return np.array([
+        [0, 0, 0, 0, 1],  # Only "Summary" label
+        [0, 0, 0, 1, 0],  # Only "Expand" label
+    ])
+
