@@ -1,285 +1,284 @@
-"""Model Layer - ML model management (MVC architecture).
+"""Model Layer - ML model management and inference.
 
-This module encapsulates all logic related to loading,
-initialization, and prediction of machine learning models.
+This module handles the low-level ML operations including:
+- Model loading and storage via ModelRegistry
+- Custom unpickling for cross-device tensor loading
+- Inference execution via ModelPredictor
+
+Architecture:
+    - AdaptiveUnpickler: Handles device-agnostic model loading
+    - ModelRegistry: Central storage for loaded models with lazy loading
+    - ModelPredictor: Executes inference using registered models
+
+Device Support:
+    Automatically detects and uses CUDA if available, otherwise falls back to CPU.
 """
 
 import io
 import logging
-from pathlib import Path
 import pickle
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import joblib
 import numpy as np
-from setfit import SetFitModel
 import torch
+from setfit import SetFitModel
 
 from nygaardcodecommentclassification import config
 
+# Configure module logger
 logger = logging.getLogger("models")
 
-# Determine available device (CUDA if available, otherwise CPU)
+# Automatically select the best available device (GPU if available, else CPU)
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-logger.info(f"Selected device for model loading: {DEVICE}")
 
 
 class AdaptiveUnpickler(pickle.Unpickler):
-    """Custom unpickler that loads on CUDA if available, otherwise on CPU."""
+    """Custom unpickler that loads PyTorch tensors on the correct device.
+
+    When loading pickled models that contain PyTorch tensors, this unpickler
+    ensures tensors are loaded on the currently available device (CUDA or CPU),
+    regardless of where they were originally saved.
+
+    This is essential for portability: models trained on GPU can be loaded
+    on CPU-only machines and vice versa.
+
+    Example:
+        ```python
+        with open("model.pkl", "rb") as f:
+            unpickler = AdaptiveUnpickler(f)
+            model = unpickler.load()
+        ```
+    """
 
     def find_class(self, module: str, name: str) -> Any:
-        """Find and return a class or function for unpickling.
-
-        Overrides the default behavior to ensure PyTorch tensors are loaded
-        on the appropriate device (CUDA or CPU).
+        """Override class lookup to redirect tensor loading to the correct device.
 
         Args:
-            module: Module name containing the class.
-            name: Name of the class or function.
+            module: The module name where the class is defined
+            name: The class name to look up
 
         Returns:
-            The class or function object.
+            The class or a wrapper function for device-agnostic tensor loading
         """
+        # Intercept PyTorch tensor loading to ensure correct device placement
         if module == "torch.storage" and name == "_load_from_bytes":
+            # Return a lambda that loads tensors on the target device
             return lambda b: torch.load(io.BytesIO(b), map_location=DEVICE)
-        else:
-            return super().find_class(module, name)
+        return super().find_class(module, name)
 
 
 class ModelRegistry:
     """Central registry for ML models loaded in memory.
 
-    Structure:
-        registry[lang][model_type] = {
-            "model": model_instance,
-            "feature_type": str,
-            "embedder": Optional[SetFitModel],
-            "model_name": Optional[str]
-        }
+    This class manages the lifecycle of ML models, providing:
+    - Automatic discovery and loading of models from the filesystem
+    - Organized storage by language and model type
+    - Memory management with explicit cleanup
 
     Attributes:
-        _registry: Internal dictionary storing all loaded models organized by language and type.
+        _registry: Internal dictionary storing loaded models
+
+    Example:
+        ```python
+        registry = ModelRegistry()
+        registry.load_all_models(Path("./models"))
+
+        # Access a loaded model
+        model_entry = registry.get_model("python", "catboost")
+        if model_entry:
+            model = model_entry["model"]
+            embedder = model_entry.get("embedder")
+        ```
     """
 
     def __init__(self) -> None:
-        """Initialize the ModelRegistry with an empty registry."""
+        """Initialize an empty model registry."""
         self._registry: Dict[str, Dict[str, Any]] = {}
 
     def load_all_models(self, models_dir: Path) -> None:
-        """Scan and load all available models.
+        """Scan and load all available models from the models directory.
+
+        This method iterates through the models directory structure and loads
+        all CatBoost models it finds. The expected directory structure is:
+            models_dir/{language}/{feature_type}/catboost.pkl
+
+        For embedding-based models, it also loads the corresponding SetFit
+        embedder from Hugging Face Hub.
 
         Args:
-            models_dir: Path to the models directory.
-        """
-        logger.info("Starting model loading into memory...")
+            models_dir: Path to the root models directory
 
+        Note:
+            - Skips non-existent directories with a warning
+            - Continues loading other models if one fails
+            - Logs all loading activity for debugging
+        """
         if not models_dir.exists():
-            logger.error(f"Models directory not found: {models_dir}")
+            logger.error("Models directory not found: %s", models_dir)
             return
 
+        # Iterate through language directories
         for lang_dir in models_dir.iterdir():
-            if not lang_dir.is_dir():
-                continue
-
-            lang = lang_dir.name
-            if lang not in self._registry:
-                self._registry[lang] = {}
-
-            # Load CatBoost models
-            self._load_catboost_models(lang, lang_dir)
-
-            # Load Sentence Transformer models
-            self._load_sentence_transformer_models(lang, lang_dir)
-
-        logger.info("Model loading completed.")
+            if lang_dir.is_dir():
+                lang = lang_dir.name
+                if lang not in self._registry:
+                    self._registry[lang] = {}
+                self._load_catboost_models(lang, lang_dir)
 
     def _load_catboost_models(self, lang: str, lang_dir: Path) -> None:
-        """Load CatBoost models for a language.
+        """Load CatBoost models for a specific language.
+
+        Searches for catboost.pkl files in feature type subdirectories
+        and loads them along with their associated embedders if needed.
 
         Args:
-            lang: Programming language.
-            lang_dir: Path to the language directory.
+            lang: The programming language code (e.g., "python", "java")
+            lang_dir: Path to the language-specific model directory
         """
         for feature_dir in lang_dir.iterdir():
             if feature_dir.is_dir() and feature_dir.name in config.FEATURE_TYPES:
                 cb_path = feature_dir / "catboost.pkl"
                 if cb_path.exists():
-                    logger.info(f"Loading CatBoost for {lang} ({feature_dir.name})...")
                     try:
+                        # Load the CatBoost model using joblib
                         model = joblib.load(cb_path)
-
-                        # Handle embedder for CatBoost
                         embedder = None
-                        if feature_dir.name == "embeddings":
-                            embedder_name = f"NLBSE/nlbse26_{lang}"
-                            logger.info(f"Loading Embedder {embedder_name} for CatBoost...")
-                            embedder = SetFitModel.from_pretrained(embedder_name)
 
+                        # For embedding features, load the sentence transformer
+                        if feature_dir.name == "embeddings":
+                            # Load language-specific embedder from Hugging Face
+                            embedder_name = f"NLBSE/nlbse26_{lang}"
+                            embedder = SetFitModel.from_pretrained(embedder_name)
+                            logger.info(
+                                "Loaded embedder %s for %s", embedder_name, lang
+                            )
+
+                        # Register the model with its metadata
                         self._registry[lang]["catboost"] = {
                             "model": model,
                             "feature_type": feature_dir.name,
                             "embedder": embedder,
                         }
+                        logger.info("Loaded CatBoost model for %s", lang)
+
                     except Exception as e:
-                        logger.error(f"Error loading CatBoost for {lang}: {e}")
-
-    def _load_sentence_transformer_models(self, lang: str, lang_dir: Path) -> None:
-        """Load Sentence Transformer models for a language.
-
-        Args:
-            lang: Programming language.
-            lang_dir: Path to the language directory.
-        """
-        st_dir = lang_dir / "sentence_transformers"
-        if st_dir.exists():
-            for model_name in config.SENTENCE_TRANSFORMER_MODELS.keys():
-                model_dir = st_dir / model_name
-                st_path = model_dir / "model.pkl"
-                if st_path.exists():
-                    logger.info(f"Loading SentenceTransformer {model_name} for {lang}...")
-                    try:
-                        # Joblib automatically handles PyTorch tensors and device mapping
-                        # Load with joblib which was used to save
-                        import joblib.externals.loky.backend.reduction as joblib_reduction
-
-                        # Configure map_location for joblib/torch
-                        original_load = torch.load
-                        torch.load = lambda *args, **kwargs: original_load(
-                            *args, **{**kwargs, "map_location": DEVICE}
+                        logger.error(
+                            "Error loading CatBoost for %s: %s", lang, e
                         )
 
-                        try:
-                            model = joblib.load(st_path)
-                        finally:
-                            torch.load = original_load
-
-                        # Move model to appropriate device if it has .to() method
-                        if hasattr(model, "to"):
-                            model = model.to(DEVICE)
-
-                        self._registry[lang]["sentence_transformer"] = {
-                            "model": model,
-                            "feature_type": "sentence_transformer",
-                            "model_name": model_name,
-                        }
-                        # Load first available to save memory
-                        break
-                    except Exception as e:
-                        logger.error(f"Error loading ST model for {lang}: {e}")
-
     def get_model(self, language: str, model_type: str) -> Optional[Dict[str, Any]]:
-        """Retrieve a model from the registry.
+        """Retrieve a loaded model entry by language and type.
 
         Args:
-            language: Programming language.
-            model_type: Type of model.
+            language: The programming language code
+            model_type: The type of model
 
         Returns:
-            Model entry dict or None if not found.
+            Dict containing the model and metadata, or None if not found.
+            The dict contains:
+            - "model": The loaded ML model object
+            - "feature_type": Type of features used
+            - "embedder": Optional sentence transformer for embedding generation
         """
         return self._registry.get(language, {}).get(model_type)
 
-    def get_available_languages(self) -> List[str]:
-        """Get list of available languages.
-
-        Returns:
-            List of language names.
-        """
-        return list(self._registry.keys())
-
-    def get_available_model_types(self, language: str) -> List[str]:
-        """Get available model types for a language.
-
-        Args:
-            language: Programming language.
-
-        Returns:
-            List of model type names.
-        """
-        return list(self._registry.get(language, {}).keys())
-
     def clear(self) -> None:
-        """Clear the registry."""
+        """Clear all models from the registry and free memory.
+
+        This method should be called during application shutdown to
+        release GPU memory and other resources.
+        """
         self._registry.clear()
+
+        # Clear CUDA cache if GPU was used
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+            logger.info("CUDA cache cleared")
 
 
 class ModelPredictor:
-    """Handles predictions using models from the registry.
+    """Handles low-level prediction logic.
 
     Attributes:
-        registry: ModelRegistry instance containing all loaded models.
+        registry: Reference to the ModelRegistry for model access
+
+    Example:
+        ```python
+        registry = ModelRegistry()
+        registry.load_all_models(Path("./models"))
+
+        predictor = ModelPredictor(registry)
+        predictions = predictor.predict(
+            texts=["# Calculate sum of list"],
+            language="python",
+            model_type="catboost"
+        )
+        # predictions: np.ndarray with shape (1, num_labels)
+        ```
     """
 
     def __init__(self, model_registry: ModelRegistry) -> None:
-        """Initialize the ModelPredictor.
+        """Initialize the predictor with a model registry.
 
         Args:
-            model_registry: ModelRegistry instance with loaded models.
+            model_registry: The ModelRegistry instance containing loaded models
         """
         self.registry = model_registry
 
-    def predict(self, texts: List[str], language: str, model_type: str) -> np.ndarray:
-        """Execute multi-label prediction on texts.
+    def predict(
+        self,
+        texts: List[str],
+        language: str,
+        model_type: str
+    ) -> np.ndarray:
+        """Execute prediction on a list of texts.
+
+        This method handles the full inference pipeline:
+        1. Retrieve the appropriate model from the registry
+        2. Extract features (e.g., generate embeddings)
+        3. Run model inference
+        4. Return raw predictions
 
         Args:
-            texts: List of texts to classify.
-            language: Programming language.
-            model_type: Type of model ("catboost", "sentence_transformer").
+            texts: List of code comment strings to classify
+            language: Programming language context for model selection
+            model_type: Type of model to use
 
         Returns:
-            Numpy array of binary predictions (n_samples, n_labels).
+            numpy array of predictions with shape (n_samples, n_labels).
+            For multi-label classification, each row is a binary array.
 
         Raises:
-            ValueError: If model is not available or misconfigured.
+            ValueError: If the requested model is not available or
+                       if an unsupported feature/model type is specified
         """
+        # Retrieve model entry from registry
         model_entry = self.registry.get_model(language, model_type)
-
         if not model_entry or "model" not in model_entry:
-            raise ValueError(f"Model {model_type} not available for {language}")
+            raise ValueError(
+                f"Model {model_type} not available for {language}"
+            )
 
         model = model_entry["model"]
 
+        # Handle CatBoost models
         if model_type == "catboost":
-            return self._predict_catboost(texts, model_entry)
-        elif model_type == "sentence_transformer":
-            return self._predict_sentence_transformer(texts, model)
-        else:
-            raise ValueError(f"Model type not supported: {model_type}")
+            if model_entry.get("feature_type") == "embeddings":
+                # Generate embeddings using the SetFit sentence transformer
+                embedder = model_entry.get("embedder")
+                if embedder is None:
+                    raise ValueError(
+                        f"Embedder not loaded for {language}"
+                    )
 
-    def _predict_catboost(self, texts: List[str], model_entry: Dict[str, Any]) -> np.ndarray:
-        """Prediction with CatBoost.
+                # Encode texts to dense embeddings (no progress bar for API use)
+                embeddings = embedder.encode(texts, show_progress_bar=False)
 
-        Args:
-            texts: List of texts to classify.
-            model_entry: Model entry from registry.
+                # Run CatBoost prediction on embeddings
+                return model.predict(embeddings)
 
-        Returns:
-            Numpy array of predictions.
+            raise ValueError("Unsupported feature type for CatBoost")
 
-        Raises:
-            ValueError: If embedder is missing or feature type is unsupported.
-        """
-        feature_type = model_entry.get("feature_type")
-
-        if feature_type == "embeddings":
-            embedder = model_entry.get("embedder")
-            if not embedder:
-                raise ValueError("Embedder missing for CatBoost with embeddings")
-
-            # Generate embeddings on-the-fly
-            embeddings = embedder.encode(texts, show_progress_bar=False)
-            return model_entry["model"].predict(embeddings)
-        else:
-            raise ValueError(f"Feature type {feature_type} not supported via API")
-
-    def _predict_sentence_transformer(self, texts: List[str], model: Any) -> np.ndarray:
-        """Prediction with Sentence Transformer.
-
-        Args:
-            texts: List of texts to classify.
-            model: Sentence transformer model.
-
-        Returns:
-            Numpy array of predictions.
-        """
-        return model.predict(texts)
+        raise ValueError(f"Unknown model type: {model_type}")
