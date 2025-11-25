@@ -1,222 +1,190 @@
-"""Controller Layer - Business logic for predictions (MVC architecture).
+"""Controller Layer - Business logic for prediction operations.
 
-This module handles application logic, coordinating the Model layer
-and preparing data for the View layer (API).
+This module implements the business logic layer following the MVC pattern.
+It acts as an intermediary between the API endpoints (views) and the
+ML models (models layer), handling:
+- Model lifecycle management (loading/unloading)
+- Request validation and preprocessing
+- Response formatting and label mapping
+- Error handling and logging
+
+The controller is designed to be thread-safe for concurrent access.
 """
 
 import logging
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
-from models import ModelPredictor, ModelRegistry
 import numpy as np
-import torch
 
 from nygaardcodecommentclassification import config
+from nygaardcodecommentclassification.api.models import ModelPredictor, ModelRegistry
 
+# Configure module logger
 logger = logging.getLogger("controllers")
 
 
-class InvalidRequestError(Exception):
-    """Raised when a prediction request is invalid (language/model not available).
+class PredictionController:
+    """Manages prediction logic, model lifecycle, and response formatting.
+
+    This controller orchestrates the ML prediction pipeline, including:
+    - Loading and managing ML models via ModelRegistry
+    - Validating prediction requests against supported languages/models
+    - Executing predictions through ModelPredictor
+    - Mapping numeric predictions to human-readable labels
 
     Attributes:
-        message: Human-readable error message.
-        details: Optional dictionary with helpful context (e.g., available languages/models).
+        registry: ModelRegistry instance for model storage
+        predictor: ModelPredictor instance for inference
+        models_dir: Path to the directory containing trained models
+
+    Example:
+        ```python
+        controller = PredictionController(Path("./models"))
+        controller.startup()  # Load models
+
+        results = controller.predict(
+            texts=["# Calculate sum"],
+            language="python",
+            model_type="catboost"
+        )
+        # results: [{"text": "# Calculate sum", "labels": ["summary"]}]
+
+        controller.shutdown()  # Release resources
+        ```
     """
 
-    def __init__(self, message: str, details: Optional[Dict[str, Any]] = None) -> None:
-        """Initialize error with message and optional details.
+    def __init__(self, models_dir: Path) -> None:
+        """Initialize the prediction controller.
 
         Args:
-            message: Human-readable error message.
-            details: Optional dictionary with additional context.
+            models_dir: Path to directory containing trained ML models.
+                        Expected structure: models_dir/{language}/{feature_type}/
         """
-        super().__init__(message)
-        self.message = message
-        self.details = details or {}
+        self.registry = ModelRegistry()
+        self.predictor = ModelPredictor(self.registry)
+        self.models_dir = models_dir
 
+    def startup(self) -> None:
+        """Load all ML models into memory.
 
-class AppController:
-    """Main application controller managing lifecycle and dependencies.
+        This method should be called during application startup.
+        It scans the models directory and loads all available models
+        into the registry for fast inference.
 
-    This controller follows the MVC pattern by centralizing application state
-    and coordinating between the Model layer (ModelRegistry) and View layer (API).
-
-    Attributes:
-        model_registry: Central registry for all ML models.
-        prediction_controller: Controller for handling predictions.
-    """
-
-    _instance: "AppController | None" = None
-
-    def __new__(cls) -> "AppController":
-        """Singleton pattern to ensure single instance across the application."""
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._initialized = False
-        return cls._instance
-
-    def __init__(self) -> None:
-        """Initialize the AppController (only once due to singleton)."""
-        if self._initialized:
-            return
-        self.model_registry = ModelRegistry()
-        self.prediction_controller = PredictionController(self.model_registry)
-        self._initialized = True
-        logger.info("AppController initialized")
-
-    def startup(self, models_dir: Path) -> None:
-        """Application startup - load all models.
-
-        Args:
-            models_dir: Path to the models directory.
+        Note:
+            This operation may take several seconds depending on
+            the number and size of models.
         """
-        logger.info("AppController startup: loading models...")
-        self.model_registry.load_all_models(models_dir)
+        logger.info("Loading models from %s...", self.models_dir)
+        self.registry.load_all_models(self.models_dir)
+        logger.info("Models loaded successfully")
 
     def shutdown(self) -> None:
-        """Application shutdown - release resources."""
-        logger.info("AppController shutdown: releasing resources...")
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
-        self.model_registry.clear()
-        logger.info("Resources released and cache cleared.")
+        """Release all model resources.
 
-    def get_prediction_controller(self) -> "PredictionController":
-        """Get the prediction controller instance.
+        Clears the model registry and frees GPU memory if applicable.
+        This should be called during application shutdown.
+        """
+        self.registry.clear()
+        logger.info("Models cleared and resources released")
+
+    def get_models_info(self) -> Dict[str, List[str]]:
+        """Return available models grouped by programming language.
 
         Returns:
-            PredictionController instance.
+            Dict mapping language codes to lists of available model types.
+            Example: {"java": ["catboost"], "python": ["catboost"], "pharo": ["catboost"]}
         """
-        return self.prediction_controller
+        info: Dict[str, List[str]] = {}
+        for lang in config.LANGUAGES:
+            # Currently only CatBoost models are supported
+            info[lang] = ["catboost"]
+        return info
 
-
-class PredictionController:
-    """Controller for handling prediction requests.
-
-    Coordinates model validation, prediction execution, and result formatting.
-
-    Attributes:
-        registry: ModelRegistry instance containing loaded models.
-        predictor: ModelPredictor instance for executing predictions.
-    """
-
-    def __init__(self, model_registry: ModelRegistry) -> None:
-        """Initialize the PredictionController.
-
-        Args:
-            model_registry: ModelRegistry instance with loaded models.
-        """
-        self.registry = model_registry
-        self.predictor = ModelPredictor(model_registry)
-
-    def validate_request(self, language: str, model_type: str) -> Dict[str, Any]:
-        """Validate a prediction request.
-
-        Args:
-            language: Requested programming language.
-            model_type: Requested model type.
-
-        Returns:
-            Dict with "valid": bool and "error": Optional[str].
-        """
-        # Check if language is available
-        available_languages = self.registry.get_available_languages()
-        if language not in available_languages:
-            return {
-                "valid": False,
-                "error": f"Language '{language}' not available",
-                "available_languages": available_languages,
-            }
-
-        # Check if model type is available
-        available_types = self.registry.get_available_model_types(language)
-        if model_type not in available_types:
-            return {
-                "valid": False,
-                "error": f"Model '{model_type}' not available for {language}",
-                "available_models": available_types,
-            }
-
-        # Check model integrity
-        model_entry = self.registry.get_model(language, model_type)
-        if not isinstance(model_entry, dict) or "model" not in model_entry:
-            return {"valid": False, "error": "Model not properly initialized"}
-
-        return {"valid": True, "error": None}
-
-    def predict_and_format(
-        self, texts: List[str], language: str, model_type: str
+    def predict(
+        self,
+        texts: List[str],
+        language: str,
+        model_type: str
     ) -> List[Dict[str, Any]]:
-        """Execute prediction and format results with human-readable labels.
+        """Execute multi-label classification on code comments.
+
+        This method validates the request, runs ML inference, and formats
+        the results with human-readable labels.
 
         Args:
-            texts: List of texts to classify.
-            language: Programming language.
-            model_type: Type of model to use.
+            texts: List of code comment strings to classify
+            language: Programming language context ("java", "python", "pharo")
+            model_type: Type of model to use ("catboost")
 
         Returns:
-            List of dicts with "text" and "labels" (human-readable strings).
+            List of dicts with classification results. Each dict contains:
+            - "text": The original input text
+            - "labels": List of predicted category labels (strings)
 
         Raises:
-            ValueError: If validation fails.
-            KeyError: If labels are not configured.
-        """
-        # Validation
-        validation = self.validate_request(language, model_type)
-        if not validation["valid"]:
-            # Promote to structured exception with helpful details
-            details: Dict[str, Any] = {}
-            if "available_languages" in validation:
-                details["available_languages"] = validation["available_languages"]
-            if "available_models" in validation:
-                details["available_models"] = validation["available_models"]
-            raise InvalidRequestError(validation["error"], details)
+            ValueError: If language is not supported or model type unavailable
+            RuntimeError: If prediction fails or labels configuration is missing
 
-        # Prediction
+        Example:
+            ```python
+            results = controller.predict(
+                texts=["This calculates fibonacci", "TODO: optimize"],
+                language="python",
+                model_type="catboost"
+            )
+            # Returns:
+            # [
+            #     {"text": "This calculates fibonacci", "labels": ["summary"]},
+            #     {"text": "TODO: optimize", "labels": ["expand"]}
+            # ]
+            ```
+        """
+        # --- Request Validation ---
+        if language not in config.LANGUAGES:
+            raise ValueError(
+                f"Language '{language}' not supported. "
+                f"Available: {config.LANGUAGES}"
+            )
+
+        available_types = ["catboost"]  # Currently only CatBoost is supported
+        if model_type not in available_types:
+            raise ValueError(
+                f"Model '{model_type}' unavailable for {language}. "
+                f"Available: {available_types}"
+            )
+
+        # --- Model Inference ---
         try:
             y_pred = self.predictor.predict(texts, language, model_type)
         except Exception as e:
-            logger.error(f"Error during prediction: {e}")
-            raise
+            logger.error("Prediction failed for %s/%s: %s", language, model_type, e)
+            raise RuntimeError(f"Internal model error: {e}") from e
 
-        # Map to human-readable labels
+        # --- Result Formatting ---
+        # Get the label mapping for this language
         try:
             labels_map = config.LABELS[language]
-        except KeyError:
-            raise KeyError(f"Labels map missing in config for {language}")
+        except KeyError as e:
+            raise RuntimeError(
+                f"Configuration error: Labels map missing for {language}"
+            ) from e
 
-        results = []
+        # Convert numeric predictions to human-readable labels
+        results: List[Dict[str, Any]] = []
         for i, text_input in enumerate(texts):
-            # y_pred[i] is the binary array (e.g., [0, 1, 0])
-            row_pred = y_pred[i]
+            row_pred = y_pred[i]  # Binary array (1 = label present, 0 = absent)
 
-            # Indices where there's a 1
+            # Find indices where prediction is 1 (positive class)
             predicted_indices = np.where(row_pred == 1)[0]
 
-            # Get label strings
+            # Map indices to label strings
             predicted_labels = [labels_map[idx] for idx in predicted_indices]
 
-            results.append({"text": text_input, "labels": predicted_labels})
+            results.append({
+                "text": text_input,
+                "labels": predicted_labels
+            })
 
         return results
-
-    def get_health_status(self) -> Dict[str, Any]:
-        """Get system health status.
-
-        Returns:
-            Dict with status and loaded languages.
-        """
-        return {"status": "ok", "loaded_languages": self.registry.get_available_languages()}
-
-    def get_models_info(self) -> Dict[str, List[str]]:
-        """Get information about loaded models.
-
-        Returns:
-            Dict mapping languages to available model types.
-        """
-        info = {}
-        for lang in self.registry.get_available_languages():
-            info[lang] = self.registry.get_available_model_types(lang)
-        return info
