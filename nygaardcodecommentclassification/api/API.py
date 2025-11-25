@@ -1,199 +1,268 @@
-"""View Layer - REST API for code comment classification (MVC architecture).
+"""Main script: REST API initialization and endpoints.
 
-This module handles HTTP routing, input validation via Pydantic,
-and response serialization. Application logic is delegated to the Controller layer.
+This module defines the FastAPI application for:
+- Retrieving available ML models and supported programming languages
+- Classifying code comments using multi-label classification
+
+The API is designed to be client-agnostic and supports concurrent requests
+through asynchronous endpoint handlers and background thread execution
+for CPU-bound ML inference tasks.
 """
 
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
-import logging
-from pathlib import Path
-from typing import Any, Dict, List, Literal
+from datetime import datetime
+from functools import wraps
+from http import HTTPStatus
+from typing import Any, Callable, Dict
 
-from controllers import AppController, InvalidRequestError
-from fastapi import FastAPI, HTTPException, Form, Request
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
-from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
-from pydantic import BaseModel, Field
 
 from nygaardcodecommentclassification import config
+from nygaardcodecommentclassification.api.controllers import PredictionController
+from nygaardcodecommentclassification.api.schemas import PredictionRequest
 
-# --- Logging Configuration ---
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
-)
-logger = logging.getLogger("api")
+# ---------------------------------------------------------------------------
+# Global Resources
+# ---------------------------------------------------------------------------
+# Initialize the prediction controller with the models directory
+controller = PredictionController(config.MODELS_DIR)
 
-# --- Global Controller (MVC - Singleton) ---
-app_controller = AppController()
-
-# --- Pydantic Models (Data Schema - View) ---
-
-
-class PredictionRequest(BaseModel):
-    """Request model for prediction endpoint.
-
-    Attributes:
-        texts: List of comments/code snippets to classify.
-        language: Programming language of the input.
-        model_type: Type of model to use for prediction.
-        feature_type: Feature subtype (used if model_type is catboost, e.g., 'embeddings').
-    """
-
-    texts: List[str] = Field(..., description="List of comments/code to classify", min_length=1)
-    language: Literal["java", "python", "pharo"] = Field(
-        ..., description="Programming language of the input"
-    )
-    model_type: Literal["sentence_transformer", "catboost"] = Field(
-        default="sentence_transformer", description="Type of model to use"
-    )
-    feature_type: str = Field(
-        default="sentence_transformer",
-        description="Feature subtype (used if model_type is catboost, e.g., 'embeddings')",
-    )
-
-
-class PredictionResult(BaseModel):
-    """Single prediction result.
-
-    Attributes:
-        text: Input text that was classified.
-        labels: Predicted labels for the text.
-    """
-
-    text: str
-    labels: List[str]
-
-
-class PredictionResponse(BaseModel):
-    """Response model for prediction endpoint.
-
-    Attributes:
-        results: List of prediction results.
-        model_used: Name of the model used for prediction.
-        language: Programming language used.
-    """
-
-    results: List[PredictionResult]
-    model_used: str
-    language: str
-
-
-# --- Lifecycle Manager ---
+# Thread pool for CPU-bound ML inference tasks
+# This prevents blocking the async event loop during model predictions
+_executor = ThreadPoolExecutor(max_workers=4)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan context manager.
+    """Async context manager for application lifecycle events.
 
-    Handles startup and shutdown operations for the FastAPI application.
-    Delegates lifecycle management to the AppController.
+    This handles:
+    - Startup: Load all ML models into memory for fast inference
+    - Shutdown: Release model resources and clear GPU memory if applicable
 
     Args:
-        app: FastAPI application instance.
+        app: The FastAPI application instance
 
     Yields:
-        None: Control is yielded back to the application during its lifetime.
+        Control back to the application after startup is complete
     """
-    # Startup - delegate to controller
-    app_controller.startup(config.MODELS_DIR)
+    # Startup: load models into memory
+    controller.startup()
     yield
-    # Shutdown - delegate to controller
-    app_controller.shutdown()
+    # Shutdown: release resources
+    controller.shutdown()
+    _executor.shutdown(wait=True)
 
-
-# --- App Initialization ---
-
+# ---------------------------------------------------------------------------
+# FastAPI Application Definition
+# ---------------------------------------------------------------------------
 app = FastAPI(
     title="Nygaard Code Comment Classification API",
-    description="Multi-label classification API for code comments.",
+    description="""
+    Multi-label classification API for code comments.
+    """,
     version="1.0",
     lifespan=lifespan,
 )
 
-
-# --- Endpoints ---
-
-@app.get("/health", response_model=None)
-async def health_check() -> Dict[str, Any]:
-    """Health check endpoint.
-
-    Returns:
-        Dict with status and list of loaded languages.
-    """
-    return app_controller.get_prediction_controller().get_health_status()
-
-
-@app.get("/models", response_model=None)
-async def list_models() -> Dict[str, List[str]]:
-    """List loaded models endpoint.
-
-    Returns:
-        Dict mapping languages to available model types.
-    """
-    return app_controller.get_prediction_controller().get_models_info()
+# ---------------------------------------------------------------------------
+# CORS Middleware Configuration
+# ---------------------------------------------------------------------------
+# Enable Cross-Origin Resource Sharing (CORS) for client-agnostic access.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # Restrict to specific domains in production
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
-@app.post("/predict", response_model=PredictionResponse)
-async def predict(request: PredictionRequest) -> PredictionResponse:
-    """Main prediction endpoint (JSON API).
+# ---------------------------------------------------------------------------
+# Response Decorator
+# ---------------------------------------------------------------------------
+def construct_response(f: Callable) -> Callable:
+    """Decorator to enforce a consistent JSON response structure across all endpoints.
 
-    Accepts raw text without preprocessing and returns human-readable labels.
-    Uses async to handle multiple concurrent requests.
-
-    Example with curl::
-
-        curl -X POST "http://localhost:9000/predict" 
-             -H "Content-Type: application/json" 
-             -d '{"texts": ["This method returns the max value"], "language": "java", "model_type": "catboost"}'
+    This decorator wraps endpoint functions to provide:
+    - Uniform response format with timestamp, method, URL, status, and data
+    - Centralized error handling for ValueError (client errors) and Exception (server errors)
+    - Automatic HTTP status code mapping
 
     Args:
-        request: PredictionRequest with texts, language, and model type.
+        f: The endpoint function to wrap
 
     Returns:
-        PredictionResponse with predicted labels for each input text.
+        Wrapped function that returns a standardized response dict
 
-    Raises:
-        HTTPException: 404 for validation errors, 500 for server errors.
+    Response Structure:
+        {
+            "timestamp": "ISO 8601 timestamp",
+            "method": "HTTP method (GET, POST, etc.)",
+            "url": "Full request URL",
+            "status-code": "HTTP status code",
+            "message": "Status message or error description",
+            "data": "Response payload (if successful)"
+        }
     """
-    try:
-        import asyncio
+    @wraps(f)
+    async def wrap(request: Request, *args, **kwargs) -> Dict[str, Any]:
+        # Initialize response with request metadata
+        response_struct: Dict[str, Any] = {
+            "timestamp": datetime.now().isoformat(),
+            "method": request.method,
+            "url": str(request.url),
+        }
 
-        loop = asyncio.get_event_loop()
-        prediction_ctrl = app_controller.get_prediction_controller()
-        results_data = await loop.run_in_executor(
-            None, 
-            prediction_ctrl.predict_and_format,
-            request.texts,
-            request.language,
-            request.model_type,
-        )
+        try:
+            # Execute the wrapped endpoint function
+            results = await f(request, *args, **kwargs)
+            
+            # If function returns a dict with status/message/data, use it directly
+            if isinstance(results, dict) and "status-code" in results:
+                response_struct.update(results)
+            else:
+                # Fallback for simple returns without explicit status
+                response_struct["status-code"] = HTTPStatus.OK
+                response_struct["message"] = HTTPStatus.OK.phrase
+                response_struct["data"] = results
 
-        # Convert to Pydantic schema
-        results = [PredictionResult(text=r["text"], labels=r["labels"]) for r in results_data]
+        except ValueError as e:
+            # Client errors: invalid input, unsupported language/model, etc.
+            response_struct["status-code"] = HTTPStatus.BAD_REQUEST
+            response_struct["message"] = str(e)
+        except Exception as e:
+            # Server errors: model failures, configuration issues, etc.
+            response_struct["status-code"] = HTTPStatus.INTERNAL_SERVER_ERROR
+            response_struct["message"] = f"Internal Server Error: {str(e)}"
 
-        return PredictionResponse(
-            results=results, model_used=request.model_type, language=request.language
-        )
+        return response_struct
 
-    except InvalidRequestError as e:
-        # Client-side input errors with helpful details
-        raise HTTPException(status_code=400, detail={"error": e.message, **(e.details or {})})
-    except ValueError as e:
-        # Generic validation errors
-        raise HTTPException(status_code=400, detail=str(e))
-    except KeyError as e:
-        # Configuration errors
-        raise HTTPException(status_code=500, detail=str(e))
-    except Exception as e:
-        # Generic errors
-        logger.error(f"Unhandled error in predict: {e}")
-        raise HTTPException(status_code=500, detail=f"Internal error: {str(e)}")
+    return wrap
 
 
 
+
+# ---------------------------------------------------------------------------
+# API Endpoints
+# ---------------------------------------------------------------------------
+
+@app.get("/models", tags=["Info"])
+@construct_response
+async def _get_models(request: Request) -> Dict[str, Any]:
+    """Retrieve the list of available ML models grouped by language.
+
+    Returns:
+        Dict containing:
+        - status-code: HTTP 200 on success
+        - message: Status description
+        - data: Dict mapping languages to available model types
+
+    Example Response:
+        {
+            "java": ["catboost"],
+            "python": ["catboost"],
+            "pharo": ["catboost"]
+        }
+    """
+    data = controller.get_models_info()
+    return {
+        "status-code": HTTPStatus.OK,
+        "message": "Available models retrieved",
+        "data": data
+    }
+
+
+@app.get("/languages", tags=["Info"])
+@construct_response
+async def _get_languages(request: Request) -> Dict[str, Any]:
+    """Retrieve the list of supported programming languages.
+
+    Returns the programming languages for which code comment classification
+    is available. Each language has its own trained model.
+
+    Returns:
+        Dict containing:
+        - status-code: HTTP 200 on success
+        - message: Status description
+        - data: Dict with "languages" key containing list of supported languages
+
+    Example Response:
+        {
+            "languages": ["java", "python", "pharo"]
+        }
+    """
+    data = {"languages": config.LANGUAGES}
+    return {
+        "status-code": HTTPStatus.OK,
+        "message": "Supported languages retrieved",
+        "data": data
+    }
+
+
+@app.post("/predict", tags=["Prediction"])
+@construct_response
+async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, Any]:
+    """Classify code comments using multi-label classification.
+
+    This endpoint performs ML inference to classify code comments into
+    multiple categories.
+
+    Args:
+        request: The FastAPI request object
+        payload: PredictionRequest containing:
+            - texts: List of code comments to classify
+            - language: Programming language ("java", "python", "pharo")
+            - model_type: Model to use (default: "catboost")
+
+    Returns:
+        Dict containing:
+        - status-code: HTTP 200 on success, 400 on invalid input, 500 on error
+        - message: Status description
+        - data: Dict with model_used, language, and results list
+
+    Example Request:
+        POST /predict
+        {
+            "texts": ["This method calculates fibonacci", "this is a deprecated function"],
+            "language": "java",
+            "model_type": "catboost"
+        }
+
+    Example Response:
+        {
+            "results": [
+                {"text": "This method calculates fibonacci", "labels": ["summary"]},
+                {"text": "this is a deprecated function", "labels": ["deprecation"]}
+            ]
+        }
+    """
+    loop = asyncio.get_event_loop()
+    results = await loop.run_in_executor(
+        _executor,
+        controller.predict,
+        payload.texts,
+        payload.language,
+        payload.model_type
+    )
+
+    return {
+        "status-code": HTTPStatus.OK,
+        "message": "Prediction successful",
+        "data": {
+            "model_used": payload.model_type,
+            "language": payload.language,
+            "results": results
+        }
+    }
+
+
+# ---------------------------------------------------------------------------
+# Entry Point
+# ---------------------------------------------------------------------------
 if __name__ == "__main__":
     import uvicorn
-
     uvicorn.run(app, host="0.0.0.0", port=9000)
