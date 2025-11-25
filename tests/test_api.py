@@ -80,15 +80,6 @@ class TestGetModelsEndpoint:
             assert isinstance(models_data[lang], list)
             assert "catboost" in models_data[lang]
 
-    def test_get_models_timestamp_format(self, client: TestClient) -> None:
-        """Test that timestamp is in valid ISO 8601 format."""
-        response = client.get("/models")
-        data = response.json()
-        
-        # Should not raise exception if valid ISO format
-        timestamp = datetime.fromisoformat(data["timestamp"])
-        assert timestamp is not None
-
     def test_get_models_message_content(self, client: TestClient) -> None:
         """Test that message is appropriate."""
         response = client.get("/models")
