@@ -66,7 +66,8 @@ OPTUNA_CROSS_VALIDATION_FOLDS = 2
 OPTUNA_TRIALS = 1
 SEED = 42
 SENTENCE_TRANSFORMER_MODELS = {
-    "paraphrase-MiniLM-L3-v2": "sentence-transformers/paraphrase-MiniLM-L3-v2",
+    # "paraphrase-MiniLM-L3-v2": "sentence-transformers/paraphrase-MiniLM-L3-v2",
+    "paraphrase-MiniLM-L6-v2": "sentence-transformers/paraphrase-MiniLM-L6-v2",
 }
 
 # If tqdm is installed, configure loguru with tqdm.write
