@@ -52,9 +52,9 @@ stages:
     outs:
     - path: models/
       hash: md5
-      md5: cd8df180949d96232d5dd2c354a7bee8.dir
-      size: 487790925
-      nfiles: 11
+      md5: e2f9c0344051c1f452ea8742c7f1575e.dir
+      size: 487787191
+      nfiles: 9
   evaluate:
     cmd: uv run nygaardcodecommentclassification/modeling/predict.py
     deps:
