@@ -522,7 +522,7 @@ class TestRunModelByLang:
                 model_info["path"],
                 "java",
                 "embeddings",
-                embedding_model="models/{lang}/sentence_transformers/paraphrase-MiniLM-L3-v2/model.pkl",
+                embedding_model="models/{lang}/sentence_transformers/paraphrase-MiniLM-L6-v2/model.pkl",
                 model_type="catboost",
             )
 

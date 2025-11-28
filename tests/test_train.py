@@ -241,8 +241,8 @@ class TestTrainSentenceTransformer:
         # but we're verifying load_dataset was called correctly
         train.train_sentence_transformer(
             "java",
-            "paraphrase-MiniLM-L3-v2",
-            "sentence-transformers/paraphrase-MiniLM-L3-v2",
+            "paraphrase-MiniLM-L6-v2",
+            "sentence-transformers/paraphrase-MiniLM-L6-v2",
         )
 
         # Verify dataset was attempted to be loaded
