@@ -28,7 +28,7 @@ stages:
     outs:
     - path: data/processed
       hash: md5
-      md5: cb53394c4900a00bbd1fe0b7dc130bd1.dir
+      md5: df1655aab3ca886cdc461f05bda09d84.dir
       size: 13831888
       nfiles: 12
   train:
@@ -42,42 +42,41 @@ stages:
       nfiles: 6
     - path: data/processed
       hash: md5
-      md5: cb53394c4900a00bbd1fe0b7dc130bd1.dir
+      md5: df1655aab3ca886cdc461f05bda09d84.dir
       size: 13831888
       nfiles: 12
     - path: nygaardcodecommentclassification/modeling/train.py
       hash: md5
-      md5: 9614980a218833c9dbf3b33d8bb54a07
-      size: 14220
+      md5: 452512bc9bf7bdb02e17d42eee95aa17
+      size: 13547
     outs:
     - path: models/
       hash: md5
-      md5: fcda1911afe0e8bf7d878bcb2af4f56f.dir
-      size: 213477923
-      nfiles: 6
+      md5: cd8df180949d96232d5dd2c354a7bee8.dir
+      size: 487790925
+      nfiles: 11
   evaluate:
-    cmd: uv run nygaardcodecommentclassification/modeling/predict.py --input-dir
-      raw
+    cmd: uv run nygaardcodecommentclassification/modeling/predict.py
     deps:
     - path: models/java
       hash: md5
-      md5: 3c8c7f921f315099232511f648223115.dir
-      size: 71340955
-      nfiles: 2
+      md5: b706a89d70d8ac6fa7c6e8d89030325f.dir
+      size: 162792218
+      nfiles: 3
     - path: models/pharo
       hash: md5
-      md5: 2eefd7f3af2ff4e3e1438a307ac5154f.dir
-      size: 71158982
-      nfiles: 2
+      md5: 9017e5076555fcd35f599f4abb4ccb1b.dir
+      size: 162587008
+      nfiles: 3
     - path: models/python
       hash: md5
-      md5: 88389f1314f51053a938f63d4c707610.dir
-      size: 70977986
-      nfiles: 2
+      md5: 8329ea90502913bbd7e055cb9bc329b5.dir
+      size: 162407965
+      nfiles: 3
     - path: nygaardcodecommentclassification/modeling/predict.py
       hash: md5
-      md5: 5bf6908f67d84e6a4908e2c833a7efa8
-      size: 22384
+      md5: 96f5dd6aaa2671d15feb2e7310b78d22
+      size: 24105
   clean_data:
     cmd: uv run nygaardcodecommentclassification/dataset.py clean
     deps:
