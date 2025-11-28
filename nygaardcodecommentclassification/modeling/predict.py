@@ -277,6 +277,9 @@ def run_model_by_lang(
     logger.info(f"Loaded {y_true.shape[1]} test samples for {lang}")
 
     if model_type == "catboost":
+        if embedding_model is None:
+            logger.error("Embedding model path must be provided for CatBoost models.")
+            return None
         model = joblib.load(model_path)
         try:
             if hasattr(model, "estimators_") and len(model.estimators_) > 0:
@@ -324,7 +327,7 @@ def run_model_by_lang(
                     embedder = joblib.load(embedding_model)
                 except Exception as e:
                     logger.error(f"Failed to load embedding model from {embedding_model}: {e}")
-                    return None, None, None, None
+                    return None
             else:
                 logger.info(f"Loading model from HuggingFace: {embedder_name}")
                 embedder = SetFitModel.from_pretrained(embedder_name)

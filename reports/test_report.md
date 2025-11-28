@@ -1,6 +1,6 @@
 # Test Report - Milestone 3-4
 
-> **Version:** 2.0  
+> **Version:** 2.1
 > **Updated:** 2025-11-25
 
 ---
@@ -8,9 +8,9 @@
 ## Executive Summary
 
 ### Tests Key Metrics (Updated)
-- **Executed:** 291 (was 222)
-- **<span style='color:green'>Passed</span>:** 266 (91.4% - was 88.7%)
-- **<span style='color:red'>Failed</span>:** 25 (8.6% - was 11.3%)
+- **Executed:** 293
+- **<span style='color:green'>Passed</span>:** 266
+- **<span style='color:red'>Failed</span>:** 25
 
 
 ---
