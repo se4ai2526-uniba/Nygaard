@@ -33,36 +33,6 @@ if torch.cuda.is_available():
 logger = logging.getLogger(__name__)
 
 
-def apply_raw_data_cleaning(data_list: List[str], lang: str, input_dir: str) -> List[str]:
-    """Apply minimal cleaning to raw inputs to match cleaned processing.
-
-    For raw inputs, normalizes whitespace in `combo` values and, for Java,
-    removes the trailing `.java` extension so predictions are consistent with
-    the cleaned pipeline.
-
-    Args:
-        data_list: Sequence of raw `combo` strings.
-        lang: Language key (e.g., ``"java"``).
-        input_dir: Input directory alias (``"raw"`` or ``"clean"``).
-
-    Returns:
-        A list of cleaned `combo` strings.
-    """
-    if input_dir != "raw":
-        return data_list
-
-    cleaned_data = []
-    for item in data_list:
-        # Apply whitespace cleaning
-        item = clean_combo_whitespace_single(item)
-        # Apply Java extension removal
-        if lang == "java":
-            item = remove_java_extension_single(item)
-        cleaned_data.append(item)
-
-    return cleaned_data
-
-
 def discover_models() -> List[Dict[str, Any]]:
     """Discover trained models on disk.
 
@@ -205,16 +175,21 @@ def profiler_prediction(
     model: Any,
     data: Any,
     feature_type: str,
+    lang: str,
     iterations: int = 10,
     embedder: Optional[SetFitModel] = None,
     vectorizer: Optional[Any] = None,
 ) -> Tuple[np.ndarray, float, float]:
     """Profile prediction runtime and FLOPs for a model/feature setup.
 
+    Applies preprocessing (whitespace cleaning, Java extension removal) to each
+    row during the timed loop to simulate real inference conditions.
+
     Args:
         model: The trained model or callable used for prediction.
-        data: Input texts or features for prediction.
+        data: Input texts or features for prediction (raw, unprocessed).
         feature_type: Feature family (e.g., ``"embeddings"`` or ``"sentence_transformer"``).
+        lang: Language key (e.g., ``"java"``).
         iterations: Number of warm/repeat iterations to profile.
         embedder: Optional encoder used when ``feature_type == "embeddings"``.
         vectorizer: Reserved for alternative feature types (unused here).
@@ -223,18 +198,23 @@ def profiler_prediction(
         Tuple ``(y_pred, runtime, gflops)`` with predictions, total runtime (s),
         and profiled GFLOPs across all iterations.
     """
-    prepared_data = None
     with torch.profiler.profile(with_flops=True) as p:
         begin = time.time()
         for _ in range(iterations):
+            # Apply preprocessing to each row
+            cleaned_data = []
+            for item in data:
+                item = clean_combo_whitespace_single(item)
+                if lang == "java":
+                    item = remove_java_extension_single(item)
+                cleaned_data.append(item)
+
             if feature_type == "embeddings":
                 if embedder is None:
                     raise ValueError("Embedder is required for embeddings feature type")
-                if prepared_data is None:
-                    prepared_data = embedder.encode(data, show_progress_bar=False)
+                prepared_data = embedder.encode(cleaned_data, show_progress_bar=False)
             else:
-                if prepared_data is None:
-                    prepared_data = data
+                prepared_data = cleaned_data
 
             if feature_type in config.FEATURE_TYPES:
                 y_pred = model.predict(prepared_data)
@@ -244,7 +224,7 @@ def profiler_prediction(
                 y_pred = np.asarray(y_pred).T
         runtime = time.time() - begin
     gflops = sum(k.flops for k in p.key_averages()) / 1e9
-    return y_pred, runtime, gflops  # , prepared_data
+    return y_pred, runtime, gflops
 
 
 def run_model_by_lang(
@@ -252,6 +232,7 @@ def run_model_by_lang(
     model_path: Any,
     lang: str,
     feature_type: str,
+    embedding_model: str,
     model_type: str,
     input_dir: str = "raw",
 ) -> Tuple[float, List[Dict[str, Any]], float, float]:
@@ -262,6 +243,7 @@ def run_model_by_lang(
         model_path: Path to the serialized model on disk.
         lang: Language key (``"java"``, ``"python"``, or ``"pharo"``).
         feature_type: Feature family (e.g., ``"embeddings"`` or ``"sentence_transformer"``).
+        embedding_model: Path to the embedding model (for CatBoost with embeddings).
         model_type: Model family (``"catboost"`` or ``"sentence_transformer"``).
         input_dir: Input directory alias (``"raw"`` or ``"clean"``).
 
@@ -281,12 +263,18 @@ def run_model_by_lang(
 
     logger.info(f"Evaluating model: {lang} - {feature_type} - {model_type}")
     logger.info(f"Using input directory: {data_dir}")
-    # Load test labels
-    labels_path = config.PROCESSED_DATA_DIR / f"labels_{lang}_test.npy"
-    if not labels_path.exists():
-        logger.error(f"Labels not found: {labels_path}")
+
+    # Load test labels directly from parquet to ensure alignment with test data
+    test_parquet_path = data_dir / f"{lang}_test-{file_suffix}.parquet"
+    if not test_parquet_path.exists():
+        logger.error(f"Test parquet not found: {test_parquet_path}")
         return None
-    y_true = np.load(labels_path).T
+
+    import pandas as pd
+
+    df_test = pd.read_parquet(test_parquet_path)
+    y_true = np.vstack(df_test["labels"].values).T
+    logger.info(f"Loaded {y_true.shape[1]} test samples for {lang}")
 
     if model_type == "catboost":
         model = joblib.load(model_path)
@@ -328,14 +316,24 @@ def run_model_by_lang(
         embedder = None
         data_input = None
         if feature_type == "embeddings":
-            embedder = SetFitModel.from_pretrained(f"NLBSE/nlbse26_{lang}")
+            embedder_name = embedding_model.format(lang=lang)
+            # Check if it's a local .pkl file or a HuggingFace model
+            if model_path.exists() and embedder_name.endswith(".pkl"):
+                logger.info(f"Loading local model from: {embedding_model}")
+                try:
+                    embedder = joblib.load(embedding_model)
+                except Exception as e:
+                    logger.error(f"Failed to load embedding model from {embedding_model}: {e}")
+                    return None, None, None, None
+            else:
+                logger.info(f"Loading model from HuggingFace: {embedder_name}")
+                embedder = SetFitModel.from_pretrained(embedder_name)
+
             ds = load_dataset(
                 "parquet",
                 data_files={f"{lang}_test": str(data_dir / f"{lang}_test-{file_suffix}.parquet")},
             )
             data_input = ds[f"{lang}_test"][:]["combo"]
-            # Apply cleaning if using raw data
-            data_input = apply_raw_data_cleaning(data_input, lang, input_dir)
         else:
             logger.error(f"Unknown feature type: {feature_type}")
             return
@@ -344,6 +342,7 @@ def run_model_by_lang(
             model,
             data_input,
             feature_type,
+            lang=lang,
             embedder=embedder,
             vectorizer=vectorizer,
         )
@@ -395,8 +394,9 @@ def run_model_by_lang(
 
         y_pred, runtime, gflops = profiler_prediction(
             model,
-            apply_raw_data_cleaning(ds[f"{lang}_test"][:]["combo"], lang, input_dir),
+            ds[f"{lang}_test"][:]["combo"],
             feature_type="sentence_transformer",
+            lang=lang,
             iterations=10,
         )
         category_scores, f1_mean = compute_model_scores(y_true, y_pred, lang)
@@ -408,11 +408,12 @@ def run_model_by_lang(
     return gflops, category_scores, f1_mean, runtime
 
 
-def main(input_dir: str = "raw") -> None:
+def main(input_dir: str = "raw", embedding_model: str = None) -> None:
     """Evaluate trained models and log metrics/artifacts to MLflow.
 
     Args:
         input_dir: Input directory alias: ``"raw"`` (default) or ``"clean"``.
+        embedding_model: Path to the embedding model for CatBoost with embeddings.
 
     Returns:
         None. Logs metrics to MLflow and prints summary statistics.
@@ -483,7 +484,13 @@ def main(input_dir: str = "raw") -> None:
                     continue
                 model_path = model_info["path"]
                 gflops, category_scores, f1_mean, runtime = run_model_by_lang(
-                    model_info, model_path, lang, feature_type, model_type, input_dir=input_dir
+                    model_info,
+                    model_path,
+                    lang,
+                    feature_type,
+                    embedding_model=embedding_model.format(lang=lang),
+                    model_type=model_type,
+                    input_dir=input_dir,
                 )
                 if gflops is None or category_scores is None or f1_mean is None or runtime is None:
                     logger.warning(
@@ -493,7 +500,7 @@ def main(input_dir: str = "raw") -> None:
                 total_flops += gflops
                 total_time += runtime
                 scores.extend(category_scores)
-                # run_scores.extend(category_scores)
+
                 language_metrics[lang]["f1"] = f1_mean
                 language_metrics[lang]["time"] = runtime
                 language_metrics[lang]["flops"] = gflops
@@ -566,6 +573,12 @@ if __name__ == "__main__":
         default="raw",
         help="Input directory: 'raw' for raw data (default) or 'clean' for cleaned data.",
     )
+    parser.add_argument(
+        "--embedding-model",
+        type=str,
+        default="models/{lang}/sentence_transformers/paraphrase-MiniLM-L6-v2/model.pkl",
+        help="Path to the embedding model for CatBoost with embeddings.",
+    )
     args = parser.parse_args()
 
-    main(input_dir=args.input_dir)
+    main(input_dir=args.input_dir, embedding_model=args.embedding_model)
