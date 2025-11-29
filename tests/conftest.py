@@ -328,7 +328,7 @@ def sample_trained_models(request: FixtureRequest, temp_models_dir: Path) -> Pat
     Parametrized by a list of dicts, each specifying:
     - lang: language (java, python, pharo)
     - type: model type (catboost or sentence_transformer)
-    - model_name: only for sentence_transformer (e.g., 'paraphrase-MiniLM-L3-v2')
+    - model_name: only for sentence_transformer (e.g., 'paraphrase-MiniLM-L6-v2')
 
     Creates the directory structure and touches the file.
     """
@@ -344,7 +344,7 @@ def sample_trained_models(request: FixtureRequest, temp_models_dir: Path) -> Pat
             model_path = model_dir / "catboost.pkl"
         elif model_type == "sentence_transformer":
             # Crea Sentence Transformer: models/[lang]/sentence_transformers/[model_name]/model.pkl
-            model_name = item.get("model_name", "paraphrase-MiniLM-L3-v2")
+            model_name = item.get("model_name", "paraphrase-MiniLM-L6-v2")
             model_dir = temp_models_dir / lang / "sentence_transformers" / model_name
             model_path = model_dir / "model.pkl"
         else:
@@ -623,7 +623,7 @@ def java_st_model() -> Any:
         config.MODELS_DIR
         / "java"
         / "sentence_transformers"
-        / "paraphrase-MiniLM-L3-v2"
+        / "paraphrase-MiniLM-L6-v2"
         / "model.pkl"
     )
     if not model_path.exists():
@@ -645,7 +645,7 @@ def python_st_model() -> Any:
         config.MODELS_DIR
         / "python"
         / "sentence_transformers"
-        / "paraphrase-MiniLM-L3-v2"
+        / "paraphrase-MiniLM-L6-v2"
         / "model.pkl"
     )
     if not model_path.exists():
@@ -667,7 +667,7 @@ def pharo_st_model() -> Any:
         config.MODELS_DIR
         / "pharo"
         / "sentence_transformers"
-        / "paraphrase-MiniLM-L3-v2"
+        / "paraphrase-MiniLM-L6-v2"
         / "model.pkl"
     )
     if not model_path.exists():

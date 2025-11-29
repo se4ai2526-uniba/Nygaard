@@ -1,16 +1,16 @@
 # Test Report - Milestone 3-4
 
-> **Version:** 2.0  
-> **Updated:** 2025-11-25
+> **Version:** 2.2
+> **Updated:** 2025-11-29
 
 ---
 
 ## Executive Summary
 
 ### Tests Key Metrics (Updated)
-- **Executed:** 291 (was 222)
-- **<span style='color:green'>Passed</span>:** 266 (91.4% - was 88.7%)
-- **<span style='color:red'>Failed</span>:** 25 (8.6% - was 11.3%)
+- **Executed:** 293
+- **<span style='color:green'>Passed</span>:** 271
+- **<span style='color:red'>Failed</span>:** 22
 
 
 ---
@@ -91,7 +91,7 @@
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
-| frequent_character_substrings | Test for frequent character-level substrings in datasets (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (1/6) | Java datasets: ".java" appears in 99.98% of samples. May create spurious features. | Remove file extensions in preprocessing | **<span style='color:green'>YES</span>** |
+| frequent_character_substrings | Test for frequent character-level substrings in datasets (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (2/6) | Java Train: 3 frequent character substrings, Java Test: 2 frequent character substrings. May create spurious features. | Remove file extensions in preprocessing | **<span style='color:green'>YES</span>** |
 | special_characters_in_combo | Test for special/unusual characters in 'combo' column (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (1/6) | Java Train: Found 1 sample with em-dash (—) Unicode character. Minimal risk. | Add Unicode normalization in cleaning pipeline | **<span style='color:red'>NO</span>** |
 | excessive_whitespace | Test for excessive or unusual whitespace patterns (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (2/6) | Java Train: 3467 samples with whitespace issues, Java Test: 436 samples. Issues include multiple spaces, mixed tabs/spaces, leading/trailing whitespace. | Add whitespace normalization in preprocessing pipeline | **<span style='color:green'>YES</span>** |
 
@@ -261,15 +261,15 @@
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
-| minimum_functionality_java_st | Test Java ST model: "function that takes an array and return the maximum value" | **<span style='color:red'>FAILED</span>** | Model predictions don't match expected labels. | Re-train model | **<span style='color:red'>NO</span>** |
-| minimum_functionality_java_st | Test Java ST model: "This method is deprecated and should not be used" | **<span style='color:red'>FAILED</span>** | Model doesn't recognize deprecation comments correctly. | Re-train model  | **<span style='color:red'>NO</span>** |
-| minimum_functionality_java_st | Test Java ST model: "test that we can start with namenodes on the same cluster" | **<span style='color:red'>FAILED</span>** | Pattern of failures on Java ST. | Re-train model | **<span style='color:red'>NO</span>** |
-| minimum_functionality_python_st | Test Python ST model: "Param: An int used as a counter" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
-| minimum_functionality_python_st | Test Python ST model: "Use this class if you want to serialize objects to JSON format" | **<span style='color:red'>FAILED</span>** | Python ST has problems on "Usage" type comments. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_java_st | Test Java ST model: "function that takes an array and return the maximum value" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| minimum_functionality_java_st | Test Java ST model: "This method is deprecated and should not be used" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| minimum_functionality_java_st | Test Java ST model: "test that we can start with namenodes on the same cluster" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| minimum_functionality_python_st | Test Python ST model: "Param: An int used as a counter" | **<span style='color:red'>FAILED</span>** | Predictions do not match expected labels. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_python_st | Test Python ST model: "Use this class if you want to serialize objects to JSON format" | **<span style='color:red'>FAILED</span>** | Predictions do not match expected labels. | Re-train model | **<span style='color:red'>NO</span>** |
 | minimum_functionality_python_st | Test Python ST model: "response from being loaded in a frame in any site, set the frame" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
-| minimum_functionality_pharo_st | Test Pharo ST model: "This example shows how to use" | **<span style='color:red'>FAILED</span>** | Pharo ST has problems on "Example" type comments. | Re-train model | **<span style='color:red'>NO</span>** |
-| minimum_functionality_pharo_st | Test Pharo ST model: "i allow elements to optimize working with children for different cases" | **<span style='color:red'>FAILED</span>** | Pattern repeated on Pharo ST. | Re-train model | **<span style='color:red'>NO</span>** |
-| minimum_functionality_pharo_st | Test Pharo ST model: "then i execute those methods with the example as a receiver" | **<span style='color:red'>FAILED</span>** | 3/3 tests failed for Pharo ST. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_pharo_st | Test Pharo ST model: "This example shows how to use" | **<span style='color:red'>FAILED</span>** | Predictions do not match expected labels. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_pharo_st | Test Pharo ST model: "i allow elements to optimize working with children for different cases" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| minimum_functionality_pharo_st | Test Pharo ST model: "then i execute those methods with the example as a receiver" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 
 ### <span style='color:orange'>TestInvarianceCatBoost</span>
 
@@ -293,7 +293,7 @@
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
-| directional_add_keyword | Test Java: adding "@deprecated" increases deprecation label probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| directional_add_keyword | Test Java: adding "@deprecated" increases deprecation label probability | **<span style='color:red'>FAILED</span>** | The predictions after deprecation index changed unexpectedly. | Re-train model | **<span style='color:red'>NO</span>** |
 | directional_add_keyword | Test Python: adding "If you want to:" increases DevelopmentNotes probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 | directional_add_keyword | Test Pharo: adding "example" increases Example label probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 
@@ -302,8 +302,8 @@
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
 | directional_add_keyword_st | Test Java ST: adding "@deprecated" increases deprecation probability | **<span style='color:green'>PASSED</span>** | Java ST responds correctly to this keyword. | - | - |
-| directional_add_keyword_st | Test Python ST: adding "DevelopmentNotes" increases corresponding probability | **<span style='color:red'>FAILED</span>** | Model doesn't respond correctly to "DevelopmentNotes" keyword. | Re-train model | **<span style='color:red'>NO</span>** |
-| directional_add_keyword_st | Test Pharo ST: adding "Example" increases Example label probability | **<span style='color:red'>FAILED</span>** | Model doesn't respond correctly to "Example" keyword. Consistent with minimum functionality failures. | Re-train model | **<span style='color:red'>NO</span>** |
+| directional_add_keyword_st | Test Python ST: adding "DevelopmentNotes" increases corresponding probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| directional_add_keyword_st | Test Pharo ST: adding "Example" increases Example label probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 
 ---
 

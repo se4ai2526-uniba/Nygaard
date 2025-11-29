@@ -224,10 +224,7 @@ def train_sentence_transformer(
     train_texts = train_dataset[f"{lang}_train"]["combo"]
     train_labels = train_dataset[f"{lang}_train"]["labels"]
 
-    train_texts_split, val_texts, train_labels_split, val_labels = train_test_split(
-        train_texts, train_labels, test_size=0.9, random_state=config.SEED
-    )
-    logger.info(f"Train/Val split for {lang}: {len(train_texts_split)} / {len(val_texts)}")
+    logger.info(f"Train split for {lang}: {len(train_texts)} samples")
     experiment_name = f"nygaard_training_{lang}_sentence_transformer_{model_name}"
     try:
         mlflow.create_experiment(experiment_name)
@@ -250,50 +247,38 @@ def train_sentence_transformer(
         mlflow.log_param("base_model", model_path_hf)
         mlflow.log_param("model_name", model_name)
         mlflow.log_param("loss_function", "CosineSimilarityLoss")
-        mlflow.log_param("train_samples", len(train_texts_split))
-        mlflow.log_param("val_samples", len(val_texts))
+        mlflow.log_param("train_samples", len(train_texts))
 
         try:
             training_args = TrainingArguments(
-                num_epochs=1,
-                batch_size=4,
-                num_iterations=1,
-                output_dir=str(config.MODELS_DIR / lang / "sentence_transformers" / model_name),
+                num_epochs=5 if lang == "java" else 10,
+                batch_size=32,
+                num_iterations=20,
+                output_dir=f"../models/{lang}/sentence_transformers_cleaned",
                 save_strategy="no",
                 report_to="mlflow",
                 seed=config.SEED,
             )
             train_dict = {
-                "text": list(train_texts_split),
+                "text": list(train_texts),
                 "label": [
                     list(label) if isinstance(label, (list, np.ndarray)) else label
-                    for label in train_labels_split
-                ],
-            }
-            val_dict = {
-                "text": list(val_texts),
-                "label": [
-                    list(label) if isinstance(label, (list, np.ndarray)) else label
-                    for label in val_labels
+                    for label in train_labels
                 ],
             }
 
             from datasets import Dataset
 
             train_hf_dataset = Dataset.from_dict(train_dict)
-            val_hf_dataset = Dataset.from_dict(val_dict)
             trainer = Trainer(
                 model=st_model,
                 args=training_args,
                 train_dataset=train_hf_dataset,
-                eval_dataset=val_hf_dataset,
                 column_mapping={"text": "text", "label": "label"},
             )
 
             logger.info(f"Training {model_name} for {lang}...")
-            logger.info(
-                f"Dataset size - Train: {len(train_hf_dataset)}, Val: {len(val_hf_dataset)}"
-            )
+            logger.info(f"Dataset size - Train: {len(train_hf_dataset)} samples")
             trainer.train()
             try:
                 mlflow.sklearn.log_model(
