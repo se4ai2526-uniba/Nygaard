@@ -111,6 +111,8 @@ The dataset undergoes a standardized cleaning pipeline:
 6. **Remove Java Extensions:** Strip `.java` file extensions (Java only)
 7. **Final Deduplication:** Remove any duplicates created by previous steps
 
+The steps 2, 3, 4, and 7 were applied only to the training set.
+
 ---
 
 ## Uses
