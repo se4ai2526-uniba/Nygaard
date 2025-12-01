@@ -2,71 +2,25 @@
 
 This module handles the low-level ML operations including:
 - Model loading and storage via ModelRegistry
-- Custom unpickling for cross-device tensor loading
 - Inference execution via ModelPredictor
 
 Architecture:
-    - AdaptiveUnpickler: Handles device-agnostic model loading
     - ModelRegistry: Central storage for loaded models with lazy loading
     - ModelPredictor: Executes inference using registered models
-
-Device Support:
-    Automatically detects and uses CUDA if available, otherwise falls back to CPU.
 """
 
-import io
 import logging
 from pathlib import Path
-import pickle
 from typing import Any, Dict, List, Optional
 
 import joblib
 import numpy as np
-from setfit import SetFitModel
 import torch
 
 from nygaardcodecommentclassification import config
 
 # Configure module logger
 logger = logging.getLogger("models")
-
-# Automatically select the best available device (GPU if available, else CPU)
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-
-
-class AdaptiveUnpickler(pickle.Unpickler):
-    """Custom unpickler that loads PyTorch tensors on the correct device.
-
-    When loading pickled models that contain PyTorch tensors, this unpickler
-    ensures tensors are loaded on the currently available device (CUDA or CPU),
-    regardless of where they were originally saved.
-
-    This is essential for portability: models trained on GPU can be loaded
-    on CPU-only machines and vice versa.
-
-    Example:
-        ```python
-        with open("model.pkl", "rb") as f:
-            unpickler = AdaptiveUnpickler(f)
-            model = unpickler.load()
-        ```
-    """
-
-    def find_class(self, module: str, name: str) -> Any:
-        """Override class lookup to redirect tensor loading to the correct device.
-
-        Args:
-            module: The module name where the class is defined
-            name: The class name to look up
-
-        Returns:
-            The class or a wrapper function for device-agnostic tensor loading
-        """
-        # Intercept PyTorch tensor loading to ensure correct device placement
-        if module == "torch.storage" and name == "_load_from_bytes":
-            # Return a lambda that loads tensors on the target device
-            return lambda b: torch.load(io.BytesIO(b), map_location=DEVICE)
-        return super().find_class(module, name)
 
 
 class ModelRegistry:
@@ -148,10 +102,18 @@ class ModelRegistry:
 
                         # For embedding features, load the sentence transformer
                         if feature_dir.name == "embeddings":
-                            # Load language-specific embedder from Hugging Face
-                            embedder_name = f"models/{lang}/sentence_transformers/paraphrase-MiniLM-L6-v2/model.pkl"
-                            embedder = SetFitModel.from_pretrained(embedder_name)
-                            logger.info("Loaded embedder %s for %s", embedder_name, lang)
+                            # Load language-specific embedder from local path
+                            embedder_path = (
+                                lang_dir
+                                / "sentence_transformers"
+                                / "paraphrase-MiniLM-L6-v2"
+                                / "model.pkl"
+                            )
+                            if embedder_path.exists():
+                                embedder = joblib.load(embedder_path)
+                                logger.info("Loaded embedder from %s for %s", embedder_path, lang)
+                            else:
+                                logger.warning("Embedder not found at %s", embedder_path)
 
                         # Register the model with its metadata
                         self._registry[lang]["catboost"] = {
