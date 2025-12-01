@@ -106,9 +106,10 @@ The dataset undergoes a standardized cleaning pipeline:
 1. **Squash Conflicting Labels:** Merge multi-label targets for duplicate comments using logical OR
 2. **Remove Duplicates:** Drop remaining duplicate records
 3. **Remove Short Comments:** Filter comments shorter than 5 characters
-4. **Clean Whitespace:** Normalize whitespace and newlines in comments
-5. **Remove Java Extensions:** Strip `.java` file extensions (Java only)
-6. **Final Deduplication:** Remove any duplicates created by previous steps
+4. **Remove Short Combo:** Filter combo strings shorter than 10 characters
+5. **Clean Whitespace:** Normalize whitespace and newlines in comments
+6. **Remove Java Extensions:** Strip `.java` file extensions (Java only)
+7. **Final Deduplication:** Remove any duplicates created by previous steps
 
 ---
 
