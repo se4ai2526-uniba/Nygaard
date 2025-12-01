@@ -16,14 +16,14 @@ Device Support:
 
 import io
 import logging
-import pickle
 from pathlib import Path
+import pickle
 from typing import Any, Dict, List, Optional
 
 import joblib
 import numpy as np
-import torch
 from setfit import SetFitModel
+import torch
 
 from nygaardcodecommentclassification import config
 
@@ -149,11 +149,9 @@ class ModelRegistry:
                         # For embedding features, load the sentence transformer
                         if feature_dir.name == "embeddings":
                             # Load language-specific embedder from Hugging Face
-                            embedder_name = f"NLBSE/nlbse26_{lang}"
+                            embedder_name = f"models/{lang}/sentence_transformers/paraphrase-MiniLM-L6-v2/model.pkl"
                             embedder = SetFitModel.from_pretrained(embedder_name)
-                            logger.info(
-                                "Loaded embedder %s for %s", embedder_name, lang
-                            )
+                            logger.info("Loaded embedder %s for %s", embedder_name, lang)
 
                         # Register the model with its metadata
                         self._registry[lang]["catboost"] = {
@@ -164,9 +162,7 @@ class ModelRegistry:
                         logger.info("Loaded CatBoost model for %s", lang)
 
                     except Exception as e:
-                        logger.error(
-                            "Error loading CatBoost for %s: %s", lang, e
-                        )
+                        logger.error("Error loading CatBoost for %s: %s", lang, e)
 
     def get_model(self, language: str, model_type: str) -> Optional[Dict[str, Any]]:
         """Retrieve a loaded model entry by language and type.
@@ -227,12 +223,7 @@ class ModelPredictor:
         """
         self.registry = model_registry
 
-    def predict(
-        self,
-        texts: List[str],
-        language: str,
-        model_type: str
-    ) -> np.ndarray:
+    def predict(self, texts: List[str], language: str, model_type: str) -> np.ndarray:
         """Execute prediction on a list of texts.
 
         This method handles the full inference pipeline:
@@ -257,9 +248,7 @@ class ModelPredictor:
         # Retrieve model entry from registry
         model_entry = self.registry.get_model(language, model_type)
         if not model_entry or "model" not in model_entry:
-            raise ValueError(
-                f"Model {model_type} not available for {language}"
-            )
+            raise ValueError(f"Model {model_type} not available for {language}")
 
         model = model_entry["model"]
 
@@ -269,9 +258,7 @@ class ModelPredictor:
                 # Generate embeddings using the SetFit sentence transformer
                 embedder = model_entry.get("embedder")
                 if embedder is None:
-                    raise ValueError(
-                        f"Embedder not loaded for {language}"
-                    )
+                    raise ValueError(f"Embedder not loaded for {language}")
 
                 # Encode texts to dense embeddings (no progress bar for API use)
                 embeddings = embedder.encode(texts, show_progress_bar=False)
