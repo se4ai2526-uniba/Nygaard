@@ -1,15 +1,17 @@
-# Test Report - Milestone 3
+# Test Report - Milestone 3-4
 
-> **Version:** 1.0  
+> **Version:** 2.2
+> **Updated:** 2025-11-29
 
 ---
 
 ## Executive Summary
 
-### Tests Key Metrics
-- **Executed:** 222
-- **<span style='color:green'>Passed</span>:** 197 (88.7%)
-- **<span style='color:red'>Failed</span>:** 25 (11.3%)
+### Tests Key Metrics (Updated)
+- **Executed:** 293
+- **<span style='color:green'>Passed</span>:** 271
+- **<span style='color:red'>Failed</span>:** 22
+
 
 ---
 
@@ -53,7 +55,7 @@
 |-----------|---------|--------|----------------------|-------------------|----------|
 | no_null_comments | Verify 'combo' column has no null values (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
 | no_empty_comments | Verify 'combo' column has no empty strings (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
-| minimum_comment_length_on_combo | Verify comments meet minimum length requirement on 'combo' field (6 parametrized tests) | **<span style='color:green'>PASSED</span>** (6/6) | No action required. | - | - |
+| minimum_comment_length_on_combo | Verify comments meet minimum length requirement on 'combo' field (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (2/6) | Found combos below 10 characters: Python Train (1), Pharo Train (2). | Add minimum length filter in data cleaning pipeline |**<span style='color:green'>YES</span>**  |
 | minimum_comment_length_on_comment_sentence | Verify comments meet minimum 5 character length on 'comment_sentence' field (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (4/6) | Found comments below 5 characters: Java Train (17), Python Train (27), Pharo Train (25), Pharo Test (4). | Add minimum length filter in data cleaning pipeline | **<span style='color:green'>YES</span>** |
 
 ### <span style='color:orange'>TestSchemaValidation</span>
@@ -89,7 +91,7 @@
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
-| frequent_character_substrings | Test for frequent character-level substrings in datasets (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (1/6) | Java datasets: ".java" appears in 99.98% of samples. May create spurious features. | Remove file extensions in preprocessing | **<span style='color:green'>YES</span>** |
+| frequent_character_substrings | Test for frequent character-level substrings in datasets (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (2/6) | Java Train: 3 frequent character substrings, Java Test: 2 frequent character substrings. May create spurious features. | Remove file extensions in preprocessing | **<span style='color:green'>YES</span>** |
 | special_characters_in_combo | Test for special/unusual characters in 'combo' column (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (1/6) | Java Train: Found 1 sample with em-dash (—) Unicode character. Minimal risk. | Add Unicode normalization in cleaning pipeline | **<span style='color:red'>NO</span>** |
 | excessive_whitespace | Test for excessive or unusual whitespace patterns (6 parametrized tests) | **<span style='color:red'>FAILED</span>** (2/6) | Java Train: 3467 samples with whitespace issues, Java Test: 436 samples. Issues include multiple spaces, mixed tabs/spaces, leading/trailing whitespace. | Add whitespace normalization in preprocessing pipeline | **<span style='color:green'>YES</span>** |
 
@@ -259,15 +261,15 @@
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
-| minimum_functionality_java_st | Test Java ST model: "function that takes an array and return the maximum value" | **<span style='color:red'>FAILED</span>** | Model predictions don't match expected labels. | Re-train model | **<span style='color:red'>NO</span>** |
-| minimum_functionality_java_st | Test Java ST model: "This method is deprecated and should not be used" | **<span style='color:red'>FAILED</span>** | Model doesn't recognize deprecation comments correctly. | Re-train model  | **<span style='color:red'>NO</span>** |
-| minimum_functionality_java_st | Test Java ST model: "test that we can start with namenodes on the same cluster" | **<span style='color:red'>FAILED</span>** | Pattern of failures on Java ST. | Re-train model | **<span style='color:red'>NO</span>** |
-| minimum_functionality_python_st | Test Python ST model: "Param: An int used as a counter" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
-| minimum_functionality_python_st | Test Python ST model: "Use this class if you want to serialize objects to JSON format" | **<span style='color:red'>FAILED</span>** | Python ST has problems on "Usage" type comments. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_java_st | Test Java ST model: "function that takes an array and return the maximum value" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| minimum_functionality_java_st | Test Java ST model: "This method is deprecated and should not be used" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| minimum_functionality_java_st | Test Java ST model: "test that we can start with namenodes on the same cluster" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| minimum_functionality_python_st | Test Python ST model: "Param: An int used as a counter" | **<span style='color:red'>FAILED</span>** | Predictions do not match expected labels. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_python_st | Test Python ST model: "Use this class if you want to serialize objects to JSON format" | **<span style='color:red'>FAILED</span>** | Predictions do not match expected labels. | Re-train model | **<span style='color:red'>NO</span>** |
 | minimum_functionality_python_st | Test Python ST model: "response from being loaded in a frame in any site, set the frame" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
-| minimum_functionality_pharo_st | Test Pharo ST model: "This example shows how to use" | **<span style='color:red'>FAILED</span>** | Pharo ST has problems on "Example" type comments. | Re-train model | **<span style='color:red'>NO</span>** |
-| minimum_functionality_pharo_st | Test Pharo ST model: "i allow elements to optimize working with children for different cases" | **<span style='color:red'>FAILED</span>** | Pattern repeated on Pharo ST. | Re-train model | **<span style='color:red'>NO</span>** |
-| minimum_functionality_pharo_st | Test Pharo ST model: "then i execute those methods with the example as a receiver" | **<span style='color:red'>FAILED</span>** | 3/3 tests failed for Pharo ST. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_pharo_st | Test Pharo ST model: "This example shows how to use" | **<span style='color:red'>FAILED</span>** | Predictions do not match expected labels. | Re-train model | **<span style='color:red'>NO</span>** |
+| minimum_functionality_pharo_st | Test Pharo ST model: "i allow elements to optimize working with children for different cases" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| minimum_functionality_pharo_st | Test Pharo ST model: "then i execute those methods with the example as a receiver" | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 
 ### <span style='color:orange'>TestInvarianceCatBoost</span>
 
@@ -291,7 +293,7 @@
 
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
-| directional_add_keyword | Test Java: adding "@deprecated" increases deprecation label probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| directional_add_keyword | Test Java: adding "@deprecated" increases deprecation label probability | **<span style='color:red'>FAILED</span>** | The predictions after deprecation index changed unexpectedly. | Re-train model | **<span style='color:red'>NO</span>** |
 | directional_add_keyword | Test Python: adding "If you want to:" increases DevelopmentNotes probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 | directional_add_keyword | Test Pharo: adding "example" increases Example label probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 
@@ -300,8 +302,8 @@
 | Test Name | Purpose | Result | Analysis | Proposed Solution | Adopted? |
 |-----------|---------|--------|----------------------|-------------------|----------|
 | directional_add_keyword_st | Test Java ST: adding "@deprecated" increases deprecation probability | **<span style='color:green'>PASSED</span>** | Java ST responds correctly to this keyword. | - | - |
-| directional_add_keyword_st | Test Python ST: adding "DevelopmentNotes" increases corresponding probability | **<span style='color:red'>FAILED</span>** | Model doesn't respond correctly to "DevelopmentNotes" keyword. | Re-train model | **<span style='color:red'>NO</span>** |
-| directional_add_keyword_st | Test Pharo ST: adding "Example" increases Example label probability | **<span style='color:red'>FAILED</span>** | Model doesn't respond correctly to "Example" keyword. Consistent with minimum functionality failures. | Re-train model | **<span style='color:red'>NO</span>** |
+| directional_add_keyword_st | Test Python ST: adding "DevelopmentNotes" increases corresponding probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+| directional_add_keyword_st | Test Pharo ST: adding "Example" increases Example label probability | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 
 ---
 
@@ -355,3 +357,219 @@
 | run_model_by_lang_catboost | Test end-to-end prediction with CatBoost model | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 | run_model_by_lang_sentence_transformer | Test end-to-end prediction with ST model | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
 | run_model_by_lang_missing_labels | Test handling of missing label files | **<span style='color:green'>PASSED</span>** | No action required. | - | - |
+
+---
+
+## REST API Tests (test_api.py) 
+
+### <span style='color:orange'>TestGetModelsEndpoint</span>
+
+Comprehensive testing of the `GET /models` endpoint for retrieving available ML models.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_get_models_success | Verify endpoint returns HTTP 200 with valid response structure | **<span style='color:green'>PASSED</span>** | Response includes timestamp, method, URL, status-code, message, and data fields | - |
+| test_get_models_returns_all_languages | Verify all configured languages (java, python, pharo) are returned | **<span style='color:green'>PASSED</span>** | Each language maps to list of available models | - |
+| test_get_models_timestamp_format | Verify response timestamp is valid ISO 8601 format | **<span style='color:green'>PASSED</span>** | timestamp field is correctly formatted | - |
+| test_get_models_message_content | Verify response message describes the operation | **<span style='color:green'>PASSED</span>** | Message contains "models" or "retrieved" | - |
+
+**Summary:** 4/4 passed | GET /models endpoint fully functional
+
+---
+
+### <span style='color:orange'>TestGetLanguagesEndpoint</span>
+
+Testing of the `GET /languages` endpoint for retrieving supported programming languages.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_get_languages_success | Verify endpoint returns HTTP 200 with languages list | **<span style='color:green'>PASSED</span>** | Successful retrieval of supported languages | - |
+| test_get_languages_returns_configured_languages | Verify returned languages match configuration | **<span style='color:green'>PASSED</span>** | Returns ["java", "python", "pharo"] as configured | - |
+| test_get_languages_response_structure | Verify complete response structure with all required fields | **<span style='color:green'>PASSED</span>** | All fields (timestamp, method, url, status-code, message, data) present | - |
+| test_get_languages_method_is_get | Verify HTTP method field is "GET" | **<span style='color:green'>PASSED</span>** | Method field correctly set | - |
+
+**Summary:** 4/4 passed | GET /languages endpoint fully functional
+
+---
+
+### <span style='color:orange'>TestPredictEndpointSuccess</span>
+
+Testing of successful POST /predict requests with various inputs and languages.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_predict_all_languages[java] | Test prediction for Java language | **<span style='color:green'>PASSED</span>** | Language correctly returned in response | - |
+| test_predict_all_languages[python] | Test prediction for Python language | **<span style='color:green'>PASSED</span>** | Language correctly returned in response | - |
+| test_predict_all_languages[pharo] | Test prediction for Pharo language | **<span style='color:green'>PASSED</span>** | Language correctly returned in response | - |
+| test_predict_single_text | Test prediction with single text input | **<span style='color:green'>PASSED</span>** | Single result returned correctly | - |
+| test_predict_multiple_texts | Test prediction with multiple text inputs | **<span style='color:green'>PASSED</span>** | Batch processing works correctly | - |
+| test_predict_response_structure | Verify complete response structure | **<span style='color:green'>PASSED</span>** | model_used, language, results fields all present | - |
+| test_predict_result_structure | Verify individual prediction result structure | **<span style='color:green'>PASSED</span>** | Each result has "text" and "labels" fields | - |
+| test_predict_default_model_type | Verify model_type defaults to "catboost" when omitted | **<span style='color:green'>PASSED</span>** | Default value correctly applied | - |
+
+**Summary:** 8/8 passed | POST /predict endpoint success cases fully functional
+
+---
+
+### <span style='color:orange'>TestPredictEndpointValidation</span>
+
+Testing input validation and error handling for POST /predict.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_predict_missing_texts_field | Verify error when "texts" field missing | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 (Unprocessable Entity) | Pydantic validation working |
+| test_predict_missing_language_field | Verify error when "language" field missing | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+| test_predict_empty_texts_list | Verify error when "texts" is empty list | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 - min_length=1 validation | - |
+| test_predict_invalid_language | Verify error with unsupported language | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 - Literal constraint violated | - |
+| test_predict_invalid_model_type | Verify error with unsupported model type | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+| test_predict_extra_fields_rejected | Verify extra fields are rejected (strict validation) | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 - extra="forbid" enforced | Security: Prevents injection |
+| test_predict_texts_wrong_type | Verify error when "texts" is not a list | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | Type validation working |
+| test_predict_texts_with_non_string_items | Verify error when "texts" contains non-strings | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+| test_predict_null_values | Verify error with null/None values | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+| test_predict_invalid_language_variations[PYTHON] | Verify case sensitivity: "PYTHON" invalid | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | Case-sensitive language codes |
+| test_predict_invalid_language_variations[Python] | Verify case sensitivity: "Python" invalid | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+| test_predict_invalid_language_variations[py] | Verify abbreviations not accepted | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+| test_predict_invalid_language_variations[java ] | Verify trailing spaces rejected | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+| test_predict_invalid_language_variations[ python] | Verify leading spaces rejected | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+| test_predict_invalid_language_variations[empty] | Verify empty string rejected | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+| test_predict_invalid_language_variations[c++] | Verify unsupported language: C++ | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+| test_predict_invalid_language_variations[rust] | Verify unsupported language: Rust | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+
+**Summary:** 18/18 passed | Input validation comprehensive and strict
+
+---
+
+### <span style='color:orange'>TestPredictEndpointEdgeCases</span>
+
+Testing edge cases and boundary conditions.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_predict_very_long_text | Test with very long input (24,000 chars) | **<span style='color:green'>PASSED</span>** | API handles large payloads | - |
+| test_predict_special_characters | Test with special chars: @, /*, #, XML, unicode emoji | **<span style='color:green'>PASSED</span>** | Special character handling robust | - |
+| test_predict_empty_string_in_texts | Test with empty string in texts list | **<span style='color:green'>PASSED</span>** | Accepted - model handles it | - |
+| test_predict_whitespace_only_text | Test with whitespace-only input | **<span style='color:green'>PASSED</span>** | Accepted - model handles it | - |
+| test_predict_many_texts | Test batch processing with 100 texts | **<span style='color:green'>PASSED</span>** | Batch processing scalable | Performance tested |
+
+**Summary:** 5/5 passed | Edge cases handled gracefully
+
+---
+
+### <span style='color:orange'>TestErrorHandling</span>
+
+Testing API error handling and HTTP status codes.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_predict_model_error_returns_500 | Verify model runtime errors return proper status | **<span style='color:green'>PASSED</span>** | Returns status-code 500 with error message | Error propagation works |
+| test_predict_value_error_returns_400 | Verify ValueError returns 400 Bad Request | **<span style='color:green'>PASSED</span>** | Properly distinguishes client errors | - |
+| test_nonexistent_endpoint_returns_404 | Verify 404 for non-existent routes | **<span style='color:green'>PASSED</span>** | Returns HTTP 404 | - |
+| test_wrong_http_method | Verify 405 for wrong HTTP methods | **<span style='color:green'>PASSED</span>** | Returns HTTP 405 Method Not Allowed | - |
+| test_invalid_json_body | Verify error handling for malformed JSON | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 | - |
+
+**Summary:** 5/5 passed | Comprehensive error handling
+
+---
+
+### <span style='color:orange'>TestResponseContentTypes</span>
+
+Testing response content types and headers.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_models_returns_json | Verify /models returns application/json | **<span style='color:green'>PASSED</span>** | Correct content-type header | - |
+| test_languages_returns_json | Verify /languages returns application/json | **<span style='color:green'>PASSED</span>** | Correct content-type header | - |
+| test_predict_returns_json | Verify /predict returns application/json | **<span style='color:green'>PASSED</span>** | Correct content-type header | - |
+| test_cors_headers_present | Verify CORS configuration enabled | **<span style='color:green'>PASSED</span>** | CORS middleware active | Client-agnostic API |
+
+**Summary:** 4/4 passed | Content types and headers correct
+
+---
+
+### <span style='color:orange'>TestPydanticSchemas</span>
+
+Testing Pydantic schema validation and type checking.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_prediction_request_valid | Test creating valid PredictionRequest | **<span style='color:green'>PASSED</span>** | Schema validation working | - |
+| test_prediction_request_default_model_type | Test default value for model_type | **<span style='color:green'>PASSED</span>** | Defaults to "catboost" | - |
+| test_prediction_request_invalid_language_raises | Test ValidationError on invalid language | **<span style='color:green'>PASSED</span>** | Pydantic enforces Literal constraint | - |
+| test_prediction_request_empty_texts_raises | Test ValidationError on empty list | **<span style='color:green'>PASSED</span>** | min_length=1 enforced | - |
+| test_prediction_request_extra_fields_raises | Test ValidationError on extra fields | **<span style='color:green'>PASSED</span>** | extra="forbid" enforced | - |
+
+**Summary:** 5/5 passed | Schema validation comprehensive
+
+---
+
+### <span style='color:orange'>TestLanguageSpecific</span>
+
+Testing language-specific predictions and label validation.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_language_has_correct_labels[java] | Verify Java has 7 correct labels | **<span style='color:green'>PASSED</span>** | Labels match config | - |
+| test_language_has_correct_labels[python] | Verify Python has 5 correct labels | **<span style='color:green'>PASSED</span>** | Labels match config | - |
+| test_language_has_correct_labels[pharo] | Verify Pharo has 6 correct labels | **<span style='color:green'>PASSED</span>** | Labels match config | - |
+| test_predict_returns_valid_labels_for_language[java] | Verify predictions return valid Java labels | **<span style='color:green'>PASSED</span>** | All returned labels in valid set | - |
+| test_predict_returns_valid_labels_for_language[python] | Verify predictions return valid Python labels | **<span style='color:green'>PASSED</span>** | All returned labels in valid set | - |
+| test_predict_returns_valid_labels_for_language[pharo] | Verify predictions return valid Pharo labels | **<span style='color:green'>PASSED</span>** | All returned labels in valid set | - |
+
+**Summary:** 6/6 passed | Language-specific validation working
+
+---
+
+### <span style='color:orange'>TestConcurrentRequests</span>
+
+Testing concurrent request handling and thread safety.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_multiple_concurrent_get_requests | Test 20 concurrent GET /models requests | **<span style='color:green'>PASSED</span>** | All requests succeed with ThreadPoolExecutor | Async handling working |
+| test_multiple_concurrent_predict_requests | Test 20 concurrent POST /predict requests | **<span style='color:green'>PASSED</span>** | No race conditions or errors | Thread pool prevents blocking |
+| test_mixed_concurrent_requests | Test 15 mixed concurrent GET/POST requests | **<span style='color:green'>PASSED</span>** | Mixed workload handled correctly | Async architecture scales |
+
+**Summary:** 3/3 passed | Concurrent request handling robust
+
+---
+
+### <span style='color:orange'>TestOpenAPIDocumentation</span>
+
+Testing OpenAPI/Swagger documentation endpoints.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_openapi_schema_available | Verify OpenAPI JSON schema endpoint | **<span style='color:green'>PASSED</span>** | /openapi.json returns valid schema | - |
+| test_openapi_contains_all_endpoints | Verify all endpoints in OpenAPI schema | **<span style='color:green'>PASSED</span>** | /models, /languages, /predict documented | - |
+| test_docs_endpoint_available | Verify Swagger UI available at /docs | **<span style='color:green'>PASSED</span>** | Interactive API documentation | - |
+| test_redoc_endpoint_available | Verify ReDoc available at /redoc | **<span style='color:green'>PASSED</span>** | Alternative API documentation | - |
+
+**Summary:** 4/4 passed | API documentation complete
+
+---
+
+### <span style='color:orange'>TestDataSerialization</span>
+
+Testing JSON serialization and data type handling.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_response_serializes_http_status | Verify HTTPStatus enum serializes correctly | **<span style='color:green'>PASSED</span>** | status-code is integer (200, 400, 500, etc) | - |
+| test_prediction_results_are_serializable | Verify predictions serialize to valid JSON | **<span style='color:green'>PASSED</span>** | No serialization errors | - |
+
+**Summary:** 2/2 passed | Data serialization working
+
+---
+
+### <span style='color:orange'>TestHealthStatus</span>
+
+Testing API health and availability.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_api_is_responsive | Verify API responds to requests | **<span style='color:green'>PASSED</span>** | HTTP 200 response | - |
+| test_api_handles_rapid_requests | Test 50 rapid sequential GET /languages requests | **<span style='color:green'>PASSED</span>** | All succeed without degradation | Stability verified |
+
+**Summary:** 2/2 passed | API stable and responsive
+
+---

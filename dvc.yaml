@@ -26,9 +26,10 @@ stages:
     - data/processed
     - nygaardcodecommentclassification/modeling/train.py
     outs:
-    - models/
+    - models/:
+        persist: true
   evaluate:
-    cmd: uv run nygaardcodecommentclassification/modeling/predict.py --input-dir clean
+    cmd: uv run nygaardcodecommentclassification/modeling/predict.py
     deps:
     - models/java
     - models/pharo

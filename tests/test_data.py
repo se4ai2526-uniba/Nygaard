@@ -74,12 +74,12 @@ class TestBasicDataQuality:
     @pytest.mark.parametrize(
         "dataset_key,min_length",
         [
-            ("java_train", 5),
-            ("java_test", 5),
-            ("python_train", 5),
-            ("python_test", 5),
-            ("pharo_train", 5),
-            ("pharo_test", 5),
+            ("java_train", 10),
+            ("java_test", 10),
+            ("python_train", 10),
+            ("python_test", 10),
+            ("pharo_train", 10),
+            ("pharo_test", 10),
         ],
     )
     def test_minimum_comment_length_on_combo(

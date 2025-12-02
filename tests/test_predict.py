@@ -63,6 +63,7 @@ from typing import Any
 from unittest.mock import MagicMock, patch
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from nygaardcodecommentclassification.modeling import predict
@@ -101,7 +102,7 @@ class TestDiscoverModels:
                 {
                     "lang": "python",
                     "type": "sentence_transformer",
-                    "model_name": "paraphrase-MiniLM-L3-v2",
+                    "model_name": "paraphrase-MiniLM-L6-v2",
                 }
             ]  # Crea solo ST per Python
         ],
@@ -116,13 +117,13 @@ class TestDiscoverModels:
         assert len(models) == 1
         assert models[0]["type"] == "sentence_transformer"
         assert models[0]["lang"] == "python"
-        assert models[0]["model_name"] == "paraphrase-MiniLM-L3-v2"
+        assert models[0]["model_name"] == "paraphrase-MiniLM-L6-v2"
         assert (
             models[0]["path"]
             == temp_models_dir
             / "python"
             / "sentence_transformers"
-            / "paraphrase-MiniLM-L3-v2"
+            / "paraphrase-MiniLM-L6-v2"
             / "model.pkl"
         )
 
@@ -134,7 +135,7 @@ class TestDiscoverModels:
                 {
                     "lang": "java",
                     "type": "sentence_transformer",
-                    "model_name": "paraphrase-MiniLM-L3-v2",
+                    "model_name": "paraphrase-MiniLM-L6-v2",
                 },
             ]  # E ST per Java
         ],
@@ -232,19 +233,19 @@ class TestRetrieveModelInfo:
             "type": "sentence_transformer",
             "lang": "java",
             "feature_type": "sentence_transformer",
-            "model_name": "paraphrase-MiniLM-L3-v2",
+            "model_name": "paraphrase-MiniLM-L6-v2",
             "path": temp_models_dir
             / "java"
             / "sentence_transformers"
-            / "paraphrase-MiniLM-L3-v2"
+            / "paraphrase-MiniLM-L6-v2"
             / "model.pkl",
         }
 
         models_dict = predict.retrieve_model_info([model_info])
 
-        assert ("sentence_transformer", "paraphrase-MiniLM-L3-v2") in models_dict
+        assert ("sentence_transformer", "paraphrase-MiniLM-L6-v2") in models_dict
         assert (
-            models_dict[("sentence_transformer", "paraphrase-MiniLM-L3-v2")]["java"] == model_info
+            models_dict[("sentence_transformer", "paraphrase-MiniLM-L6-v2")]["java"] == model_info
         )
 
 
@@ -418,7 +419,7 @@ class TestProfilerPrediction:
         test_texts = ["test1", "test2"]
 
         y_pred, runtime, gflops = predict.profiler_prediction(
-            mock_model, test_texts, "embeddings", iterations=1, embedder=mock_embedder
+            mock_model, test_texts, "embeddings", "java", iterations=1, embedder=mock_embedder
         )
 
         assert y_pred is not None
@@ -436,7 +437,7 @@ class TestProfilerPrediction:
         test_data = ["test"]
 
         with pytest.raises(ValueError, match="Embedder is required"):
-            predict.profiler_prediction(mock_model, test_data, "embeddings", embedder=None)
+            predict.profiler_prediction(mock_model, test_data, "embeddings", "java", embedder=None)
 
 
 class TestRunModelByLang:
@@ -456,12 +457,19 @@ class TestRunModelByLang:
     - This tests orchestration without expensive operations
     """
 
+    @pytest.mark.parametrize(
+        "sample_trained_models",
+        [[{"lang": "java", "type": "catboost"}]],
+        indirect=True,
+    )
     def test_run_model_by_lang_catboost(
         self,
         mock_predict_setup: dict[str, Any],
         sample_train_test_data: Path,
         temp_models_dir: Path,
         monkeypatch_config: Any,
+        sample_parquet_data_java: pd.DataFrame,
+        sample_trained_models: Path,
     ) -> None:
         """Test run_model_by_lang with CatBoost model returns expected results.
 
@@ -479,6 +487,13 @@ class TestRunModelByLang:
             np.float32
         )  # (num_labels, num_samples) where num_samples=7
         np.save(labels_path, test_labels)
+
+        # Create parquet file
+        raw_dir = sample_train_test_data / "raw"
+        raw_dir.mkdir(exist_ok=True)
+        parquet_path = raw_dir / "java_test-00000-of-00001.parquet"
+        df = sample_parquet_data_java.head(7)
+        df.to_parquet(parquet_path)
 
         # Mock model
         mock_model = MagicMock()
@@ -507,7 +522,8 @@ class TestRunModelByLang:
                 model_info["path"],
                 "java",
                 "embeddings",
-                "catboost",
+                embedding_model="models/{lang}/sentence_transformers/paraphrase-MiniLM-L6-v2/model.pkl",
+                model_type="catboost",
             )
 
         assert result is not None
@@ -517,12 +533,27 @@ class TestRunModelByLang:
         assert runtime == 1.0
         assert f1_mean >= 0.0
 
+    @pytest.mark.parametrize(
+        "sample_trained_models",
+        [
+            [
+                {
+                    "lang": "python",
+                    "type": "sentence_transformer",
+                    "model_name": "paraphrase-MiniLM-L6-v2",
+                }
+            ]
+        ],
+        indirect=True,
+    )
     def test_run_model_by_lang_sentence_transformer(
         self,
         mock_predict_setup: dict[str, Any],
         sample_train_test_data: Path,
         temp_models_dir: Path,
         monkeypatch_config: Any,
+        sample_parquet_data_python: pd.DataFrame,
+        sample_trained_models: Path,
     ) -> None:
         """Test run_model_by_lang with Sentence Transformer model returns expected results."""
         mocks = mock_predict_setup
@@ -534,6 +565,13 @@ class TestRunModelByLang:
             np.float32
         )  # (num_labels, num_samples) where num_samples=5
         np.save(labels_path, test_labels)
+
+        # Create parquet file
+        raw_dir = sample_train_test_data / "raw"
+        raw_dir.mkdir(exist_ok=True)
+        parquet_path = raw_dir / "python_test-00000-of-00001.parquet"
+        df = sample_parquet_data_python.head(5)
+        df.to_parquet(parquet_path)
 
         # Mock model
         mock_model = MagicMock()
@@ -553,11 +591,11 @@ class TestRunModelByLang:
             "type": "sentence_transformer",
             "lang": "python",
             "feature_type": "sentence_transformer",
-            "model_name": "paraphrase-MiniLM-L3-v2",
+            "model_name": "paraphrase-MiniLM-L6-v2",
             "path": temp_models_dir
             / "python"
             / "sentence_transformers"
-            / "paraphrase-MiniLM-L3-v2"
+            / "paraphrase-MiniLM-L6-v2"
             / "model.pkl",
         }
 
@@ -568,7 +606,8 @@ class TestRunModelByLang:
                 model_info["path"],
                 "python",
                 "sentence_transformer",
-                "sentence_transformer",
+                embedding_model=None,
+                model_type="sentence_transformer",
             )
 
         assert result is not None
@@ -598,7 +637,8 @@ class TestRunModelByLang:
                 model_info["path"],
                 "java",
                 "embeddings",
-                "catboost",
+                embedding_model=None,
+                model_type="catboost",
             )
 
         # Result should be None when labels not found
