@@ -80,6 +80,17 @@ create_environment:
 	@echo ">>> New uv virtual environment created. Activate with:"
 	@echo ">>> Windows: .\\\\.venv\\\\Scripts\\\\activate"
 	@echo ">>> Unix/macOS: source ./.venv/bin/activate"
+
+
+## Build Docker image for API backend
+.PHONY: docker-build
+docker-build:
+	sudo docker build -f Dockerfile.backend -t api:latest .
+
+## Run Docker container with GPU support
+.PHONY: docker-run
+docker-run:
+	sudo docker run -it --rm --gpus "device=0" -p 9001:9001 api:latest
 	
 
 
