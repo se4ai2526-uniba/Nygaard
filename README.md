@@ -61,11 +61,39 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 
 - Created tests for model quality.
 
----
-
 - [Tests Report](https://github.com/se4ai2526-uniba/Nygaard/pull/30) in [test_report.md](https://github.com/se4ai2526-uniba/Nygaard/blob/Milestone3/reports/test_report.md)
 
+
+
+
 Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/31>
+
+---
+
+## Milestone 4: API
+
+**Previous Milestone feedback**
+### [Data Quality Tests Update](https://github.com/se4ai2526-uniba/Nygaard/pull/39):
+Updated test for data quality
+
+**Machine Learning Pipeline fixes**
+###  [ML Pipeline Update](https://github.com/se4ai2526-uniba/Nygaard/pull/44):
+Fixed some issues in the ML Pipeline to use the cleaned dataset and improved model training.
+
+**Model Card**
+### [Model Card Creation](https://github.com/se4ai2526-uniba/Nygaard/pull/43):
+Created a model card to document the model's details, intended use, and limitations.
+
+**Dataset Card**
+### [Dataset Card Creation](https://github.com/se4ai2526-uniba/Nygaard/pull/40):
+Created a dataset card to document the dataset's details, collection process, and potential biases.
+
+**API Development**
+### [API Implementation](https://github.com/se4ai2526-uniba/Nygaard/pull/41):
+Developed a RESTful API using FastAPI to serve the trained model for predictions. Developed test cases for the API endpoints to ensure functionality and reliability.
+
+
+Link to the (final) pull request: https://github.com/se4ai2526-uniba/Nygaard/pull/45>
 
 ---
 
