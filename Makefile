@@ -18,7 +18,7 @@ export BASE OUT_DIR
 ## Install Python dependencies
 .PHONY: requirements
 requirements:
-	uv sync
+	uv sync --all-extras
 
 
 ## Delete all compiled Python files
