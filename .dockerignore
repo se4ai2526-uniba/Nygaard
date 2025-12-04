@@ -17,6 +17,7 @@ __pycache__
 
 # Data
 data/
+models/
 
 # For now we are using paraphrase-MiniLM-L6-v2
 models/*/sentence_transformers/paraphrase-MiniLM-L3-v2/

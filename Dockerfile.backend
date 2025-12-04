@@ -21,9 +21,16 @@ COPY uv.lock pyproject.toml ./
 # Install only API dependencies
 RUN uv sync --locked --no-install-project --no-dev --extra api
 
-# Then, add the rest of the project source code and install it
-# Installing separately from its dependencies allows optimal layer caching
-COPY . /app
+# Copy only the API-related code from nygaardcodecommentclassification
+# Structure needed: __init__.py, config.py, and api/ folder
+COPY nygaardcodecommentclassification/__init__.py /app/nygaardcodecommentclassification/
+COPY nygaardcodecommentclassification/config.py /app/nygaardcodecommentclassification/
+COPY nygaardcodecommentclassification/api/ /app/nygaardcodecommentclassification/api/
+
+# Create a directory for model storage
+RUN mkdir -p /app/models
+
+# Install the project itself
 RUN uv sync --locked --no-dev --extra api
 
 # Place executables in the environment at the front of the path
