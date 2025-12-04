@@ -19,8 +19,6 @@ export BASE OUT_DIR
 .PHONY: requirements
 requirements:
 	uv sync
-	
-
 
 
 ## Delete all compiled Python files
@@ -41,7 +39,6 @@ lint:
 format:
 	ruff check --fix
 	ruff format
-
 
 
 ## Run tests
@@ -87,13 +84,14 @@ create_environment:
 docker-build:
 	sudo docker build -f Dockerfile.backend -t api:latest .
 
+
 ## Run Docker container with GPU support
+## Loads environment variables from .env file
 .PHONY: docker-run
 docker-run:
-	sudo docker run -it --rm --gpus "device=0" -p 9001:9001 api:latest
+	@test -f .env || (echo "Error: .env file not found" && exit 1)
+	sudo docker run -it --rm --gpus "device=0" -p 9001:9001 --env-file .env api:latest
 	
-
-
 
 #################################################################################
 # PROJECT RULES                                                                 #
