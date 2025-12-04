@@ -21,7 +21,7 @@ We created a virtual environment with <b>uv</b> and installed all necessary depe
 ### DVC Integration
 We configured all necessary files for DVC integration and created a reproducible pipeline for our experiments
 
-### MFLow Integration
+### MLFlow Integration
 Within our code we integrated MLFlow to track experiments and log parameters, metrics, and artifacts.
 
 ### Code Implementation
