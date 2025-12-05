@@ -10,12 +10,15 @@ authors = [
   { name = "Your name (or your organization/company/team)" },
 ]
 
-readme = "README.md"
 classifiers = [
     "Programming Language :: Python :: 3",
     
 ]
-dependencies = [
+dependencies = []
+requires-python = "~=3.12.0"
+
+[project.optional-dependencies]
+api = [
     "catboost>=1.2.8",
     "dagshub>=0.6.3",
     "fastapi>=0.115.0",
@@ -40,20 +43,9 @@ dev = [
 training = [
     "datasets==4.3.0",
     "deepchecks[nlp]>=0.19.1",
-    "loguru",
-    "mkdocs",
-    "mlflow==2.22.0",
     "optuna>=4.5.0",
-    "pip",
-    "pre-commit>=4.3.0",
-    "pytest",
-    "python-dotenv",
-    "python-multipart>=0.0.20",
-    "ruff",
-    "setfit>=1.1.3",
     "tqdm",
     "typer",
-    "torch>=2.7.0",
 ]
 
 frontend = [
