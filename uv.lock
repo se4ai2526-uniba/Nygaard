@@ -2071,15 +2071,49 @@ dependencies = [
     { name = "pytest" },
     { name = "python-dotenv" },
     { name = "python-multipart" },
+    { name = "requests" },
     { name = "ruff" },
     { name = "setfit" },
     { name = "torch" },
+    { name = "tqdm" },
+    { name = "typer" },
+    { name = "uvicorn" },
+]
+api = [
+    { name = "catboost" },
+    { name = "dagshub" },
+    { name = "fastapi" },
+    { name = "joblib" },
+    { name = "loguru" },
+    { name = "mlflow" },
+    { name = "numpy" },
+    { name = "python-dotenv" },
+    { name = "python-multipart" },
+    { name = "setfit" },
+    { name = "torch" },
+    { name = "uvicorn" },
+]
+dev = [
+    { name = "mkdocs" },
+    { name = "pre-commit" },
+    { name = "pytest" },
+    { name = "ruff" },
+]
+frontend = [
+    { name = "gradio" },
+    { name = "requests" },
+]
+training = [
+    { name = "datasets" },
+    { name = "deepchecks", extra = ["nlp"] },
+    { name = "optuna" },
     { name = "tqdm" },
     { name = "typer" },
 ]
 
 [package.metadata]
 requires-dist = [
+<<<<<<< Updated upstream
     { name = "catboost", specifier = ">=1.2.8" },
     { name = "dagshub", specifier = ">=0.6.3" },
     { name = "datasets", specifier = "==4.3.0" },
@@ -2099,6 +2133,35 @@ requires-dist = [
     { name = "tqdm" },
     { name = "typer" },
 ]
+=======
+    { name = "catboost", marker = "extra == 'api'", specifier = ">=1.2.8" },
+    { name = "dagshub", marker = "extra == 'api'", specifier = ">=0.6.3" },
+    { name = "datasets", marker = "extra == 'training'", specifier = "==4.3.0" },
+    { name = "deepchecks", extras = ["nlp"], marker = "extra == 'training'", specifier = ">=0.19.1" },
+    { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.115.0" },
+    { name = "gradio", marker = "extra == 'frontend'", specifier = ">=5.0.0" },
+    { name = "joblib", marker = "extra == 'api'", specifier = ">=1.4.0" },
+    { name = "loguru", marker = "extra == 'api'" },
+    { name = "mkdocs", marker = "extra == 'dev'" },
+    { name = "mlflow", marker = "extra == 'api'", specifier = "==2.22.0" },
+    { name = "numpy", specifier = ">=2.3.5" },
+    { name = "numpy", marker = "extra == 'api'", specifier = ">=1.26.0" },
+    { name = "nygaardcodecommentclassification", extras = ["api", "dev", "training", "frontend"], marker = "extra == 'all'" },
+    { name = "optuna", marker = "extra == 'training'", specifier = ">=4.5.0" },
+    { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=4.3.0" },
+    { name = "pytest", marker = "extra == 'dev'" },
+    { name = "python-dotenv", marker = "extra == 'api'" },
+    { name = "python-multipart", marker = "extra == 'api'", specifier = ">=0.0.20" },
+    { name = "requests", marker = "extra == 'frontend'" },
+    { name = "ruff", marker = "extra == 'dev'" },
+    { name = "setfit", marker = "extra == 'api'", specifier = ">=1.1.3" },
+    { name = "torch", marker = "extra == 'api'", specifier = ">=2.7.0", index = "https://download.pytorch.org/whl/cu130" },
+    { name = "tqdm", marker = "extra == 'training'" },
+    { name = "typer", marker = "extra == 'training'" },
+    { name = "uvicorn", marker = "extra == 'api'", specifier = ">=0.32.0" },
+]
+provides-extras = ["api", "dev", "training", "frontend", "all"]
+>>>>>>> Stashed changes
 
 [[package]]
 name = "opentelemetry-api"
