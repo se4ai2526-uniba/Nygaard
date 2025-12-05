@@ -27,7 +27,7 @@ services:
     ports:
       - "9001:9001"
     environment:
-      - API_URL=http://backend:8000
+      - API_URL=http://cirillinet.ddns.net:8000
       - GRADIO_SERVER_NAME=0.0.0.0
     depends_on:
       - backend
