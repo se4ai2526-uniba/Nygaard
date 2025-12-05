@@ -2164,6 +2164,7 @@ all = [
     { name = "datasets" },
     { name = "deepchecks", extra = ["nlp"] },
     { name = "fastapi" },
+    { name = "gradio" },
     { name = "joblib" },
     { name = "loguru" },
     { name = "mkdocs" },
@@ -2174,6 +2175,7 @@ all = [
     { name = "pytest" },
     { name = "python-dotenv" },
     { name = "python-multipart" },
+    { name = "requests" },
     { name = "ruff" },
     { name = "setfit" },
     { name = "torch" },
@@ -2226,7 +2228,7 @@ requires-dist = [
     { name = "mkdocs", marker = "extra == 'dev'" },
     { name = "mlflow", marker = "extra == 'api'", specifier = "==2.22.0" },
     { name = "numpy", marker = "extra == 'api'", specifier = ">=1.26.0" },
-    { name = "nygaardcodecommentclassification", extras = ["api", "dev", "training"], marker = "extra == 'all'" },
+    { name = "nygaardcodecommentclassification", extras = ["api", "dev", "training", "frontend"], marker = "extra == 'all'" },
     { name = "optuna", marker = "extra == 'training'", specifier = ">=4.5.0" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=4.3.0" },
     { name = "pytest", marker = "extra == 'dev'" },
@@ -2240,7 +2242,7 @@ requires-dist = [
     { name = "typer", marker = "extra == 'training'" },
     { name = "uvicorn", marker = "extra == 'api'", specifier = ">=0.32.0" },
 ]
-provides-extras = ["api", "dev", "training", "all", "frontend"]
+provides-extras = ["api", "dev", "training", "frontend", "all"]
 
 [[package]]
 name = "opentelemetry-api"
