@@ -22,13 +22,16 @@ USER nonroot
 COPY --chown=nonroot:nonroot uv.lock pyproject.toml ./
 
 # 6. Install dependencies
-RUN uv sync --locked --no-install-project --no-dev --extra frontend
+RUN --mount=type=cache,target=/home/nonroot/.cache/uv,uid=999,gid=999 \
+    uv sync --locked --no-install-project --no-dev --extra frontend
 
-# 7. Copy source code with correct ownership
-COPY --chown=nonroot:nonroot . /app
+# 7. Copy only the frontend.py file with correct ownership
+COPY --chown=nonroot:nonroot nygaardcodecommentclassification/__init__.py /app/nygaardcodecommentclassification/
+COPY --chown=nonroot:nonroot nygaardcodecommentclassification/api/frontend.py /app/nygaardcodecommentclassification/api/frontend.py
 
 # 8. Install the project
-RUN uv sync --locked --no-dev --extra frontend
+RUN --mount=type=cache,target=/home/nonroot/.cache/uv,uid=999,gid=999 \
+    uv sync --locked --no-dev --extra frontend
 
 # 9. Startup Configuration
 ENTRYPOINT []
