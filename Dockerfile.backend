@@ -1,52 +1,40 @@
-# Use a Python image with uv pre-installed
 FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
 
-# Setup a non-root user
+# 1. Create the non-root user
 RUN groupadd --system --gid 999 nonroot \
  && useradd --system --gid 999 --uid 999 --create-home nonroot
 
-# Install the project into `/app`
+# 2. Prepare the directory and assign ownership immediately
 WORKDIR /app
+RUN chown nonroot:nonroot /app
 
-# Enable bytecode compilation
+# 3. Environment setup
 ENV UV_COMPILE_BYTECODE=1 \
-# Copy from the cache instead of linking since it's a mounted volume
     UV_LINK_MODE=copy \
-    # Ensure installed tools can be executed out of the box
-    UV_TOOL_BIN_DIR=/usr/local/bin
+    UV_TOOL_BIN_DIR=/usr/local/bin \
+    PATH="/app/.venv/bin:$PATH"
 
-# Copy dependency files first for better layer caching
-COPY uv.lock pyproject.toml ./
-
-# Install only API dependencies
-RUN uv sync --locked --no-install-project --no-dev --extra api
-
-# Copy only the API-related code from nygaardcodecommentclassification
-# Structure needed: __init__.py, config.py, and api/ folder
-COPY nygaardcodecommentclassification/__init__.py /app/nygaardcodecommentclassification/
-COPY nygaardcodecommentclassification/config.py /app/nygaardcodecommentclassification/
-COPY nygaardcodecommentclassification/api/ /app/nygaardcodecommentclassification/api/
-
-# Create a directory for model storage
-RUN mkdir -p /app/models
-
-# Install the project itself
-RUN uv sync --locked --no-dev --extra api
-
-# Place executables in the environment at the front of the path
-ENV PATH="/app/.venv/bin:$PATH"
-
-# Reset the entrypoint, don't invoke `uv`
-ENTRYPOINT []
-
-# Use the non-root user to run our application
+# 4. SWITCH USER NOW (Crucial to prevent 'os error 13')
 USER nonroot
 
-# Expose the API port
-EXPOSE 9001
+# 5. Copy dependency files with correct ownership
+COPY --chown=nonroot:nonroot uv.lock pyproject.toml ./
 
-# Run the FastAPI application by default
-# Uses `fastapi dev` to enable hot-reloading when the `watch` sync occurs
-# Uses `--host 0.0.0.0` to allow access from outside the container
-# Note in production, you should use `fastapi run` instead
+# 6. Install dependencies (creates .venv owned by nonroot)
+RUN uv sync --locked --no-install-project --no-dev --extra api
+
+# 7. Copy source code with correct ownership
+COPY --chown=nonroot:nonroot nygaardcodecommentclassification/__init__.py /app/nygaardcodecommentclassification/
+COPY --chown=nonroot:nonroot nygaardcodecommentclassification/config.py /app/nygaardcodecommentclassification/
+COPY --chown=nonroot:nonroot nygaardcodecommentclassification/api/ /app/nygaardcodecommentclassification/api/
+
+# 8. Install the project
+RUN uv sync --locked --no-dev --extra api
+
+# 9. Startup Configuration
+ENTRYPOINT []
+EXPOSE 8000
+
+# Run uvicorn directly on port 8000
+# Note: Ensure your file is named 'API.py' inside the 'api' folder
 CMD ["uv", "run", "nygaardcodecommentclassification/api/API.py"]
