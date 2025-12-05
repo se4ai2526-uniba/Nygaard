@@ -21,7 +21,8 @@ USER nonroot
 COPY --chown=nonroot:nonroot uv.lock pyproject.toml ./
 
 # 6. Install dependencies (creates .venv owned by nonroot)
-RUN uv sync --locked --no-install-project --no-dev --extra api
+RUN --mount=type=cache,target=/home/nonroot/.cache/uv,uid=999,gid=999 \
+    uv sync --locked --no-install-project --no-dev --extra api
 
 # 7. Copy source code with correct ownership
 COPY --chown=nonroot:nonroot nygaardcodecommentclassification/__init__.py /app/nygaardcodecommentclassification/
@@ -29,7 +30,8 @@ COPY --chown=nonroot:nonroot nygaardcodecommentclassification/config.py /app/nyg
 COPY --chown=nonroot:nonroot nygaardcodecommentclassification/api/ /app/nygaardcodecommentclassification/api/
 
 # 8. Install the project
-RUN uv sync --locked --no-dev --extra api
+RUN --mount=type=cache,target=/home/nonroot/.cache/uv,uid=999,gid=999 \
+    uv sync --locked --no-dev --extra api
 
 # 9. Startup Configuration
 ENTRYPOINT []
