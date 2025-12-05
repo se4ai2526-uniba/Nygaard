@@ -7,7 +7,7 @@ set -euo pipefail
 
 # Determine script directory and defaults
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-BASE=${BASE:-http://localhost:9001}
+BASE=${BASE:-http://localhost:8000}
 # Default OUT_DIR to the directory where this script is located
 OUT_DIR=${OUT_DIR:-$SCRIPT_DIR}
 mkdir -p "$OUT_DIR"
