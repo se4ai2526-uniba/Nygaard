@@ -1,0 +1,39 @@
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+
+# 1. Create the non-root user
+RUN groupadd --system --gid 999 nonroot \
+ && useradd --system --gid 999 --uid 999 --create-home nonroot
+
+# 2. Prepare the directory and assign ownership immediately
+WORKDIR /app
+RUN chown nonroot:nonroot /app
+
+# 3. Environment setup
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_TOOL_BIN_DIR=/usr/local/bin \
+    PATH="/app/.venv/bin:$PATH" \
+    GRADIO_SERVER_NAME="0.0.0.0"
+
+# 4. SWITCH USER NOW (Crucial to prevent 'os error 13')
+USER nonroot
+
+# 5. Copy dependency files with correct ownership
+COPY --chown=nonroot:nonroot uv.lock pyproject.toml ./
+
+# 6. Install dependencies
+RUN uv sync --locked --no-install-project --no-dev --extra frontend
+
+# 7. Copy source code with correct ownership
+COPY --chown=nonroot:nonroot . /app
+
+# 8. Install the project
+RUN uv sync --locked --no-dev --extra frontend
+
+# 9. Startup Configuration
+ENTRYPOINT []
+EXPOSE 9001
+
+# Run the frontend script
+# Note: Ensure your file is named 'frontend.py' inside the 'api' folder
+CMD ["uv", "run", "nygaardcodecommentclassification/api/frontend.py"]
