@@ -10,7 +10,7 @@ import gradio as gr
 import requests
 
 # API configuration
-API_URL = os.getenv("API_URL", "http://localhost:8000")
+API_URL = os.getenv("API_URL", "http://cirillinet.ddns.net:8000")
 
 
 def get_categories_for_language(language: str) -> str:
