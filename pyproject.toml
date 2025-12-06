@@ -31,9 +31,6 @@ api = [
     "torch>=2.7.0",
     "uvicorn>=0.32.0",
     "python-dotenv",
-    "mlflow==2.22.0",
-    "catboost>=1.2.8",
-    "dagshub>=0.6.3",
 ]
 
 dev = [
@@ -51,8 +48,13 @@ training = [
     "typer",
 ]
 
+frontend = [
+    "gradio>=5.0.0",
+    "requests",
+]
+
 all = [
-    "nygaardcodecommentclassification[api,dev,training]",
+    "nygaardcodecommentclassification[api,dev,training,frontend]",
 ]
 
 [tool.uv]
