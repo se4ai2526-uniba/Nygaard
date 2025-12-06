@@ -10,17 +10,28 @@ Architecture:
 """
 
 import logging
+import os
 from pathlib import Path
+import sys
 from typing import Any, Dict, List, Optional
 
-import joblib
+import dagshub
+import mlflow
 import numpy as np
 import torch
 
 from nygaardcodecommentclassification import config
 
-# Configure module logger
-logger = logging.getLogger("models")
+# Configure module logger with explicit handler to ensure visibility
+logger = logging.getLogger("nygaard.models")
+logger.setLevel(logging.DEBUG)
+# Avoid duplicate handlers if module is reloaded
+if not logger.handlers:
+    handler = logging.StreamHandler(sys.stdout)
+    handler.setLevel(logging.DEBUG)
+    formatter = logging.Formatter("[%(levelname)s] %(name)s: %(message)s")
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
 
 
 class ModelRegistry:
@@ -51,80 +62,120 @@ class ModelRegistry:
         """Initialize an empty model registry."""
         self._registry: Dict[str, Dict[str, Any]] = {}
 
-    def load_all_models(self, models_dir: Path) -> None:
-        """Scan and load all available models from the models directory.
+    def load_all_models(self) -> None:
+        """Load all ML models from MLflow tracking server.
 
-        This method iterates through the models directory structure and loads
-        all CatBoost models it finds. The expected directory structure is:
-            models_dir/{language}/{feature_type}/catboost.pkl
+        This method connects to the MLflow tracking server (DagsHub) and loads
+        CatBoost classifiers and sentence transformer embedders for all
+        configured languages.
 
-        For embedding-based models, it also loads the corresponding SetFit
-        embedder from Hugging Face Hub.
-
-        Args:
-            models_dir: Path to the root models directory
+        Environment Variables:
+            DAGSHUB_USER_TOKEN: Authentication token for DagsHub/MLflow
 
         Note:
-            - Skips non-existent directories with a warning
             - Continues loading other models if one fails
             - Logs all loading activity for debugging
         """
-        if not models_dir.exists():
-            logger.error("Models directory not found: %s", models_dir)
-            return
+        logger.info("Starting to load all models from MLflow")
+        # Initialize MLflow with DagsHub - uses DAGSHUB_USER_TOKEN env var for auth
+        # Set DAGSHUB_USER_TOKEN in your environment to avoid interactive login
+        dagshub_token = os.environ.get("DAGSHUB_USER_TOKEN")
+        if dagshub_token:
+            os.environ["MLFLOW_TRACKING_USERNAME"] = dagshub_token
+            os.environ["MLFLOW_TRACKING_PASSWORD"] = dagshub_token
+            logger.info("Using DAGSHUB_USER_TOKEN for authentication")
+        else:
+            logger.warning("DAGSHUB_USER_TOKEN not set - may require interactive login")
 
-        # Iterate through language directories
-        for lang_dir in models_dir.iterdir():
-            if lang_dir.is_dir():
-                lang = lang_dir.name
-                if lang not in self._registry:
-                    self._registry[lang] = {}
-                self._load_catboost_models(lang, lang_dir)
+        dagshub.init(repo_owner="se4ai2526-uniba", repo_name="Nygaard", mlflow=True)
+        mlflow.set_experiment("evaluating")
 
-    def _load_catboost_models(self, lang: str, lang_dir: Path) -> None:
-        """Load CatBoost models for a specific language.
+        # Load models for all configured languages directly from MLflow
+        # No need for local directory structure
+        for lang in config.LANGUAGES:
+            logger.info("Loading models for language: %s", lang)
+            if lang not in self._registry:
+                self._registry[lang] = {}
+            self._load_catboost_models(lang)
+        logger.info("Finished loading all models from MLflow")
 
-        Searches for catboost.pkl files in feature type subdirectories
-        and loads them along with their associated embedders if needed.
+    def _load_catboost_models(self, lang: str) -> None:
+        """Load CatBoost models for a specific language from MLflow.
+
+        Downloads and loads the CatBoost classifier and sentence transformer
+        embedder directly from MLflow tracking server.
 
         Args:
             lang: The programming language code (e.g., "python", "java")
-            lang_dir: Path to the language-specific model directory
         """
-        for feature_dir in lang_dir.iterdir():
-            if feature_dir.is_dir() and feature_dir.name in config.FEATURE_TYPES:
-                cb_path = feature_dir / "catboost.pkl"
-                if cb_path.exists():
-                    try:
-                        # Load the CatBoost model using joblib
-                        model = joblib.load(cb_path)
-                        embedder = None
+        # Find the CatBoost run
+        catboost_runs = mlflow.search_runs(
+            experiment_names=["evaluating"], filter_string="tags.model = 'catboost'"
+        )
+        if catboost_runs.empty:
+            logger.error("No CatBoost run found in 'evaluating' experiment")
+            return
+        catboost_run = catboost_runs.iloc[0]
+        catboost_run_id = catboost_run.run_id
+        catboost_run_name = catboost_run.get("tags.mlflow.runName", "unknown")
+        logger.info(
+            "Found CatBoost run: '%s' (started: %s)",
+            catboost_run_name,
+            catboost_run.get("start_time", "unknown"),
+        )
 
-                        # For embedding features, load the sentence transformer
-                        if feature_dir.name == "embeddings":
-                            # Load language-specific embedder from local path
-                            embedder_path = (
-                                lang_dir
-                                / "sentence_transformers"
-                                / "paraphrase-MiniLM-L6-v2"
-                                / "model.pkl"
-                            )
-                            if embedder_path.exists():
-                                embedder = joblib.load(embedder_path)
-                                logger.info("Loaded embedder from %s for %s", embedder_path, lang)
-                            else:
-                                logger.warning("Embedder not found at %s", embedder_path)
+        # Find the embedder run
+        embedder_runs = mlflow.search_runs(
+            experiment_names=["evaluating"],
+            filter_string="run_name = 'sentence_transformer_paraphrase-MiniLM-L6-v2'",
+        )
+        if embedder_runs.empty:
+            logger.error(
+                "No embedder run found for 'sentence_transformer_paraphrase-MiniLM-L6-v2'"
+            )
+            return
+        embedder_run = embedder_runs.iloc[0]
+        embedder_run_id = embedder_run.run_id
+        embedder_run_name = embedder_run.get("tags.mlflow.runName", "unknown")
+        logger.info(
+            "Found Embedder run: '%s' (started: %s)",
+            embedder_run_name,
+            embedder_run.get("start_time", "unknown"),
+        )
 
-                        # Register the model with its metadata
-                        self._registry[lang]["catboost"] = {
-                            "model": model,
-                            "feature_type": feature_dir.name,
-                            "embedder": embedder,
-                        }
-                        logger.info("Loaded CatBoost model for %s", lang)
+        try:
+            # Load the CatBoost model from MLflow
+            model_uri = f"runs:/{catboost_run_id}/model_{lang}"
+            logger.info(
+                "[%s] Loading CatBoost classifier from run '%s'...",
+                lang.upper(),
+                catboost_run_name,
+            )
+            model = mlflow.sklearn.load_model(model_uri)
 
-                    except Exception as e:
-                        logger.error("Error loading CatBoost for %s: %s", lang, e)
+            # Load the sentence transformer embedder from MLflow
+            embedder_uri = f"runs:/{embedder_run_id}/model_{lang}"
+            logger.info(
+                "[%s] Loading sentence transformer from run '%s'...",
+                lang.upper(),
+                embedder_run_name,
+            )
+            embedder = mlflow.sklearn.load_model(embedder_uri)
+
+            # Register the model with its metadata
+            self._registry[lang]["catboost"] = {
+                "model": model,
+                "feature_type": "embeddings",
+                "embedder": embedder,
+            }
+            logger.info(
+                "[%s] ✓ Ready: CatBoost + %s embeddings",
+                lang.upper(),
+                embedder_run_name.replace("sentence_transformer_", ""),
+            )
+
+        except Exception as e:
+            logger.error("[%s] Error loading models: %s", lang.upper(), e)
 
     def get_model(self, language: str, model_type: str) -> Optional[Dict[str, Any]]:
         """Retrieve a loaded model entry by language and type.

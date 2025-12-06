@@ -5,6 +5,10 @@
 PROJECT_NAME = nygaardcodecommentclassification
 PYTHON_VERSION = 3.12
 PYTHON_INTERPRETER = python
+# Default values for API test target; allow override via environment
+BASE ?= http://localhost:9001
+OUT_DIR ?= $(CURDIR)
+export BASE OUT_DIR
 
 #################################################################################
 # COMMANDS                                                                      #
@@ -14,9 +18,7 @@ PYTHON_INTERPRETER = python
 ## Install Python dependencies
 .PHONY: requirements
 requirements:
-	uv sync
-	
-
+	uv sync --all-extras
 
 
 ## Delete all compiled Python files
@@ -39,11 +41,33 @@ format:
 	ruff format
 
 
-
 ## Run tests
 .PHONY: test
 test:
 	python -m pytest tests
+
+
+## Run quick API curl tests and save outputs
+.PHONY: api-curl-tests
+api-curl-tests:
+	@echo "Running API curl tests. BASE=$(BASE) OUT_DIR=$(OUT_DIR)"
+	@BASE=$(BASE) OUT_DIR=$(OUT_DIR) bash $(CURDIR)/tests/run_api_curl_tests.sh
+
+
+## Run API curl tests and pretty-print JSON bodies using `jq` (if available)
+.PHONY: api-curl-tests-jq
+api-curl-tests-jq: api-curl-tests
+	@command -v jq >/dev/null 2>&1 || { echo "jq not found, skipping pretty-printing"; exit 0; }
+	@echo "Formatting JSON bodies in OUT_DIR (default 'scripts')..."
+	@OUT_DIR=${OUT_DIR:-.}; \
+	f=$$(ls -1 $$OUT_DIR/api_curl_*.txt 2>/dev/null | tail -n 1 || true); \
+	if [ -n "$$f" ]; then \
+		echo "Formatting file: $$f"; \
+		awk 'BEGIN{p=0} /^$$/{p=1; next} p{print}' "$$f" | jq . > "$$f.json" 2>/dev/null || true; \
+	else \
+		echo "No api_curl_*.txt file found in $$OUT_DIR"; \
+	fi; \
+	echo "Done. Pretty-printed outputs in $$OUT_DIR/*.json"
 
 
 ## Set up Python interpreter environment
@@ -53,9 +77,21 @@ create_environment:
 	@echo ">>> New uv virtual environment created. Activate with:"
 	@echo ">>> Windows: .\\\\.venv\\\\Scripts\\\\activate"
 	@echo ">>> Unix/macOS: source ./.venv/bin/activate"
+
+
+## Build Docker image for API backend
+.PHONY: docker-build
+docker-build:
+	sudo docker build -f Dockerfile.backend -t api:latest .
+
+
+## Run Docker container with GPU support
+## Loads environment variables from .env file
+.PHONY: docker-run
+docker-run:
+	@test -f .env || (echo "Error: .env file not found" && exit 1)
+	sudo docker run -it --rm --gpus "device=0" -p 9001:9001 --env-file .env api:latest
 	
-
-
 
 #################################################################################
 # PROJECT RULES                                                                 #

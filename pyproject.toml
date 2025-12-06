@@ -10,32 +10,50 @@ authors = [
   { name = "Your name (or your organization/company/team)" },
 ]
 
-readme = "README.md"
 classifiers = [
     "Programming Language :: Python :: 3",
     
 ]
-dependencies = [
+dependencies = []
+requires-python = "~=3.12.0"
+
+[project.optional-dependencies]
+api = [
     "catboost>=1.2.8",
     "dagshub>=0.6.3",
-    "datasets==4.3.0",
-    "deepchecks[nlp]>=0.19.1",
+    "fastapi>=0.115.0",
+    "joblib>=1.4.0",
     "loguru",
-    "mkdocs",
     "mlflow==2.22.0",
-    "optuna>=4.5.0",
-    "pip",
+    "numpy>=1.26.0",
+    "python-multipart>=0.0.20",
+    "setfit>=1.1.3",
+    "torch>=2.7.0",
+    "uvicorn>=0.32.0",
+    "python-dotenv",
+    "mlflow==2.22.0",
+    "catboost>=1.2.8",
+    "dagshub>=0.6.3",
+]
+
+dev = [
+    "mkdocs",
     "pre-commit>=4.3.0",
     "pytest",
-    "python-dotenv",
-    "python-multipart>=0.0.20",
     "ruff",
-    "setfit>=1.1.3",
+]
+
+training = [
+    "datasets==4.3.0",
+    "deepchecks[nlp]>=0.19.1",
+    "optuna>=4.5.0",
     "tqdm",
     "typer",
-    "torch>=2.7.0",
 ]
-requires-python = "~=3.12.0"
+
+all = [
+    "nygaardcodecommentclassification[api,dev,training]",
+]
 
 [tool.uv]
 override-dependencies = ["pyarrow==21.0.0"]
