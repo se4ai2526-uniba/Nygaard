@@ -9,7 +9,7 @@ import os
 import gradio as gr
 import requests
 
-# API configuration
+# API configuration for deploy
 API_URL = os.getenv("API_URL", "http://cirillinet.ddns.net:8000")
 
 
