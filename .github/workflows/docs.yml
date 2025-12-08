@@ -52,7 +52,7 @@ jobs:
         run: uv sync --locked --extra dev # --locked: to avoid automatic locking (to avoid modifying uv.lock in CI)
 
       - name: Build documentation
-        run: uv run mkdocs build --strict --verbose --config-file docs/mkdocs.yml
+        run: uv run mkdocs build --strict --verbose
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
