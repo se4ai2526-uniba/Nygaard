@@ -42,7 +42,6 @@ jobs:
             ${{ runner.os }}-uv-
 
       - name: Install dependencies
-        # Assicurati che dvc e dvc-s3 siano nel pyproject.toml o installali qui manualmente
         run: uv sync --all-extras
 
       - name: Configure DagsHub Credentials
