@@ -1,3 +1,5 @@
+docs_dir: .
+
 site_name: NygaardCodeCommentClassification
 # 
 site_author: Your name (or your organization/company/team)
