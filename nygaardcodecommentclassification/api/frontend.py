@@ -65,10 +65,16 @@ def predict_gradio(text: str, language: str) -> str:
         language: The programming language
 
     Returns:
-        Formatted string with prediction results
+        Formatted HTML string with prediction results
     """
     if not text.strip():
-        return "Please enter a code comment to classify."
+        return """
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                    border-radius: 10px; padding: 20px; margin: 10px 0;
+                    color: white; text-align: center; font-weight: bold;">
+            ⚠️ Please enter a code comment to classify.
+        </div>
+        """
 
     try:
         # Call the API
@@ -85,18 +91,77 @@ def predict_gradio(text: str, language: str) -> str:
             if results and len(results) > 0:
                 labels = results[0].get("labels", [])
                 if labels:
-                    return f"**Predicted Labels:** {', '.join(labels)}"
-                return "**No labels predicted** (below threshold)"
-            return "No prediction results"
+                    labels_html = "".join(
+                        [
+                            f'<span style="background: #4CAF50; color: white; padding: 4px 8px; '
+                            f'margin: 2px; border-radius: 12px; font-size: 14px; display: inline-block;">'
+                            f"🏷️ {label}</span>"
+                            for label in labels
+                        ]
+                    )
+                    return f"""
+                    <div style="background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+                                border-radius: 15px; padding: 20px; margin: 10px 0;
+                                box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                        <h3 style="color: white; margin: 0 0 15px 0; text-align: center;">
+                            ✅ Prediction Successful
+                        </h3>
+                        <div style="text-align: center;">
+                            {labels_html}
+                        </div>
+                    </div>
+                    """
+                return """
+                <div style="background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+                            border-radius: 10px; padding: 20px; margin: 10px 0;
+                            color: white; text-align: center; font-weight: bold;">
+                    📊 No labels predicted (below threshold)
+                </div>
+                """
+            return """
+            <div style="background: linear-gradient(135deg, #9c27b0 0%, #7b1fa2 100%);
+                        border-radius: 10px; padding: 20px; margin: 10px 0;
+                        color: white; text-align: center; font-weight: bold;">
+                🔍 No prediction results available
+            </div>
+            """
         else:
-            return f"**API Error:** {response.status_code} - {response.text}"
+            return f"""
+            <div style="background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+                        border-radius: 10px; padding: 20px; margin: 10px 0;
+                        color: white; text-align: center; font-weight: bold;">
+                ❌ API Error: {response.status_code}<br>
+                <small style="font-weight: normal;">{response.text}</small>
+            </div>
+            """
 
     except requests.exceptions.ConnectionError:
-        return f"**Connection Error:** Cannot connect to API at {API_URL}"
+        return f"""
+        <div style="background: linear-gradient(135deg, #607d8b 0%, #455a64 100%);
+                    border-radius: 10px; padding: 20px; margin: 10px 0;
+                    color: white; text-align: center; font-weight: bold;">
+            🌐 Connection Error<br>
+            <small style="font-weight: normal;">Cannot connect to API at {API_URL}</small>
+        </div>
+        """
     except requests.exceptions.Timeout:
-        return "**Timeout Error:** The request took too long"
+        return """
+        <div style="background: linear-gradient(135deg, #ff5722 0%, #d84315 100%);
+                    border-radius: 10px; padding: 20px; margin: 10px 0;
+                    color: white; text-align: center; font-weight: bold;">
+            ⏱️ Timeout Error<br>
+            <small style="font-weight: normal;">The request took too long</small>
+        </div>
+        """
     except Exception as e:
-        return f"**Error:** {str(e)}"
+        return f"""
+        <div style="background: linear-gradient(135deg, #9e9e9e 0%, #757575 100%);
+                    border-radius: 10px; padding: 20px; margin: 10px 0;
+                    color: white; text-align: center; font-weight: bold;">
+            ⚠️ Unexpected Error<br>
+            <small style="font-weight: normal;">{str(e)}</small>
+        </div>
+        """
 
 
 def update_categories(language: str) -> str:
@@ -136,7 +201,7 @@ with gr.Blocks(title="🔍 Nygaard Code Comment Classifier") as gradio_app:
         )
 
     # Output
-    output_display = gr.Markdown(label="Prediction Result")
+    output_display = gr.HTML(label="Prediction Result")
 
     # Buttons
     with gr.Row():
