@@ -26,13 +26,17 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }} # Automatically provided by GitHub Actions
-
+          
+      - name: Convert to lowercase
+        run: |
+          echo "REPO_LOWER=${GITHUB_REPOSITORY,,}" >>${GITHUB_ENV}
+    
       - name: Build images with Docker Compose
         run: docker compose build
 
       - name: Tag and push images
         run: |
-          docker tag nygaard-backend:latest ${{ env.REGISTRY }}/${{ github.repository }}/backend:latest
-          docker tag nygaard-frontend:latest ${{ env.REGISTRY }}/${{ github.repository }}/frontend:latest
+          docker tag nygaard-backend:latest ${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/backend:latest
+          docker tag nygaard-frontend:latest ${{ env.REGISTRY }}/${{ env.REPO_LOWER }}/frontend:latest
           docker push ${{ env.REGISTRY }}/${{ github.repository }}/backend:latest
           docker push ${{ env.REGISTRY }}/${{ github.repository }}/frontend:latest
