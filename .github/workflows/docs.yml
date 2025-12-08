@@ -8,6 +8,7 @@ on:
       - 'docs/**'
       - 'README.md'
       - 'nygaardcodecommentclassification/**/*.py'
+      - '.github/workflows/docs.yml'
   pull_request:
     paths:
       - 'docs/**'
@@ -59,4 +60,4 @@ jobs:
           path: ./docs/docs
 
       - name: Deploy to GitHub Pages
-        run: mkdocs gh-deploy --force
+        run: uv run mkdocs gh-deploy --force
