@@ -70,9 +70,6 @@ def predict_gradio(text: str, language: str) -> str:
     if not text.strip():
         return "Please enter a code comment to classify."
 
-    # Show loading indicator
-    gr.Info("🔄 Analyzing code comment... Please wait.")
-
     try:
         # Call the API
         response = requests.post(
