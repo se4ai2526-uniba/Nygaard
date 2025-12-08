@@ -1,0 +1,48 @@
+# https://docs.astral.sh/uv/guides/integration/github/#installation
+
+# Name of the workflow
+name: Test
+
+# Trigger events
+on:
+  push:
+    paths:
+      - 'nygaardcodecommentclassification/**/*.py'
+      - 'tests/**/*.py'
+  pull_request:
+    paths:
+      - 'nygaardcodecommentclassification/**/*.py'
+      - 'tests/**/*.py'
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: "Set up Python"
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: "pyproject.toml"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "latest"
+          enable-cache: true
+
+      - name: Cache uv dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/uv
+          key: ${{ runner.os }}-uv-${{ hashFiles('**/uv.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-uv-
+
+      - name: Install dependencies
+        run: uv sync --all-extras
+
+      - name: Run pytest
+        run: uv run pytest tests/
