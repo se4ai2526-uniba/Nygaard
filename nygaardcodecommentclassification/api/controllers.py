@@ -43,10 +43,11 @@ class PredictionController:
 
         results = controller.predict(
             texts=["# Calculate sum"],
+            class_names=["Utils"],
             language="python",
             model_type="catboost"
         )
-        # results: [{"text": "# Calculate sum", "labels": ["summary"]}]
+        # results: [{"text": "# Calculate sum", "class_name": "Utils", "labels": ["summary"]}]
 
         controller.shutdown()  # Release resources
         ```
@@ -111,6 +112,7 @@ class PredictionController:
         Returns:
             List of dicts with classification results. Each dict contains:
             - "text": The original input text
+            - "class_name": The class name corresponding to the input text
             - "labels": List of predicted category labels (strings)
 
         Raises:
@@ -127,8 +129,8 @@ class PredictionController:
             )
             # Returns:
             # [
-            #     {"text": "This calculates fibonacci", "labels": ["summary"]},
-            #     {"text": "TODO: optimize", "labels": ["expand"]}
+            #     {"text": "This calculates fibonacci", "class_name": "MathUtils", "labels": ["summary"]},
+            #     {"text": "TODO: optimize", "class_name": "Calculator", "labels": ["expand"]}
             # ]
             ```
         """
@@ -165,7 +167,7 @@ class PredictionController:
 
         # Convert numeric predictions to human-readable labels
         results: List[Dict[str, Any]] = []
-        for i, text_input in enumerate(texts):
+        for i, (text_input, class_name) in enumerate(zip(texts, class_names)):
             row_pred = y_pred[i]  # Binary array (1 = label present, 0 = absent)
 
             # Find indices where prediction is 1 (positive class)
@@ -174,6 +176,8 @@ class PredictionController:
             # Map indices to label strings
             predicted_labels = [labels_map[idx] for idx in predicted_indices]
 
-            results.append({"text": text_input, "labels": predicted_labels})
+            results.append(
+                {"text": text_input, "class_name": class_name, "labels": predicted_labels}
+            )
 
         return results

@@ -230,8 +230,8 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
     Example Response:
         {
             "results": [
-                {"text": "This method calculates fibonacci", "labels": ["summary"]},
-                {"text": "this is a deprecated function", "labels": ["deprecation"]}
+                {"text": "This method calculates fibonacci", "class_name": "MathUtils", "labels": ["summary"]},
+                {"text": "this is a deprecated function", "class_name": "Utils", "labels": ["deprecation"]}
             ]
         }
     """

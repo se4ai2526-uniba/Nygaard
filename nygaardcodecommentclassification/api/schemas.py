@@ -99,10 +99,12 @@ class PredictionResult(BaseModel):
 
     Attributes:
         text: The original input text that was classified
+        class_name: The class name corresponding to the input text
         labels: List of predicted category labels for the comment
     """
 
     text: str = Field(..., description="The original input comment")
+    class_name: str = Field(..., description="The class name corresponding to the input comment")
     labels: List[str] = Field(..., description="List of predicted category labels")
 
 
