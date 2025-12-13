@@ -158,7 +158,12 @@ class TestPredictEndpointSuccess:
         with patch.object(controller, "predict", return_value=mock_prediction_result):
             response = client.post(
                 "/predict",
-                json={"texts": ["Test comment"], "language": language, "model_type": "catboost"},
+                json={
+                    "texts": ["Test comment"],
+                    "class_names": ["TestClass"],
+                    "language": language,
+                    "model_type": "catboost",
+                },
             )
 
         assert response.status_code == HTTPStatus.OK
@@ -176,6 +181,7 @@ class TestPredictEndpointSuccess:
                 "/predict",
                 json={
                     "texts": ["This method calculates fibonacci"],
+                    "class_names": ["MathUtils"],
                     "language": "python",
                     "model_type": "catboost",
                 },
@@ -194,6 +200,7 @@ class TestPredictEndpointSuccess:
                 "/predict",
                 json={
                     "texts": ["This method calculates fibonacci", "TODO: fix this bug"],
+                    "class_names": ["MathUtils", "Calculator"],
                     "language": "python",
                     "model_type": "catboost",
                 },
@@ -210,7 +217,12 @@ class TestPredictEndpointSuccess:
         with patch.object(controller, "predict", return_value=mock_prediction_result):
             response = client.post(
                 "/predict",
-                json={"texts": ["Test comment"], "language": "java", "model_type": "catboost"},
+                json={
+                    "texts": ["Test comment"],
+                    "class_names": ["TestClass"],
+                    "language": "python",
+                    "model_type": "catboost",
+                },
             )
 
         data = response.json()
@@ -237,7 +249,12 @@ class TestPredictEndpointSuccess:
         with patch.object(controller, "predict", return_value=mock_prediction_result):
             response = client.post(
                 "/predict",
-                json={"texts": ["Test comment"], "language": "python", "model_type": "catboost"},
+                json={
+                    "texts": ["Test comment"],
+                    "class_names": ["TestClass"],
+                    "language": "python",
+                    "model_type": "catboost",
+                },
             )
 
         data = response.json()
@@ -256,6 +273,7 @@ class TestPredictEndpointSuccess:
                 "/predict",
                 json={
                     "texts": ["Test comment"],
+                    "class_names": ["TestClass"],
                     "language": "python",
                     # model_type not specified - should default to catboost
                 },
@@ -276,15 +294,32 @@ class TestPredictEndpointValidation:
 
     def test_predict_missing_texts_field(self, client: TestClient) -> None:
         """Test error when 'texts' field is missing."""
-        response = client.post("/predict", json={"language": "python", "model_type": "catboost"})
+        response = client.post(
+            "/predict",
+            json={"class_names": ["TestClass"], "language": "python", "model_type": "catboost"},
+        )
 
         # FastAPI returns 422 for validation errors
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+    def test_predict_missing_class_names_field(self, client: TestClient) -> None:
+        """Test error when 'class_names' field is missing."""
+        response = client.post(
+            "/predict",
+            json={"texts": ["Test comment"], "language": "python", "model_type": "catboost"},
+        )
+
         assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
 
     def test_predict_missing_language_field(self, client: TestClient) -> None:
         """Test error when 'language' field is missing."""
         response = client.post(
-            "/predict", json={"texts": ["Test comment"], "model_type": "catboost"}
+            "/predict",
+            json={
+                "texts": ["Test comment"],
+                "class_names": ["TestClass"],
+                "model_type": "catboost",
+            },
         )
 
         assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
@@ -292,7 +327,27 @@ class TestPredictEndpointValidation:
     def test_predict_empty_texts_list(self, client: TestClient) -> None:
         """Test error when 'texts' list is empty."""
         response = client.post(
-            "/predict", json={"texts": [], "language": "python", "model_type": "catboost"}
+            "/predict",
+            json={
+                "texts": [],
+                "class_names": ["TestClass"],
+                "language": "python",
+                "model_type": "catboost",
+            },
+        )
+
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+    def test_predict_empty_class_names_list(self, client: TestClient) -> None:
+        """Test error when 'class_names' list is empty."""
+        response = client.post(
+            "/predict",
+            json={
+                "texts": ["Test comment"],
+                "class_names": [],
+                "language": "python",
+                "model_type": "catboost",
+            },
         )
 
         assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
@@ -303,6 +358,7 @@ class TestPredictEndpointValidation:
             "/predict",
             json={
                 "texts": ["Test comment"],
+                "class_names": ["TestClass"],
                 "language": "javascript",  # Not supported
                 "model_type": "catboost",
             },
@@ -316,6 +372,7 @@ class TestPredictEndpointValidation:
             "/predict",
             json={
                 "texts": ["Test comment"],
+                "class_names": ["TestClass"],
                 "language": "python",
                 "model_type": "random_forest",  # Not supported
             },
@@ -329,6 +386,7 @@ class TestPredictEndpointValidation:
             "/predict",
             json={
                 "texts": ["Test comment"],
+                "class_names": ["TestClass"],
                 "language": "python",
                 "model_type": "catboost",
                 "extra_field": "should_be_rejected",
@@ -344,6 +402,21 @@ class TestPredictEndpointValidation:
             "/predict",
             json={
                 "texts": "single string instead of list",
+                "class_names": ["TestClass"],
+                "language": "python",
+                "model_type": "catboost",
+            },
+        )
+
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+    def test_predict_class_names_wrong_type(self, client: TestClient) -> None:
+        """Test error when 'class_names' is not a list."""
+        response = client.post(
+            "/predict",
+            json={
+                "texts": ["Test comment"],
+                "class_names": "single string instead of list",
                 "language": "python",
                 "model_type": "catboost",
             },
@@ -357,6 +430,7 @@ class TestPredictEndpointValidation:
             "/predict",
             json={
                 "texts": [123, 456],  # Numbers instead of strings
+                "class_names": ["TestClass1", "TestClass2"],
                 "language": "python",
                 "model_type": "catboost",
             },
@@ -364,10 +438,44 @@ class TestPredictEndpointValidation:
 
         assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
 
-    def test_predict_null_values(self, client: TestClient) -> None:
+    def test_predict_class_names_with_non_string_items(self, client: TestClient) -> None:
+        """Test error when 'class_names' contains non-string items."""
+        response = client.post(
+            "/predict",
+            json={
+                "texts": ["Test comment1", "Test comment2"],
+                "class_names": [123, 456],  # Non-string items
+                "language": "python",
+                "model_type": "catboost",
+            },
+        )
+
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+    def test_predict_texts_null_values(self, client: TestClient) -> None:
         """Test error when fields contain null values."""
         response = client.post(
-            "/predict", json={"texts": None, "language": "python", "model_type": "catboost"}
+            "/predict",
+            json={
+                "texts": None,
+                "class_names": ["TestClass"],
+                "language": "python",
+                "model_type": "catboost",
+            },
+        )
+
+        assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+    def test_predict_class_names_null_values(self, client: TestClient) -> None:
+        """Test error when fields contain null values."""
+        response = client.post(
+            "/predict",
+            json={
+                "texts": ["Test comment"],
+                "class_names": None,
+                "language": "python",
+                "model_type": "catboost",
+            },
         )
 
         assert response.status_code == HTTPStatus.UNPROCESSABLE_ENTITY
@@ -418,12 +526,36 @@ class TestPredictEndpointEdgeCases:
         with patch.object(controller, "predict", return_value=mock_prediction_result[:1]):
             response = client.post(
                 "/predict",
-                json={"texts": [long_text], "language": "python", "model_type": "catboost"},
+                json={
+                    "texts": [long_text],
+                    "class_names": ["TestClass"],
+                    "language": "python",
+                    "model_type": "catboost",
+                },
             )
 
         assert response.status_code == HTTPStatus.OK
 
-    def test_predict_special_characters(
+    def test_predict_very_long_class_name(
+        self, client: TestClient, mock_prediction_result: List[Dict[str, Any]]
+    ) -> None:
+        """Test prediction with very long class name."""
+        long_class_name = "TestClass" * 1000  # ~9000 characters
+
+        with patch.object(controller, "predict", return_value=mock_prediction_result[:1]):
+            response = client.post(
+                "/predict",
+                json={
+                    "texts": ["Test comment"],
+                    "class_names": [long_class_name],
+                    "language": "python",
+                    "model_type": "catboost",
+                },
+            )
+
+        assert response.status_code == HTTPStatus.OK
+
+    def test_predict_texts_special_characters(
         self, client: TestClient, mock_prediction_result: List[Dict[str, Any]]
     ) -> None:
         """Test prediction with special characters in text."""
@@ -436,17 +568,57 @@ class TestPredictEndpointEdgeCases:
             "Tab\there\tand\nnewlines",
         ]
 
-        mock_results = [{"text": t, "labels": ["summary"]} for t in special_texts]
+        mock_results = [
+            {"text": t, "class_name": "TestClass", "labels": ["summary"]} for t in special_texts
+        ]
 
         with patch.object(controller, "predict", return_value=mock_results):
             response = client.post(
                 "/predict",
-                json={"texts": special_texts, "language": "java", "model_type": "catboost"},
+                json={
+                    "texts": special_texts,
+                    "class_names": ["TestClass"] * len(special_texts),
+                    "language": "python",
+                    "model_type": "catboost",
+                },
             )
 
         assert response.status_code == HTTPStatus.OK
         data = response.json()
         assert len(data["data"]["results"]) == len(special_texts)
+
+    def test_predict_class_names_special_characters(
+        self, client: TestClient, mock_prediction_result: List[Dict[str, Any]]
+    ) -> None:
+        """Test prediction with special characters in class names."""
+        special_class_names = [
+            "MyClass@2024",
+            "Data-Processor#1",
+            "Utils+Helpers",
+            "Config$Manager",
+            "Service/Controller",
+            "Model.Version_2.0",
+        ]
+
+        mock_results = [
+            {"text": "Test comment", "class_name": cn, "labels": ["summary"]}
+            for cn in special_class_names
+        ]
+
+        with patch.object(controller, "predict", return_value=mock_results):
+            response = client.post(
+                "/predict",
+                json={
+                    "texts": ["Test comment"] * len(special_class_names),
+                    "class_names": special_class_names,
+                    "language": "python",
+                    "model_type": "catboost",
+                },
+            )
+
+        assert response.status_code == HTTPStatus.OK
+        data = response.json()
+        assert len(data["data"]["results"]) == len(special_class_names)
 
     def test_predict_empty_string_in_texts(
         self, client: TestClient, mock_prediction_result: List[Dict[str, Any]]
@@ -457,6 +629,25 @@ class TestPredictEndpointEdgeCases:
                 "/predict",
                 json={
                     "texts": [""],  # Empty string
+                    "class_names": ["TestClass"],
+                    "language": "python",
+                    "model_type": "catboost",
+                },
+            )
+
+        # Empty strings are valid (model will handle them)
+        assert response.status_code == HTTPStatus.OK
+
+    def test_predict_empty_string_in_class_names(
+        self, client: TestClient, mock_prediction_result: List[Dict[str, Any]]
+    ) -> None:
+        """Test prediction with empty string in class names list."""
+        with patch.object(controller, "predict", return_value=mock_prediction_result[:1]):
+            response = client.post(
+                "/predict",
+                json={
+                    "texts": ["Test comment"],
+                    "class_names": [""],  # Empty string
                     "language": "python",
                     "model_type": "catboost",
                 },
@@ -474,6 +665,7 @@ class TestPredictEndpointEdgeCases:
                 "/predict",
                 json={
                     "texts": ["   \t\n   "],  # Whitespace only
+                    "class_names": ["TestClass"],
                     "language": "python",
                     "model_type": "catboost",
                 },
@@ -481,22 +673,50 @@ class TestPredictEndpointEdgeCases:
 
         assert response.status_code == HTTPStatus.OK
 
-    def test_predict_many_texts(
+    def test_predict_whitespace_only_class_name(
         self, client: TestClient, mock_prediction_result: List[Dict[str, Any]]
     ) -> None:
-        """Test prediction with many text inputs (batch processing)."""
-        num_texts = 100
-        texts = [f"Test comment number {i}" for i in range(num_texts)]
-        mock_results = [{"text": t, "labels": ["summary"]} for t in texts]
+        """Test prediction with whitespace-only class name."""
+        with patch.object(controller, "predict", return_value=mock_prediction_result[:1]):
+            response = client.post(
+                "/predict",
+                json={
+                    "texts": ["Test comment"],
+                    "class_names": ["   \t\n   "],  # Whitespace only
+                    "language": "python",
+                    "model_type": "catboost",
+                },
+            )
+
+        assert response.status_code == HTTPStatus.OK
+
+    def test_predict_many_texts_and_class_names(
+        self, client: TestClient, mock_prediction_result: List[Dict[str, Any]]
+    ) -> None:
+        """Test prediction with many text inputs and class names (batch processing)."""
+        num_texts_classes = 100
+        texts = [f"Test comment number {i}" for i in range(num_texts_classes)]
+        class_names = [f"Class{i}" for i in range(num_texts_classes)]
+
+        mock_results = [
+            {"text": t, "class_name": class_name, "labels": ["summary"]}
+            for t, class_name in zip(texts, class_names)
+        ]
 
         with patch.object(controller, "predict", return_value=mock_results):
             response = client.post(
-                "/predict", json={"texts": texts, "language": "python", "model_type": "catboost"}
+                "/predict",
+                json={
+                    "texts": texts,
+                    "class_names": class_names,
+                    "language": "python",
+                    "model_type": "catboost",
+                },
             )
 
         assert response.status_code == HTTPStatus.OK
         data = response.json()
-        assert len(data["data"]["results"]) == num_texts
+        assert len(data["data"]["results"]) == num_texts_classes
 
 
 # =============================================================================
@@ -514,7 +734,12 @@ class TestErrorHandling:
         ):
             response = client.post(
                 "/predict",
-                json={"texts": ["Test comment"], "language": "python", "model_type": "catboost"},
+                json={
+                    "texts": ["Test comment"],
+                    "class_names": ["TestClass"],
+                    "language": "python",
+                    "model_type": "catboost",
+                },
             )
 
         assert response.status_code == HTTPStatus.OK  # HTTP status is 200
@@ -528,7 +753,12 @@ class TestErrorHandling:
         with patch.object(controller, "predict", side_effect=ValueError("Invalid input provided")):
             response = client.post(
                 "/predict",
-                json={"texts": ["Test comment"], "language": "python", "model_type": "catboost"},
+                json={
+                    "texts": ["Test comment"],
+                    "class_names": ["TestClass"],
+                    "language": "python",
+                    "model_type": "catboost",
+                },
             )
 
         data = response.json()
@@ -544,6 +774,9 @@ class TestErrorHandling:
         """Test that wrong HTTP methods return 405."""
         # POST to GET-only endpoint
         response = client.post("/models")
+        assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
+
+        response = client.post("/languages")
         assert response.status_code == HTTPStatus.METHOD_NOT_ALLOWED
 
         # GET to POST-only endpoint
@@ -586,7 +819,12 @@ class TestResponseContentTypes:
         with patch.object(controller, "predict", return_value=mock_prediction_result):
             response = client.post(
                 "/predict",
-                json={"texts": ["Test"], "language": "python", "model_type": "catboost"},
+                json={
+                    "texts": ["Test"],
+                    "class_names": ["TestClass"],
+                    "language": "python",
+                    "model_type": "catboost",
+                },
             )
 
         assert "application/json" in response.headers["content-type"]
@@ -611,16 +849,22 @@ class TestPydanticSchemas:
     def test_prediction_request_valid(self) -> None:
         """Test valid PredictionRequest creation."""
         request = PredictionRequest(
-            texts=["Test comment"], language="python", model_type="catboost"
+            texts=["Test comment"],
+            class_names=["TestClass"],
+            language="python",
+            model_type="catboost",
         )
 
         assert request.texts == ["Test comment"]
+        assert request.class_names == ["TestClass"]
         assert request.language == "python"
         assert request.model_type == "catboost"
 
     def test_prediction_request_default_model_type(self) -> None:
         """Test PredictionRequest defaults model_type to catboost."""
-        request = PredictionRequest(texts=["Test comment"], language="java")
+        request = PredictionRequest(
+            texts=["Test comment"], class_names=["TestClass"], language="java"
+        )
 
         assert request.model_type == "catboost"
 
@@ -629,21 +873,28 @@ class TestPydanticSchemas:
         from pydantic import ValidationError
 
         with pytest.raises(ValidationError):
-            PredictionRequest(texts=["Test"], language="invalid_language")
+            PredictionRequest(
+                texts=["Test"], class_names=["TestClass"], language="invalid_language"
+            )
 
     def test_prediction_request_empty_texts_raises(self) -> None:
         """Test PredictionRequest raises error for empty texts list."""
         from pydantic import ValidationError
 
         with pytest.raises(ValidationError):
-            PredictionRequest(texts=[], language="python")
+            PredictionRequest(texts=[], class_names=[], language="python")
 
     def test_prediction_request_extra_fields_raises(self) -> None:
         """Test PredictionRequest raises error for extra fields."""
         from pydantic import ValidationError
 
         with pytest.raises(ValidationError):
-            PredictionRequest(texts=["Test"], language="python", extra_field="not allowed")
+            PredictionRequest(
+                texts=["Test"],
+                class_names=["TestClass"],
+                language="python",
+                extra_field="not allowed",
+            )
 
 
 # =============================================================================
@@ -691,7 +942,12 @@ class TestLanguageSpecific:
         with patch.object(controller, "predict", return_value=mock_result):
             response = client.post(
                 "/predict",
-                json={"texts": ["Test comment"], "language": language, "model_type": "catboost"},
+                json={
+                    "texts": ["Test comment"],
+                    "class_names": ["TestClass"],
+                    "language": language,
+                    "model_type": "catboost",
+                },
             )
 
         assert response.status_code == HTTPStatus.OK
@@ -736,6 +992,7 @@ class TestConcurrentRequests:
                     "/predict",
                     json={
                         "texts": ["Concurrent test"],
+                        "class_names": ["TestClass"],
                         "language": "python",
                         "model_type": "catboost",
                     },
@@ -766,7 +1023,12 @@ class TestConcurrentRequests:
                     "predict",
                     client.post(
                         "/predict",
-                        json={"texts": ["Test"], "language": "java", "model_type": "catboost"},
+                        json={
+                            "texts": ["Test"],
+                            "class_names": ["TestClass"],
+                            "language": "python",
+                            "model_type": "catboost",
+                        },
                     ),
                 )
 
@@ -846,7 +1108,13 @@ class TestDataSerialization:
 
         with patch.object(controller, "predict", return_value=mock_result):
             response = client.post(
-                "/predict", json={"texts": ["Test"], "language": "java", "model_type": "catboost"}
+                "/predict",
+                json={
+                    "texts": ["Test"],
+                    "class_names": ["TestClass"],
+                    "language": "python",
+                    "model_type": "catboost",
+                },
             )
 
         # Should not raise JSON serialization errors
