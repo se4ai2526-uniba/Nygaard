@@ -57,11 +57,12 @@ def get_categories_for_language(language: str) -> str:
     return "**Supported Categories:** Not available"
 
 
-def predict_gradio(text: str, language: str) -> str:
+def predict_gradio(text: str, class_name: str, language: str) -> str:
     """Gradio interface function for single text prediction.
 
     Args:
         text: The code comment to classify
+        class_name: The name of the class containing the comment
         language: The programming language
 
     Returns:
@@ -76,11 +77,26 @@ def predict_gradio(text: str, language: str) -> str:
         </div>
         """
 
+    if not class_name.strip():
+        return """
+        <div style="background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+                border-radius: 10px; padding: 20px; margin: 10px 0;
+                color: white; text-align: center; font-weight: bold;">
+            ⚠️ Please enter the class name containing the comment.
+        </div>
+        """
+
     try:
-        # Call the API
+        # Call the API with separate texts and class_names
+        # Backend will combine them as "comment | class_name" before passing to the model
         response = requests.post(
             f"{API_URL}/predict",
-            json={"texts": [text], "language": language.lower(), "model_type": "catboost"},
+            json={
+                "texts": [text],
+                "class_names": [class_name],
+                "language": language.lower(),
+                "model_type": "catboost",
+            },
             timeout=30,
         )
 
@@ -200,6 +216,11 @@ with gr.Blocks(title="🔍 Nygaard Code Comment Classifier") as gradio_app:
             label="Code Comment", placeholder="Enter your code comment here...", lines=5
         )
 
+    with gr.Row():
+        class_name_input = gr.Textbox(
+            label="Class Name", placeholder="Enter the class name (optional)...", lines=1
+        )
+
     # Output
     output_display = gr.HTML(label="Prediction Result")
 
@@ -218,11 +239,17 @@ with gr.Blocks(title="🔍 Nygaard Code Comment Classifier") as gradio_app:
     )
 
     # Connect clear button to reset inputs
-    clear_btn.click(fn=lambda: ("", "Python"), inputs=[], outputs=[text_input, language_dropdown])
+    clear_btn.click(
+        fn=lambda: ("", "", "Python"),
+        inputs=[],
+        outputs=[text_input, class_name_input, language_dropdown],
+    )
 
     # Connect submit button to prediction function
     submit_btn.click(
-        fn=predict_gradio, inputs=[text_input, language_dropdown], outputs=output_display
+        fn=predict_gradio,
+        inputs=[text_input, class_name_input, language_dropdown],
+        outputs=output_display,
     )
 
 

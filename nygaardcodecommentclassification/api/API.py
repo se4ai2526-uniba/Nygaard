@@ -207,7 +207,8 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
     Args:
         request: The FastAPI request object
         payload: PredictionRequest containing:
-            - texts: List of code comments to classify
+            - texts: List of code comments
+            - class_names: List of class names corresponding to each comment
             - language: Programming language ("java", "python", "pharo")
             - model_type: Model to use (default: "catboost")
 
@@ -221,6 +222,7 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
         POST /predict
         {
             "texts": ["This method calculates fibonacci", "this is a deprecated function"],
+            "class_names": ["MathUtils", "Utils"],
             "language": "java",
             "model_type": "catboost"
         }
@@ -235,7 +237,12 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
     """
     loop = asyncio.get_event_loop()
     results = await loop.run_in_executor(
-        _executor, controller.predict, payload.texts, payload.language, payload.model_type
+        _executor,
+        controller.predict,
+        payload.texts,
+        payload.class_names,
+        payload.language,
+        payload.model_type,
     )
 
     return {
