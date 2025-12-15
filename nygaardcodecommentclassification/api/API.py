@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 from nygaardcodecommentclassification import config
 from nygaardcodecommentclassification.api.controllers import PredictionController
@@ -149,6 +150,16 @@ def construct_response(f: Callable) -> Callable:
 # ---------------------------------------------------------------------------
 # API Endpoints
 # ---------------------------------------------------------------------------
+
+
+@app.get("/", tags=["Info"])
+async def _root(request: Request) -> Dict[str, Any]:
+    """Root endpoint redirecting to API documentation.
+
+    Returns:
+        Redirect response to the auto-generated API docs at /docs
+    """
+    return RedirectResponse(url="/docs")
 
 
 @app.get("/models", tags=["Info"])
