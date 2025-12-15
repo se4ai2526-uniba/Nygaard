@@ -43,10 +43,11 @@ class PredictionController:
 
         results = controller.predict(
             texts=["# Calculate sum"],
+            class_names=["Utils"],
             language="python",
             model_type="catboost"
         )
-        # results: [{"text": "# Calculate sum", "labels": ["summary"]}]
+        # results: [{"text": "# Calculate sum", "class_name": "Utils", "labels": ["summary"]}]
 
         controller.shutdown()  # Release resources
         ```
@@ -94,20 +95,24 @@ class PredictionController:
             info[lang] = ["catboost"]
         return info
 
-    def predict(self, texts: List[str], language: str, model_type: str) -> List[Dict[str, Any]]:
+    def predict(
+        self, texts: List[str], class_names: List[str], language: str, model_type: str
+    ) -> List[Dict[str, Any]]:
         """Execute multi-label classification on code comments.
 
         This method validates the request, runs ML inference, and formats
         the results with human-readable labels.
 
         Args:
-            texts: List of code comment strings to classify
+            texts: List of code comment strings
+            class_names: List of class names corresponding to each comment
             language: Programming language context ("java", "python", "pharo")
             model_type: Type of model to use ("catboost")
 
         Returns:
             List of dicts with classification results. Each dict contains:
             - "text": The original input text
+            - "class_name": The class name corresponding to the input text
             - "labels": List of predicted category labels (strings)
 
         Raises:
@@ -118,13 +123,14 @@ class PredictionController:
             ```python
             results = controller.predict(
                 texts=["This calculates fibonacci", "TODO: optimize"],
+                class_names=["MathUtils", "Calculator"],
                 language="python",
                 model_type="catboost"
             )
             # Returns:
             # [
-            #     {"text": "This calculates fibonacci", "labels": ["summary"]},
-            #     {"text": "TODO: optimize", "labels": ["expand"]}
+            #     {"text": "This calculates fibonacci", "class_name": "MathUtils", "labels": ["summary"]},
+            #     {"text": "TODO: optimize", "class_name": "Calculator", "labels": ["expand"]}
             # ]
             ```
         """
@@ -132,15 +138,22 @@ class PredictionController:
         if language not in config.LANGUAGES:
             raise ValueError(f"Language '{language}' not supported. Available: {config.LANGUAGES}")
 
+        if len(texts) != len(class_names):
+            raise ValueError(f"Mismatch: {len(texts)} texts but {len(class_names)} class names")
+
         available_types = ["catboost"]  # Currently only CatBoost is supported
         if model_type not in available_types:
             raise ValueError(
                 f"Model '{model_type}' unavailable for {language}. Available: {available_types}"
             )
 
+        # --- Combine texts with class names ---
+        # Format: "comment | class_name" for the model
+        combined_texts = [f"{text} | {class_name}" for text, class_name in zip(texts, class_names)]
+
         # --- Model Inference ---
         try:
-            y_pred = self.predictor.predict(texts, language, model_type)
+            y_pred = self.predictor.predict(combined_texts, language, model_type)
         except Exception as e:
             logger.error("Prediction failed for %s/%s: %s", language, model_type, e)
             raise RuntimeError(f"Internal model error: {e}") from e
@@ -154,7 +167,7 @@ class PredictionController:
 
         # Convert numeric predictions to human-readable labels
         results: List[Dict[str, Any]] = []
-        for i, text_input in enumerate(texts):
+        for i, (text_input, class_name) in enumerate(zip(texts, class_names)):
             row_pred = y_pred[i]  # Binary array (1 = label present, 0 = absent)
 
             # Find indices where prediction is 1 (positive class)
@@ -163,6 +176,8 @@ class PredictionController:
             # Map indices to label strings
             predicted_labels = [labels_map[idx] for idx in predicted_indices]
 
-            results.append({"text": text_input, "labels": predicted_labels})
+            results.append(
+                {"text": text_input, "class_name": class_name, "labels": predicted_labels}
+            )
 
         return results

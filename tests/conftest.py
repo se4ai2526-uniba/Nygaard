@@ -797,8 +797,12 @@ def mock_prediction_result() -> List[Dict[str, Any]]:
         List of prediction result dictionaries.
     """
     return [
-        {"text": "This method calculates fibonacci", "labels": ["summary"]},
-        {"text": "TODO: fix this bug", "labels": ["Expand"]},
+        {
+            "text": "This method calculates fibonacci",
+            "class_name": "MathUtils",
+            "labels": ["summary"],
+        },
+        {"text": "TODO: fix this bug", "class_name": "Calculator", "labels": ["Expand"]},
     ]
 
 
