@@ -218,7 +218,7 @@ with gr.Blocks(title="🔍 Nygaard Code Comment Classifier") as gradio_app:
 
     with gr.Row():
         class_name_input = gr.Textbox(
-            label="Class Name", placeholder="Enter the class name (optional)...", lines=1
+            label="Class Name", placeholder="Enter the class name...", lines=1
         )
 
     # Output
