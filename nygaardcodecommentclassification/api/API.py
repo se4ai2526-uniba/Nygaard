@@ -19,6 +19,7 @@ from typing import Any, Callable, Dict
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 
 from nygaardcodecommentclassification import config
 from nygaardcodecommentclassification.api.controllers import PredictionController
@@ -27,8 +28,8 @@ from nygaardcodecommentclassification.api.schemas import PredictionRequest
 # ---------------------------------------------------------------------------
 # Global Resources
 # ---------------------------------------------------------------------------
-# Initialize the prediction controller with the models directory
-controller = PredictionController(config.MODELS_DIR)
+# Initialize the prediction controller (models loaded from MLflow on startup)
+controller = PredictionController()
 
 # Thread pool for CPU-bound ML inference tasks
 # This prevents blocking the async event loop during model predictions
@@ -55,6 +56,7 @@ async def lifespan(app: FastAPI):
     # Shutdown: release resources
     controller.shutdown()
     _executor.shutdown(wait=True)
+
 
 # ---------------------------------------------------------------------------
 # FastAPI Application Definition
@@ -108,6 +110,7 @@ def construct_response(f: Callable) -> Callable:
             "data": "Response payload (if successful)"
         }
     """
+
     @wraps(f)
     async def wrap(request: Request, *args, **kwargs) -> Dict[str, Any]:
         # Initialize response with request metadata
@@ -120,7 +123,7 @@ def construct_response(f: Callable) -> Callable:
         try:
             # Execute the wrapped endpoint function
             results = await f(request, *args, **kwargs)
-            
+
             # If function returns a dict with status/message/data, use it directly
             if isinstance(results, dict) and "status-code" in results:
                 response_struct.update(results)
@@ -144,11 +147,20 @@ def construct_response(f: Callable) -> Callable:
     return wrap
 
 
-
-
 # ---------------------------------------------------------------------------
 # API Endpoints
 # ---------------------------------------------------------------------------
+
+
+@app.get("/", tags=["Info"])
+async def _root(request: Request) -> Dict[str, Any]:
+    """Root endpoint redirecting to API documentation.
+
+    Returns:
+        Redirect response to the auto-generated API docs at /docs
+    """
+    return RedirectResponse(url="/docs")
+
 
 @app.get("/models", tags=["Info"])
 @construct_response
@@ -169,11 +181,7 @@ async def _get_models(request: Request) -> Dict[str, Any]:
         }
     """
     data = controller.get_models_info()
-    return {
-        "status-code": HTTPStatus.OK,
-        "message": "Available models retrieved",
-        "data": data
-    }
+    return {"status-code": HTTPStatus.OK, "message": "Available models retrieved", "data": data}
 
 
 @app.get("/languages", tags=["Info"])
@@ -196,11 +204,7 @@ async def _get_languages(request: Request) -> Dict[str, Any]:
         }
     """
     data = {"languages": config.LANGUAGES}
-    return {
-        "status-code": HTTPStatus.OK,
-        "message": "Supported languages retrieved",
-        "data": data
-    }
+    return {"status-code": HTTPStatus.OK, "message": "Supported languages retrieved", "data": data}
 
 
 @app.post("/predict", tags=["Prediction"])
@@ -214,7 +218,8 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
     Args:
         request: The FastAPI request object
         payload: PredictionRequest containing:
-            - texts: List of code comments to classify
+            - texts: List of code comments
+            - class_names: List of class names corresponding to each comment
             - language: Programming language ("java", "python", "pharo")
             - model_type: Model to use (default: "catboost")
 
@@ -228,6 +233,7 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
         POST /predict
         {
             "texts": ["This method calculates fibonacci", "this is a deprecated function"],
+            "class_names": ["MathUtils", "Utils"],
             "language": "java",
             "model_type": "catboost"
         }
@@ -235,8 +241,8 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
     Example Response:
         {
             "results": [
-                {"text": "This method calculates fibonacci", "labels": ["summary"]},
-                {"text": "this is a deprecated function", "labels": ["deprecation"]}
+                {"text": "This method calculates fibonacci", "class_name": "MathUtils", "labels": ["summary"]},
+                {"text": "this is a deprecated function", "class_name": "Utils", "labels": ["deprecation"]}
             ]
         }
     """
@@ -245,8 +251,9 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
         _executor,
         controller.predict,
         payload.texts,
+        payload.class_names,
         payload.language,
-        payload.model_type
+        payload.model_type,
     )
 
     return {
@@ -255,8 +262,8 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
         "data": {
             "model_used": payload.model_type,
             "language": payload.language,
-            "results": results
-        }
+            "results": results,
+        },
     }
 
 
@@ -265,4 +272,5 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
 # ---------------------------------------------------------------------------
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=9001)
+
+    uvicorn.run(app, host="0.0.0.0", port=8000)

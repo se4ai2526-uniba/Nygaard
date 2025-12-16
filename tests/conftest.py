@@ -32,15 +32,15 @@ from unittest.mock import MagicMock, patch
 
 from _pytest.fixtures import FixtureRequest
 from _pytest.monkeypatch import MonkeyPatch
+from fastapi.testclient import TestClient
 import joblib
 import numpy as np
 import pandas as pd
 import pytest
-from fastapi.testclient import TestClient
 from setfit import SetFitModel
 
-import nygaardcodecommentclassification.config as config
 from nygaardcodecommentclassification.api.API import app, controller
+import nygaardcodecommentclassification.config as config
 
 
 @pytest.fixture
@@ -774,17 +774,17 @@ def pharo_test_data() -> pd.DataFrame:
 @pytest.fixture
 def client() -> Generator[TestClient, None, None]:
     """Create a test client for the FastAPI application.
-    
+
     Yields:
         TestClient: Configured test client with mocked model loading.
     """
     # Import here to avoid circular imports
     from nygaardcodecommentclassification.api.API import _executor
-    
+
     # Mock the executor to prevent "shutdown" errors during testing
-    with patch.object(controller, 'startup'):
-        with patch.object(controller, 'shutdown'):
-            with patch.object(_executor, 'shutdown'):
+    with patch.object(controller, "startup"):
+        with patch.object(controller, "shutdown"):
+            with patch.object(_executor, "shutdown"):
                 with TestClient(app) as test_client:
                     yield test_client
 
@@ -792,26 +792,31 @@ def client() -> Generator[TestClient, None, None]:
 @pytest.fixture
 def mock_prediction_result() -> List[Dict[str, Any]]:
     """Sample prediction result for mocking.
-    
+
     Returns:
         List of prediction result dictionaries.
     """
     return [
-        {"text": "This method calculates fibonacci", "labels": ["summary"]},
-        {"text": "TODO: fix this bug", "labels": ["Expand"]},
+        {
+            "text": "This method calculates fibonacci",
+            "class_name": "MathUtils",
+            "labels": ["summary"],
+        },
+        {"text": "TODO: fix this bug", "class_name": "Calculator", "labels": ["Expand"]},
     ]
 
 
 @pytest.fixture
 def mock_catboost_predictions() -> np.ndarray:
     """Mock CatBoost model predictions (multi-label binary array).
-    
+
     Returns:
         numpy array with shape (n_samples, n_labels).
     """
     # Simulating 2 samples with 5 labels (Python has 5 labels)
-    return np.array([
-        [0, 0, 0, 0, 1],  # Only "Summary" label
-        [0, 0, 0, 1, 0],  # Only "Expand" label
-    ])
-
+    return np.array(
+        [
+            [0, 0, 0, 0, 1],  # Only "Summary" label
+            [0, 0, 0, 1, 0],  # Only "Expand" label
+        ]
+    )

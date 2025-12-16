@@ -25,6 +25,7 @@ class PredictionRequest(BaseModel):
 
     Attributes:
         texts: List of code comments to classify. Must contain at least one item.
+        class_names: List of class names corresponding to each comment.
         language: The programming language context for classification.
                   Currently supports "java", "python", and "pharo".
         model_type: The ML model to use for classification.
@@ -34,6 +35,7 @@ class PredictionRequest(BaseModel):
         ```python
         request = PredictionRequest(
             texts=["This method calculates fibonacci", "TODO: Fix bug"],
+            class_names=["MathUtils", "Calculator"],
             language="python",
             model_type="catboost"
         )
@@ -44,15 +46,19 @@ class PredictionRequest(BaseModel):
         ...,
         description="List of code comments to classify",
         min_length=1,
-        json_schema_extra={"example": ["This method calculates fibonacci"]}
+        json_schema_extra={"example": ["This method calculates fibonacci"]},
+    )
+    class_names: List[str] = Field(
+        ...,
+        description="List of class names corresponding to each comment",
+        min_length=1,
+        json_schema_extra={"example": ["MathUtils"]},
     )
     language: Literal["java", "python", "pharo"] = Field(
-        ...,
-        description="Programming language context (java, python, or pharo)"
+        ..., description="Programming language context (java, python, or pharo)"
     )
     model_type: Literal["catboost"] = Field(
-        default="catboost",
-        description="ML model type to use for classification"
+        default="catboost", description="ML model type to use for classification"
     )
 
     # Pydantic v2 configuration for schema customization
@@ -61,14 +67,12 @@ class PredictionRequest(BaseModel):
         extra="forbid",
         json_schema_extra={
             "example": {
-                "texts": [
-                    "This method calculates the fibonacci sequence",
-                    "TODO: Fix this bug"
-                ],
+                "texts": ["This method calculates the fibonacci sequence", "TODO: Fix this bug"],
+                "class_names": ["MathUtils", "Calculator"],
                 "language": "python",
-                "model_type": "catboost"
+                "model_type": "catboost",
             }
-        }
+        },
     )
 
 
@@ -84,8 +88,7 @@ class ModelInfo(BaseModel):
 
     language: str = Field(..., description="Programming language identifier")
     available_types: List[str] = Field(
-        ...,
-        description="List of available model types (e.g., ['catboost'])"
+        ..., description="List of available model types (e.g., ['catboost'])"
     )
 
 
@@ -96,14 +99,13 @@ class PredictionResult(BaseModel):
 
     Attributes:
         text: The original input text that was classified
+        class_name: The class name corresponding to the input text
         labels: List of predicted category labels for the comment
     """
 
     text: str = Field(..., description="The original input comment")
-    labels: List[str] = Field(
-        ...,
-        description="List of predicted category labels"
-    )
+    class_name: str = Field(..., description="The class name corresponding to the input comment")
+    labels: List[str] = Field(..., description="List of predicted category labels")
 
 
 class PredictionResponse(BaseModel):
@@ -119,7 +121,4 @@ class PredictionResponse(BaseModel):
 
     model_used: str = Field(..., description="Model type used for prediction")
     language: str = Field(..., description="Language context for classification")
-    results: List[PredictionResult] = Field(
-        ...,
-        description="List of classification results"
-    )
+    results: List[PredictionResult] = Field(..., description="List of classification results")

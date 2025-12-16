@@ -17,7 +17,7 @@ This dataset is designed to support machine learning research on code comment un
 - **Curated by:** NLBSE (Natural Language-Based Software Engineering) organizers
 - **Language:** English
 - **License:** Not specified
-- **Size Categories:** ~10.000 original, ~9.000 after cleaning
+- **Size Categories:** ~10,000 samples
 - **Task Categories:** Text Classification, Multi-label Classification
 - **Supported Languages:** Java, Python, Pharo
 
@@ -99,19 +99,28 @@ Each comment was manually annotated with one or more applicable labels. The anno
 
 ---
 
-## Data Cleaning and Preprocessing
+## Data Quality Issues
 
-The dataset undergoes a standardized cleaning pipeline:
+During data validation, the following issues were identified in the original dataset:
 
-1. **Squash Conflicting Labels:** Merge multi-label targets for duplicate comments using logical OR
-2. **Remove Duplicates:** Drop remaining duplicate records
-3. **Remove Short Comments:** Filter comments shorter than 5 characters
-4. **Remove Short Combo:** Filter combo strings shorter than 10 characters
-5. **Clean Whitespace:** Normalize whitespace and newlines in comments
-6. **Remove Java Extensions:** Strip `.java` file extensions (Java only)
-7. **Final Deduplication:** Remove any duplicates created by previous steps
+### Duplicate and Conflicting Records
+- **Java Train:** 770 duplicate `combo` values (325 unique), with 1 conflicting label case
+- **Java Test:** 116 duplicate `combo` values, with 1 conflicting label case
+- **Python Train:** 40 duplicate `combo` values
+- **Pharo Train:** 18 duplicate `combo` values
 
-The steps 2, 3, 4, and 7 were applied only to the training set.
+### Short Comments
+- **Combo field (< 10 characters):** Python Train (1), Pharo Train (2)
+- **Comment sentence (< 5 characters):** Java Train (17), Python Train (27), Pharo Train (25), Pharo Test (4)
+
+### Whitespace Issues
+- **Java Train:** 3,467 samples with excessive whitespace (multiple spaces, mixed tabs/spaces, leading/trailing whitespace)
+- **Java Test:** 436 samples with whitespace issues
+
+### Character Pattern Issues
+- **Java Train:** 3 frequent character substrings (e.g., `.java` file extensions)
+- **Java Test:** 2 frequent character substrings
+- **Java Train:** 1 sample with Unicode em-dash (—) character
 
 ---
 
@@ -139,15 +148,10 @@ The steps 2, 3, 4, and 7 were applied only to the training set.
 To use this dataset in your project:
 
 ```python
-train_dataset = load_dataset(
-        "parquet",
-        data_files={f"{lang}_train": str(data_dir / f"{lang}_train-{file_suffix}.parquet")},
-    )
+from datasets import load_dataset
 
-test_dataset = load_dataset(
-        "parquet",
-        data_files={f"{lang}_test": str(data_dir / f"{lang}_test-{file_suffix}.parquet")},
-    )
+# Login using e.g. `huggingface-cli login` to access this dataset
+ds = load_dataset("NLBSE/nlbse26-code-comment-classification")
 ```
 
 ---
