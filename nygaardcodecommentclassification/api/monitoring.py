@@ -72,20 +72,21 @@ def http_requests_total_custom(
     )
 
     def instrumentation(info: Info) -> None:
-        model = ''
-        language = ''
+        model = ""
+        language = ""
         if info.modified_handler == "/predict":
-            model = info.response.headers.get("X-model", '')
-            language = info.response.headers.get("X-language", '')
+            model = info.response.headers.get("X-model", "")
+            language = info.response.headers.get("X-language", "")
         METRIC.labels(
             method=info.method,
             endpoint=info.modified_handler,
             status=str(info.response.status_code),
             model=model,
-            language=language
+            language=language,
         ).inc()
 
     return instrumentation
+
 
 import json
 
@@ -100,7 +101,7 @@ def catboost_model_output(
     metric_doc: str = "Output value of model",
 ) -> Callable[[Info], None]:
     """Docstring per catboost_model_output.
-    
+
     :param metric_name: Descrizione
     :type metric_name: str
     :param metric_doc: Descrizione
@@ -135,6 +136,6 @@ def catboost_model_output(
 
     return instrumentation
 
+
 instrumentator.add(http_requests_total_custom())
 instrumentator.add(catboost_model_output())
-
