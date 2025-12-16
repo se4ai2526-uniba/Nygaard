@@ -173,6 +173,7 @@ async def _get_models(request: Request) -> Dict[str, Any]:
         - message: Status description
         - data: Dict mapping languages to available model types
 
+
     Example Response:
         {
             "java": ["catboost"],
