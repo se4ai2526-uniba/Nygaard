@@ -147,8 +147,6 @@ class PredictionController:
                 f"Model '{model_type}' unavailable for {language}. Available: {available_types}"
             )
 
-        # --- Combine texts with class names ---
-        # Format: "comment | class_name" for the model
         combined_texts = [f"{text} | {class_name}" for text, class_name in zip(texts, class_names)]
 
         # --- Model Inference ---
@@ -167,7 +165,7 @@ class PredictionController:
 
         # Convert numeric predictions to human-readable labels
         results: List[Dict[str, Any]] = []
-        for i, (text_input, class_name) in enumerate(zip(texts, class_names)):
+        for i, text_input in enumerate(texts):
             row_pred = y_pred[i]  # Binary array (1 = label present, 0 = absent)
 
             # Find indices where prediction is 1 (positive class)
@@ -176,8 +174,13 @@ class PredictionController:
             # Map indices to label strings
             predicted_labels = [labels_map[idx] for idx in predicted_indices]
 
-            results.append(
-                {"text": text_input, "class_name": class_name, "labels": predicted_labels}
-            )
+            results.append({"text": text_input, "labels": predicted_labels})
+
+        # --- Monitoring Logging ---
+        try:
+            for res in results:
+                log_prediction(res["text"], language, res["labels"])
+        except Exception as e:
+            logger.warning(f"Failed to log prediction for monitoring: {e}")
 
         return results
