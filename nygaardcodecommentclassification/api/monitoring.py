@@ -100,13 +100,13 @@ def catboost_model_output(
     metric_name: str = "catboost_model_output",
     metric_doc: str = "Output value of model",
 ) -> Callable[[Info], None]:
-    """Docstring per catboost_model_output.
+    """Docstring for catboost_model_output.
 
-    :param metric_name: Descrizione
+    :param metric_name: Description
     :type metric_name: str
-    :param metric_doc: Descrizione
+    :param metric_doc: Description
     :type metric_doc: str
-    :return: Descrizione
+    :return: Description
     :rtype: Callable[[Info], None]
     """
     METRIC = Counter(
