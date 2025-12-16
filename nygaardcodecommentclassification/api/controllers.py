@@ -73,7 +73,6 @@ class PredictionController:
         self.registry.load_all_models()
         logger.info("Models loaded successfully")
 
-
     def shutdown(self) -> None:
         """Release all model resources.
 
