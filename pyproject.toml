@@ -52,6 +52,8 @@ dev = [
     "pre-commit>=4.3.0",
     "pytest",
     "ruff",
+    "mkdocs-material",
+    "mkdocs-minify-plugin",
 ]
 
 training = [
@@ -91,6 +93,12 @@ force-sort-within-sections = true
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
+
+[dependency-groups]
+dev = [
+    "mkdocs-include-markdown-plugin>=7.2.0",
+    "mkdocstrings[python]>=1.0.0",
+]
 
 [tool.uv.sources]
 torch = [

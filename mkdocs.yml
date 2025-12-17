@@ -1,4 +1,108 @@
-site_name: NygaardCodeCommentClassification
-# 
-site_author: Your name (or your organization/company/team)
-# 
+site_name: Code Comment Classification
+site_author: Nygaard
+site_description: An AI-powered tool to classify, analyze, and clean source code comments.
+site_url: https://se4ai2526-uniba.github.io/Nygaard/
+
+# Theme Configuration
+theme:
+  name: material
+  language: en
+  palette: 
+    - scheme: default
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+    - scheme: slate
+      toggle:
+        icon: material/weather-night
+        name: Switch to light mode
+  icon:
+    edit: material/pencil 
+    view: material/eye
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.select
+    - content.code.annotate
+    - content.action.edit
+    - toc.follow
+
+
+# Navigation Structure
+nav:
+  - Home: index.md
+  - Getting Started: docs/getting-started.md
+  - Project Documentation:
+    - Documentation: project-docs/documentation.md
+    - ML Canvas: project-docs/MLCanvas.md
+    - Dataset Card: project-docs/DATASET_CARD.md
+    - Model Card: project-docs/MODEL_CARD.md
+  - Architecture:
+    - Overview: architecture/overview.md
+    - Data Pipeline: architecture/data_pipeline.md
+    - Model Training: architecture/model_training.md
+    - API: architecture/api.md
+    - Deployment: architecture/deployment.md
+  - API Reference:
+    - Overview: api/overview.md
+  - Code Reference:
+    - API:
+      - Main: reference/api/api.md
+      - Controllers: reference/api/controllers.md
+      - Models: reference/api/models.md
+      - Schemas: reference/api/schemas.md
+      - Monitoring Endpoints: reference/api/monitoring_endpoints.md
+      - Monitoring API: reference/api/monitoring_api.md
+    - Core:
+      - Config: reference/core/config.md
+      - Dataset: reference/core/dataset.md
+      - Features: reference/core/features.md
+    - Modeling:
+      - Predict: reference/modeling/predict.md
+      - Train: reference/modeling/train.md
+    - Monitoring:
+      - Drift: reference/monitoring/drift.md
+  - Test Reports: reports/test_report.md
+
+# Extensions and Plugins
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+
+plugins:
+  - search
+  - minify:
+      minify_html: true
+  - include-markdown
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [.]
+          options:
+            show_source: true
+            show_root_heading: true
+            show_root_full_path: false
+            heading_level: 1
+
+# Repository Info
+repo_name: Nygaard/code-comment-classification
+repo_url: https://github.com/Nygaard/code-comment-classification
+edit_uri: edit/main/docs/
