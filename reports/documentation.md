@@ -13,7 +13,6 @@
 - [5. Milestone4](#5-milestone4)
 - [6. Milestone5](#6-milestone5)
 - [7. Milestone6](#7-milestone6)
-- [8. Tests](#8-tests)
 
 
 ## Nygaard group
@@ -102,6 +101,11 @@ To ensure the quality of data we have implemented a [data validation test-suite]
 
 To ensure the quality of our models we have implemented a [model validation test-suite](../tests/test_model.py) that checks for model performance and robustness. At the end, despite better performance of the SentenceTransformer model, we decided to use the CatBoost model as our final model because tests showed that it was more robust to data variations.
 
+
+For testing our project we used pytest framework. The tests are located in the folder [tests](../tests/) at the root of the repository.
+You can check the report about tests [here](test_report.md).
+
+
 ---
 
 # 5. Milestone4: API
@@ -140,7 +144,5 @@ For what concerning performance monitoring of the model, we used Deepchecks to c
 
 ---
 
-# 8. Tests
 
-For testing our project we used pytest framework. The tests are located in the folder [tests](../tests/) at the root of the repository.
-You can check the report about tests [here](test_report.md).
+
