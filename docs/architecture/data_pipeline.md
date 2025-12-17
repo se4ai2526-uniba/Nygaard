@@ -29,6 +29,7 @@ Raw data is saved as parquet files in `data/raw/`:
 The cleaning pipeline applies several transformations:
 
 #### Cleaning Steps
+
 1. **Squash Conflicting Labels**: Merge multi-label targets for duplicate `combo` values using logical OR
 2. **Remove Duplicate Combos**: Drop remaining duplicate `combo` rows
 3. **Remove Short Comments**: Filter comments shorter than 5 characters
@@ -65,10 +66,12 @@ embeddings = model.encode(texts)
 ```
 
 #### Feature Types
+
 - **Embeddings**: 384-dimensional vectors from paraphrase-MiniLM-L6-v2
 - **Labels**: Multi-hot encoded arrays for each language's categories
 
 Processed features are saved as NumPy arrays in `data/processed/`:
+
 - `embeddings_java_train.npy`
 - `labels_java_train.npy`
 - etc.
@@ -85,16 +88,19 @@ The pipeline includes comprehensive data quality validation:
 ## Language-Specific Details
 
 ### Java
+
 - **Categories**: summary, Ownership, Expand, usage, Pointer, deprecation, rational
 - **Combo Format**: Class/method identifiers, often with `.java` extension
 - **Cleaning**: Special handling for Java file extensions
 
 ### Python
+
 - **Categories**: Usage, Parameters, DevelopmentNotes, Expand, Summary
 - **Combo Format**: Function/class names with module paths
 - **Cleaning**: Standard whitespace normalization
 
 ### Pharo
+
 - **Categories**: Keyimplementationpoints, Example, Responsibilities, Intent, Keymessages, Collaborators
 - **Combo Format**: Class>>method syntax
 - **Cleaning**: Standard processing
@@ -102,6 +108,7 @@ The pipeline includes comprehensive data quality validation:
 ## Data Versioning
 
 All data artifacts are versioned using DVC:
+
 - Raw data: `dvc add data/raw/*.parquet`
 - Processed data: `dvc add data/processed/*.npy`
 - Pipeline: `dvc.yaml` defines reproduction steps
@@ -109,6 +116,7 @@ All data artifacts are versioned using DVC:
 ## Quality Metrics
 
 After cleaning:
+
 - Java: ~10k training samples
 - Python: ~8k training samples  
 - Pharo: ~6k training samples
