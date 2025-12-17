@@ -109,7 +109,7 @@ To ensure the quality of our models we have implemented a [model validation test
 
 Milestone4 was focused on the creation of a REST API to serve our model. We used [FastAPI](https://fastapi.tiangolo.com/) to create the API. The API exposes an endpoint that takes as input the language, the code comment and the class name and returns the predicted classes of the code comment. 
 
-In this milestone also the [DATASET_CARD.md](../docs/DATASET_CARD.md) and the [MODEL_CARD.md](../docs/MODEL_CARD.md) were created to document the dataset used and the model trained.
+The [DATASET_CARD.md](../docs/DATASET_CARD.md) and the [MODEL_CARD.md](../docs/MODEL_CARD.md) were created to document the dataset used and the model trained.
 
 
 
