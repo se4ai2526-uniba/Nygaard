@@ -50,7 +50,7 @@ jobs:
             ${{ runner.os }}-uv-
 
       - name: Install dependencies
-        run: uv sync --locked --extra dev # --locked: to avoid automatic locking (to avoid modifying uv.lock in CI)
+        run: uv sync --locked # --locked: to avoid automatic locking (to avoid modifying uv.lock in CI)
 
       - name: Build documentation
         run: uv run mkdocs build --strict --verbose
