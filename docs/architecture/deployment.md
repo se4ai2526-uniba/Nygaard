@@ -7,6 +7,7 @@ This page describes the deployment infrastructure and containerization strategy.
 The system uses multi-container deployment with Docker Compose:
 
 ### Services
+
 - **backend**: FastAPI prediction service
 - **frontend**: Streamlit web interface  
 - **prometheus**: Metrics collection
@@ -103,6 +104,7 @@ services:
 ## Monitoring Stack
 
 ### Prometheus Configuration
+
 ```yaml
 global:
   scrape_interval: 15s
@@ -117,7 +119,7 @@ scrape_configs:
 ### Grafana Dashboards
 - **System Metrics**: CPU, memory, request rates
 - **Model Performance**: Prediction latency, error rates
-- **Data Drift**: Input distribution monitoring
+
 
 ## CI/CD Pipeline
 
@@ -179,7 +181,6 @@ docker-compose down
 ```bash
 # Backend
 BACKEND_URL=https://api.example.com
-MODEL_CACHE_SIZE=4
 
 # Frontend  
 API_BASE_URL=https://api.example.com
@@ -201,38 +202,3 @@ backend:
             count: 1
             capabilities: [gpu]
 ```
-
-## Scaling Considerations
-
-### Horizontal Scaling
-- **Backend**: Multiple replicas behind load balancer
-- **Database**: External PostgreSQL for model metadata
-- **Caching**: Redis for model cache distribution
-
-### Performance Optimization
-- **Model Quantization**: Reduce model size for deployment
-- **Batch Inference**: Process multiple requests together
-- **CDN**: Static assets served via CDN
-
-## Security
-
-### Container Security
-- **Non-root user**: Run containers as non-privileged user
-- **Minimal base images**: Use slim/distroless images
-- **Vulnerability scanning**: Regular security scans
-
-### API Security
-- **Rate limiting**: Prevent abuse
-- **Input validation**: Sanitize all inputs
-- **HTTPS only**: Enforce encrypted connections
-
-## Backup and Recovery
-
-### Model Artifacts
-- **Versioned storage**: Models stored with DVC
-- **Backup**: Regular backups to cloud storage
-- **Rollback**: Quick rollback to previous versions
-
-### Monitoring Data
-- **Metrics retention**: Configure Prometheus storage
-- **Log aggregation**: Centralized logging with ELK stack
