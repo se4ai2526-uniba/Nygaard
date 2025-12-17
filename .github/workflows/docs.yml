@@ -39,9 +39,10 @@ jobs:
         uses: astral-sh/setup-uv@v7
         with:
           version: "latest"
+          enable-cache: false
 
       - name: Install dependencies
-        run: uv add mkdocs mkdocs-material mkdocs-minify-plugin
+        run: uv pip install --system mkdocs mkdocs-material mkdocs-minify-plugin
 
       - name: Build documentation
         run: uv run mkdocs build --strict --verbose
@@ -52,4 +53,4 @@ jobs:
           path: ./docs/docs
 
       - name: Deploy to GitHub Pages
-        run: uv run mkdocs gh-deploy --force
+        run: uv run --no-project mkdocs gh-deploy --force
