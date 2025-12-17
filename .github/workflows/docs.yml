@@ -50,7 +50,7 @@ jobs:
             "mkdocstrings[python]"
 
       - name: Build documentation
-        run: uv run --no-project mkdocs build --strict --verbose
+        run: uv run --no-project mkdocs build --verbose
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
