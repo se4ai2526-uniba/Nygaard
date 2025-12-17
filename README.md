@@ -128,52 +128,55 @@ Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCo
 ## Project Organization
 
 ```
-├── LICENSE            <- Open-source license if one is chosen
-├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
-├── README.md          <- The top-level README for developers using this project.
+├── Makefile                   <- Makefile with convenience commands like `make data` or `make train`
+├── docker-compose.yml         <- Docker Compose configuration for multi-container setup
+├── Dockerfile.backend         <- Dockerfile for the backend API service
+├── Dockerfile.frontend        <- Dockerfile for the frontend service
+├── Dockerfile.locust          <- Dockerfile for Locust load testing
+├── dvc.yaml                   <- DVC pipeline configuration
+├── mkdocs.yml                 <- MkDocs configuration for documentation
+├── prometheus.yml             <- Prometheus monitoring configuration
+├── pyproject.toml             <- Project configuration file with package metadata
 ├── data
-│   ├── external       <- Data from third party sources.
-│   ├── interim        <- Intermediate data that has been transformed.
-│   ├── processed      <- The final, canonical data sets for modeling.
-│   └── raw            <- The original, immutable data dump.
-│
-├── docs               <- A default mkdocs project; see www.mkdocs.org for details
-│   └── MLCanvas.md    <- ML Canvas about the project
-├── models             <- Trained and serialized models, model predictions, or model summaries
-│
-├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
-│                         the creator's initials, and a short `-` delimited description, e.g.
-│                         `1.0-jqp-initial-data-exploration`.
-│
-├── pyproject.toml     <- Project configuration file with package metadata for 
-│                         nygaardcodecommentclassification and configuration for tools like black
-│
-├── references         <- Data dictionaries, manuals, and all other explanatory materials.
-│
-├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
-│   └── figures        <- Generated graphics and figures to be used in reporting
-│
-├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
-│                         generated with `pip freeze > requirements.txt`
-│
-├── setup.cfg          <- Configuration file for flake8
-│
-└── nygaardcodecommentclassification   <- Source code for use in this project.
-    │
-    ├── __init__.py             <- Makes nygaardcodecommentclassification a Python module
-    │
-    ├── config.py               <- Store useful variables and configuration
-    │
-    ├── dataset.py              <- Scripts to download or generate data
-    │
-    ├── features.py             <- Code to create features for modeling
-    │
-    ├── modeling                
-    │   ├── __init__.py 
-    │   ├── predict.py          <- Code to run model inference with trained models          
-    │   └── train.py            <- Code to train models
-    │
-    └── plots.py                <- Code to create visualizations
+│   ├── interim                <- Intermediate data that has been transformed
+│   ├── processed              <- The final, canonical data sets for modeling
+│   └── raw                    <- The original, immutable data dump
+├── docs                       <- MkDocs documentation source
+│   ├── api                    <- API documentation
+│   ├── architecture           <- Architecture documentation
+│   ├── docs                   <- Documentation guides
+│   ├── project-docs           <- Project documentation
+│   ├── reference              <- Code reference documentation
+│   └── reports                <- Reports and test results
+├── Grafana                    <- Grafana dashboard configurations
+│   ├── dashboards
+│   └── datasources
+├── models                     <- Trained and serialized models
+├── notebooks                  <- Jupyter notebooks
+├── nygaardcodecommentclassification  <- Source code for use in this project
+│   ├── api                    <- API-related modules
+│   │   ├── API.py             <- FastAPI application
+│   │   ├── controllers.py     <- API controllers
+│   │   ├── frontend.py        <- Streamlit frontend
+│   │   ├── locustfile.py      <- Locust load testing
+│   │   ├── models.py          <- API models/schemas
+│   │   ├── monitoring_endpoints.py
+│   │   ├── monitoring.py      <- API monitoring
+│   │   └── schemas.py         <- Pydantic schemas
+│   ├── config.py              <- Configuration variables
+│   ├── dataset.py             <- Data downloading and processing
+│   ├── features.py            <- Feature extraction code
+│   ├── modeling               <- ML modeling code
+│   │   ├── predict.py         <- Model inference code
+│   │   └── train.py           <- Model training code
+│   └── monitoring             <- Monitoring and drift detection
+│       └── drift.py           <- Drift detection code
+├── references                 <- Data dictionaries and manuals
+├── reports                    <- Generated analysis and reports
+│   └── test_report.md         <- Test reports
+├── site                       <- Built MkDocs site
+├── tests                      <- Test suite
+└── uv.lock                    <- UV lock file
 ```
 
 --------
