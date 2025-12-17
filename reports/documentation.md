@@ -18,7 +18,6 @@
 
 ## Nygaard group
 
-<br>
 
 
 
