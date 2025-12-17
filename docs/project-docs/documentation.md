@@ -13,6 +13,7 @@
 - [5. Milestone4](#5-milestone4)
 - [6. Milestone5](#6-milestone5)
 - [7. Milestone6](#7-milestone6)
+- [Other Stuff](#other-stuff)
 
 
 ## Nygaard group
@@ -141,6 +142,10 @@ The second one is deployed on a private server of a team member reachable [here]
 Milestone6 was focused on the monitoring of our deployed API. We used [Prometheus](https://prometheus.io/) to collect metrics from our API and [Grafana](https://grafana.com/) to visualize the metrics collected. We created a dashboard in Grafana to monitor the our resources usage (CPU, GPU). To test the monitoring system we used [Locust](https://locust.io/) to simulate load on our API and check how it behaves under stress.
 
 For what concerning performance monitoring of the model, we used Deepchecks to check for data drift over time. To simulate data drift we created a [custom script](../nygaardcodecommentclassification/monitoring/drift.py) that modifies the input data and checks how the model performance changes over time.
+
+### Other Stuff
+
+To populate the [MkDocs documentation site](https://se4ai2526-uniba.github.io/Nygaard/), we have duplicated certain reports and documentation files in both the `docs/` and `reports/` directories. This decision stems from issues encountered with the [Mkdocs-include-markdown-plugin](https://github.com/mondeja/mkdocs-include-markdown-plugin), which facilitates including markdown files from other folders. Specifically, a recursion error occurred when attempting to include files from `reports/` into `docs/` files. To circumvent this, we have placed the necessary files in the `docs/reports/` folder.
 
 ---
 
