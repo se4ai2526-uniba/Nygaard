@@ -118,7 +118,7 @@ The [DATASET_CARD.md](../docs/DATASET_CARD.md) and the [MODEL_CARD.md](../docs/M
 
 # 6. Milestone5: Deployment
 
-Milestone5 was focused on the deployment of our API. We used [Docker](https://www.docker.com/) to containerize our backend and our fronted, so a total of 2 containers putted together using [Docker Compose](https://docs.docker.com/compose/).
+Milestone5 was focused on the deployment of our API. We used [Docker](https://www.docker.com/) to containerize our backend and our frontend in a microservice fashion, orchestrated using [Docker Compose](https://docs.docker.com/compose/).
 
 For Continuous Integration and Continuous Deployment (CI/CD) we used GitHub Actions to automatically build Docker images and check the quality of our code using ruff and execute our test suites using pytest.
 
