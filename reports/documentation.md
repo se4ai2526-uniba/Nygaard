@@ -61,11 +61,10 @@ a.murolo7@studenti.uniba.it
 
 In this report we present the most important design choices of our project for the course "Software Engineering For AI-Enabled Systems" at the University of Bari "Aldo Moro". The project is focused on the classification of code comments using machine learning techniques, based on the [NLBSE2026 challenge](https://nlbse2026.github.io/tools/)
 <figure>
-<img src="figures/Milestones.png" alt="NLBSE Logo" width="300"/>
-<figcaption>Project Milestones</figcaption>
+<img src="figures/Milestones.png" alt="Milestones"/>
+
+<figcaption style="text-align:left;  font-weight:1; font-size:0.85em;">Project Milestones</figcaption>
 </figure>
-
-
 ---
 
 # 2. Milestone1: Inception
@@ -78,7 +77,7 @@ Milestone2 was focused on the reproducibility of our experiments. To ensure repr
 
 <figure>
     <img src="figures/Pipeline.png" alt="Final pipeline" width="300"/>
-    <figcaption>Final pipeline architecture</figcaption>
+    <figcaption style="text-align:left;  font-weight:1; font-size:0.85em;">Final pipeline architecture</figcaption>
 </figure>
 
  With [dvc.yaml](../dvc.yaml) we defined the pipeline of our project, which is composed of the following stages:
