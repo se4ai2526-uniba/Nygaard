@@ -50,7 +50,7 @@ jobs:
             ${{ runner.os }}-uv-
 
       - name: Install dependencies
-        run: uv sync --locked # --locked: to avoid automatic locking (to avoid modifying uv.lock in CI)
+        run: uv add mkdocs mkdocs-material mkdocs-minify-plugin
 
       - name: Build documentation
         run: uv run mkdocs build --strict --verbose
