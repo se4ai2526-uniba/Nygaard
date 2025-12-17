@@ -37,6 +37,7 @@ Each record in the dataset contains the following fields:
 Labels vary by programming language:
 
 **Java (7 labels):**
+
 - `summary`: A brief description of the behavior of the code
 - `Ownership`: Describes the authors and the ownership with different granularity (methods, classes or files).
 - `Expand`: Aims to describe the associated code.
@@ -46,6 +47,7 @@ Labels vary by programming language:
 - `rational`: Explains the reasoning behind the implementation
 
 **Python (5 labels):**
+
 - `Usage`: Describes usage of the code
 - `Parameters`: Documents function/method parameters
 - `DevelopmentNotes`: Contains notes for developers
@@ -53,6 +55,7 @@ Labels vary by programming language:
 - `Summary`: Summarizes the functionality
 
 **Pharo (6 labels):**
+
 - `Keyimplementationpoints`: Highlights key implementation details
 - `Example`: Provides code examples
 - `Responsibilities`: Describes object responsibilities
@@ -77,13 +80,14 @@ The dataset is split into training and testing sets for each language:
 ### Curation Rationale
 
 The dataset was created to support research in:
-- Automatic code comment classification
 
+- Automatic code comment classification
 - Machine learning models for software maintenance tasks
 
 ### Source Data
 
 Comments were extracted from open-source software projects across three programming languages:
+
 - Java projects
 - Python projects
 - Pharo (Smalltalk dialect) projects
@@ -93,6 +97,7 @@ Comments were extracted from open-source software projects across three programm
 Each comment was manually annotated with one or more applicable labels. The annotation scheme reflects common types of information found in code comments across different programming languages.
 
 **Annotation Process:**
+
 - Multi-label assignment (one comment can have multiple labels)
 - Language-specific label taxonomies
 - Quality assurance through duplicate handling and conflict resolution
@@ -104,20 +109,24 @@ Each comment was manually annotated with one or more applicable labels. The anno
 During data validation, the following issues were identified in the original dataset:
 
 ### Duplicate and Conflicting Records
+
 - **Java Train:** 770 duplicate `combo` values (325 unique), with 1 conflicting label case
 - **Java Test:** 116 duplicate `combo` values, with 1 conflicting label case
 - **Python Train:** 40 duplicate `combo` values
 - **Pharo Train:** 18 duplicate `combo` values
 
 ### Short Comments
+
 - **Combo field (< 10 characters):** Python Train (1), Pharo Train (2)
 - **Comment sentence (< 5 characters):** Java Train (17), Python Train (27), Pharo Train (25), Pharo Test (4)
 
 ### Whitespace Issues
+
 - **Java Train:** 3,467 samples with excessive whitespace (multiple spaces, mixed tabs/spaces, leading/trailing whitespace)
 - **Java Test:** 436 samples with whitespace issues
 
 ### Character Pattern Issues
+
 - **Java Train:** 3 frequent character substrings (e.g., `.java` file extensions)
 - **Java Test:** 2 frequent character substrings
 - **Java Train:** 1 sample with Unicode em-dash (—) character
@@ -155,7 +164,6 @@ ds = load_dataset("NLBSE/nlbse26-code-comment-classification")
 ```
 
 ---
-
 
 
 ## Citation
