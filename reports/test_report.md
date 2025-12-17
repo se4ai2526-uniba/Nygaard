@@ -8,10 +8,9 @@
 ## Executive Summary
 
 ### Tests Key Metrics (Updated)
-- **Executed:** 293
-- **<span style='color:green'>Passed</span>:** 271
+- **Executed:** 319
+- **<span style='color:green'>Passed</span>:** 297
 - **<span style='color:red'>Failed</span>:** 22
-
 
 ---
 
@@ -571,5 +570,31 @@ Testing API health and availability.
 | test_api_handles_rapid_requests | Test 50 rapid sequential GET /languages requests | **<span style='color:green'>PASSED</span>** | All succeed without degradation | Stability verified |
 
 **Summary:** 2/2 passed | API stable and responsive
+
+---
+
+### <span style='color:orange'>TestMonitoringEndpoints</span>
+
+Testing of the monitoring and drift detection endpoints.
+
+| Test Name | Purpose | Result | Analysis | Notes |
+|-----------|---------|--------|----------|-------|
+| test_get_monitoring_languages | Verify retrieval of supported languages for monitoring | **<span style='color:green'>PASSED</span>** | Returns correct language list | - |
+| test_trigger_drift_simulation_invalid_language | Verify error handling for invalid language in simulation | **<span style='color:green'>PASSED</span>** | Returns HTTP 400 | - |
+| test_trigger_drift_check_success | Verify drift check trigger and result structure | **<span style='color:green'>PASSED</span>** | Returns drift status and score | - |
+| test_trigger_drift_check_invalid_language | Verify error handling for invalid language in check | **<span style='color:green'>PASSED</span>** | Returns HTTP 400 | - |
+| test_get_drift_report_not_found | Verify 404 when report does not exist | **<span style='color:green'>PASSED</span>** | Correctly handles missing reports | - |
+| test_clear_drift_data_success | Verify clearing of monitoring data | **<span style='color:green'>PASSED</span>** | Data deletion confirmed | - |
+| test_clear_drift_data_invalid_language | Verify error handling for invalid language in clear data | **<span style='color:green'>PASSED</span>** | Returns HTTP 400 | - |
+| test_clear_drift_data_idempotency | Verify clearing data is idempotent (succeeds if no data) | **<span style='color:green'>PASSED</span>** | Returns success even if files missing | - |
+| test_trigger_drift_simulation_validation_n_samples | Verify validation for n_samples (min/max) | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 for invalid values | - |
+| test_trigger_drift_simulation_validation_drift_intensity | Verify validation for drift_intensity (0.0-1.0) | **<span style='color:green'>PASSED</span>** | Returns HTTP 422 for invalid values | - |
+| test_trigger_drift_simulation_training_data_not_found | Verify 404 when training data missing for simulation | **<span style='color:green'>PASSED</span>** | Returns HTTP 404 with detail | - |
+| test_trigger_drift_simulation_generic_error | Verify 500 handling for simulation errors | **<span style='color:green'>PASSED</span>** | Returns HTTP 500 with detail | - |
+| test_trigger_drift_check_monitoring_data_not_found | Verify 404 when monitoring data missing for check | **<span style='color:green'>PASSED</span>** | Returns HTTP 404 with detail | - |
+| test_trigger_drift_check_generic_error | Verify 500 handling for drift check errors | **<span style='color:green'>PASSED</span>** | Returns HTTP 500 with detail | - |
+| test_clear_drift_data_generic_error | Verify 500 handling for data clearing errors | **<span style='color:green'>PASSED</span>** | Returns HTTP 500 with detail | - |
+
+**Summary:** 15/15 passed | Monitoring endpoints fully functional and robust
 
 ---

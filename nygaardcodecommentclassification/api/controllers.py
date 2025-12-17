@@ -18,6 +18,7 @@ import numpy as np
 
 from nygaardcodecommentclassification import config
 from nygaardcodecommentclassification.api.models import ModelPredictor, ModelRegistry
+from nygaardcodecommentclassification.monitoring.drift import log_prediction
 
 # Configure module logger
 logger = logging.getLogger("controllers")
