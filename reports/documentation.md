@@ -69,7 +69,7 @@ In this report we present the most important design choices of our project for t
 ---
 
 # 2. Milestone1: Inception
-Milestone1 was focused on the inception phase of the project. During this phase we defined the [MLCanvas](../docs/MLCanvas.md) for our project and the creation of the repository structure following the [cookie-cutter-data-science](https://drivendata.github.io/cookiecutter-data-science/) template. We decided to use uv insted of pip for dependency management, due to its simplicity and ease of use.
+Milestone1 was focused on the inception phase of the project. During this phase we defined the [MLCanvas](../docs/MLCanvas.md) for our project and the creation of the repository structure following the [cookie-cutter-data-science](https://drivendata.github.io/cookiecutter-data-science/) template. We decided to use [uv](https://docs.astral.sh/uv/) instead of pip for dependency management, due to its simplicity and ease of use.
 
 ---
 
