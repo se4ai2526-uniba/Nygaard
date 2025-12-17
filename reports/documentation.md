@@ -137,7 +137,7 @@ The second one is deployed on a private server of a team member reachable [here]
 
 Milestone6 was focused on the monitoring of our deployed API. We used [Prometheus](https://prometheus.io/) to collect metrics from our API and [Grafana](https://grafana.com/) to visualize the metrics collected. We created a dashboard in Grafana to monitor the our resources usage (CPU, GPU). To test the monitoring system we used [Locust](https://locust.io/) to simulate load on our API and check how it behaves under stress.
 
-For what concerning performance monitoring of the model, we used deepchecks to check for data drift over time. To simulate data drift we created a [custom script](../nygaardcodecommentclassification/monitoring/drift.py) that modifies the input data and checks how the model performance changes over time.
+For what concerning performance monitoring of the model, we used Deepchecks to check for data drift over time. To simulate data drift we created a [custom script](../nygaardcodecommentclassification/monitoring/drift.py) that modifies the input data and checks how the model performance changes over time.
 
 ---
 
