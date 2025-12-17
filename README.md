@@ -96,23 +96,26 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 ## Milestone 5: Deployment
 
 
-## [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47): applied feedback
+### [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47)
+- Applied Feedback from Milestone 4 Review
 
+### [README Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56)
+- Updated README with Milestone4 Info
 
-## [ReadME Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56): updated ReadMe with Milestone4 Info
+### [API DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/54)
+- Created DockerFile for Backend
 
+### [FrontEnd](https://github.com/se4ai2526-uniba/Nygaard/pull/59)
+- Created Frontend
 
-## [API DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/54): created docker for backend
+### [GUI DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/57)
+- Created DockerFile for Frontend
 
+### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/58)
+- Created Docker Compose
 
-## [GUI DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/57): created docker for fronted
-
-
-## [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60): created github actions
-
-## [FrontEnd](https://github.com/se4ai2526-uniba/Nygaard/pull/59): created front end
-
-## [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/58): created docker compose
+### [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60)
+- Created GitHub Actions
 
 
 
