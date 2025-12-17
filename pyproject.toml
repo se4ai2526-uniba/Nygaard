@@ -20,6 +20,8 @@ dependencies = [
     "deepchecks[nlp]",
     "anywidget",
     "ipywidgets",
+    "prometheus-fastapi-instrumentator>=7.1.0",
+    "prometheus-client>=0.23.1",
 ]
 
 [project.optional-dependencies]
