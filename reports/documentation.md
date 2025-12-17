@@ -59,7 +59,7 @@ a.murolo7@studenti.uniba.it
 
 # 1. Introduction
 
-In this report we present the most important design choices of our project for the course "Software Engineering For Artificial Intelligence" at the University of Bari "Aldo Moro". The project is focused on the classification of code comments using machine learning techniques, based on the [NLBSE2026 challenge](https://nlbse2026.github.io/tools/)
+In this report we present the most important design choices of our project for the course "Software Engineering For AI-Enabled Systems" at the University of Bari "Aldo Moro". The project is focused on the classification of code comments using machine learning techniques, based on the [NLBSE2026 challenge](https://nlbse2026.github.io/tools/)
 <figure>
 <img src="figures/Milestones.png" alt="NLBSE Logo" width="300"/>
 <figcaption>Project Milestones</figcaption>
