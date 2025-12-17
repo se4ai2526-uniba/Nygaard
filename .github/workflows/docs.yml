@@ -42,7 +42,12 @@ jobs:
           enable-cache: false
 
       - name: Install dependencies
-        run: uv pip install --system mkdocs mkdocs-material mkdocs-minify-plugin
+        run: uv pip install --system \
+            mkdocs \
+            mkdocs-material \
+            mkdocs-minify-plugin \
+            mkdocs-include-markdown-plugin \
+            "mkdocstrings[python]"
 
       - name: Build documentation
         run: uv run --no-project mkdocs build --strict --verbose
