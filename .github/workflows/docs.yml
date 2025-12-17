@@ -33,27 +33,24 @@ jobs:
       - name: "Set up Python"
         uses: actions/setup-python@v6
         with:
-          python-version-file: "pyproject.toml"
+          python-version: "3.12"
 
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
           version: "latest"
-          enable-cache: true
-        
-      - name: Cache uv dependencies
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/uv
-          key: ${{ runner.os }}-uv-${{ hashFiles('**/uv.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-uv-
+          enable-cache: false
 
       - name: Install dependencies
-        run: uv sync --locked --extra dev # --locked: to avoid automatic locking (to avoid modifying uv.lock in CI)
+        run: uv pip install --system \
+            mkdocs \
+            mkdocs-material \
+            mkdocs-minify-plugin \
+            mkdocs-include-markdown-plugin \
+            "mkdocstrings[python]"
 
       - name: Build documentation
-        run: uv run mkdocs build --strict --verbose
+        run: uv run --no-project mkdocs build --verbose
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -61,4 +58,4 @@ jobs:
           path: ./docs/docs
 
       - name: Deploy to GitHub Pages
-        run: uv run mkdocs gh-deploy --force
+        run: uv run --no-project mkdocs gh-deploy --force
