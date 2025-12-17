@@ -45,7 +45,7 @@ jobs:
         run: uv pip install --system mkdocs mkdocs-material mkdocs-minify-plugin
 
       - name: Build documentation
-        run: uv run mkdocs build --strict --verbose
+        run: uv run --no-project mkdocs build --strict --verbose
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
