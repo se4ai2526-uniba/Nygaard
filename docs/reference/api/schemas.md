@@ -1,0 +1,3 @@
+# Schemas
+
+::: nygaardcodecommentclassification.api.schemas
