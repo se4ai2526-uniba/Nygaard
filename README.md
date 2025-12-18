@@ -95,32 +95,57 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 
 ## Milestone 5: Deployment
 
+### [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47): 
+- applied feedback
 
-### [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47)
-- Applied Feedback from Milestone 4 Review
+### [ReadME Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56): 
+- updated ReadMe with Milestone4 Info
 
-### [README Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56)
-- Updated README with Milestone4 Info
+### [API DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/54): 
+- created docker for backend
 
-### [API DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/54)
-- Created DockerFile for Backend
+### [GUI DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/57): 
+- created docker for fronted
 
-### [FrontEnd](https://github.com/se4ai2526-uniba/Nygaard/pull/59)
-- Created Frontend
+### [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60): 
+- created github actions
 
-### [GUI DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/57)
-- Created DockerFile for Frontend
+### [FrontEnd](https://github.com/se4ai2526-uniba/Nygaard/pull/59): 
+- created front end
 
-### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/58)
-- Created Docker Compose
+### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/58): 
+- created docker compose
 
-### [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60)
-- Created GitHub Actions
-
-
-
-## Final Deployment
+### Final Deployment
 Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCodeComment-backend) and [frontend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCodeComment-frontend) on Hugging Face Spaces
+
+
+---
+## Milestone6: Monitoring
+
+### [Locust](https://github.com/se4ai2526-uniba/Nygaard/pull/70):
+- Created locust files for loading test for resource monitoring
+
+### [Prometheus](https://github.com/se4ai2526-uniba/Nygaard/pull/73):
+- Created prometheus configuration files to collect metrics for resource monitoring
+
+### [Grafana](https://github.com/se4ai2526-uniba/Nygaard/pull/72):
+- Created grafana configuration files to visualize metrics for resource monitoring
+
+### [Docker compose](https://github.com/se4ai2526-uniba/Nygaard/pull/74):
+- Updated docker compose to include newn images
+
+### [Performance Monitoring](https://github.com/se4ai2526-uniba/Nygaard/pull/75):
+- Created files and tests to simulate data drift for performance monitoring
+
+### [Project Documentation](https://github.com/se4ai2526-uniba/Nygaard/pull/77):
+- Created project documentation file
+
+### [MKDocs](https://github.com/se4ai2526-uniba/Nygaard/pull/78):
+- Created files to populated MKDocs documentation
+
+### [BugFixes](https://github.com/se4ai2526-uniba/Nygaard/pull/79):
+- Updated files to solve some bug fixes related di GitHub Actions
 
 
 ---
@@ -128,55 +153,52 @@ Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCo
 ## Project Organization
 
 ```
-├── Makefile                   <- Makefile with convenience commands like `make data` or `make train`
-├── docker-compose.yml         <- Docker Compose configuration for multi-container setup
-├── Dockerfile.backend         <- Dockerfile for the backend API service
-├── Dockerfile.frontend        <- Dockerfile for the frontend service
-├── Dockerfile.locust          <- Dockerfile for Locust load testing
-├── dvc.yaml                   <- DVC pipeline configuration
-├── mkdocs.yml                 <- MkDocs configuration for documentation
-├── prometheus.yml             <- Prometheus monitoring configuration
-├── pyproject.toml             <- Project configuration file with package metadata
+├── LICENSE            <- Open-source license if one is chosen
+├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
+├── README.md          <- The top-level README for developers using this project.
 ├── data
-│   ├── interim                <- Intermediate data that has been transformed
-│   ├── processed              <- The final, canonical data sets for modeling
-│   └── raw                    <- The original, immutable data dump
-├── docs                       <- MkDocs documentation source
-│   ├── api                    <- API documentation
-│   ├── architecture           <- Architecture documentation
-│   ├── docs                   <- Documentation guides
-│   ├── project-docs           <- Project documentation
-│   ├── reference              <- Code reference documentation
-│   └── reports                <- Reports and test results
-├── Grafana                    <- Grafana dashboard configurations
-│   ├── dashboards
-│   └── datasources
-├── models                     <- Trained and serialized models
-├── notebooks                  <- Jupyter notebooks
-├── nygaardcodecommentclassification  <- Source code for use in this project
-│   ├── api                    <- API-related modules
-│   │   ├── API.py             <- FastAPI application
-│   │   ├── controllers.py     <- API controllers
-│   │   ├── frontend.py        <- Streamlit frontend
-│   │   ├── locustfile.py      <- Locust load testing
-│   │   ├── models.py          <- API models/schemas
-│   │   ├── monitoring_endpoints.py
-│   │   ├── monitoring.py      <- API monitoring
-│   │   └── schemas.py         <- Pydantic schemas
-│   ├── config.py              <- Configuration variables
-│   ├── dataset.py             <- Data downloading and processing
-│   ├── features.py            <- Feature extraction code
-│   ├── modeling               <- ML modeling code
-│   │   ├── predict.py         <- Model inference code
-│   │   └── train.py           <- Model training code
-│   └── monitoring             <- Monitoring and drift detection
-│       └── drift.py           <- Drift detection code
-├── references                 <- Data dictionaries and manuals
-├── reports                    <- Generated analysis and reports
-│   └── test_report.md         <- Test reports
-├── site                       <- Built MkDocs site
-├── tests                      <- Test suite
-└── uv.lock                    <- UV lock file
+│   ├── external       <- Data from third party sources.
+│   ├── interim        <- Intermediate data that has been transformed.
+│   ├── processed      <- The final, canonical data sets for modeling.
+│   └── raw            <- The original, immutable data dump.
+│
+├── docs               <- A default mkdocs project; see www.mkdocs.org for details
+│   └── MLCanvas.md    <- ML Canvas about the project
+├── models             <- Trained and serialized models, model predictions, or model summaries
+│
+├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
+│                         the creator's initials, and a short `-` delimited description, e.g.
+│                         `1.0-jqp-initial-data-exploration`.
+│
+├── pyproject.toml     <- Project configuration file with package metadata for 
+│                         nygaardcodecommentclassification and configuration for tools like black
+│
+├── references         <- Data dictionaries, manuals, and all other explanatory materials.
+│
+├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
+│   └── figures        <- Generated graphics and figures to be used in reporting
+│
+├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
+│                         generated with `pip freeze > requirements.txt`
+│
+├── setup.cfg          <- Configuration file for flake8
+│
+└── nygaardcodecommentclassification   <- Source code for use in this project.
+    │
+    ├── __init__.py             <- Makes nygaardcodecommentclassification a Python module
+    │
+    ├── config.py               <- Store useful variables and configuration
+    │
+    ├── dataset.py              <- Scripts to download or generate data
+    │
+    ├── features.py             <- Code to create features for modeling
+    │
+    ├── modeling                
+    │   ├── __init__.py 
+    │   ├── predict.py          <- Code to run model inference with trained models          
+    │   └── train.py            <- Code to train models
+    │
+    └── plots.py                <- Code to create visualizations
 ```
 
 --------
