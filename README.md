@@ -98,15 +98,11 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 
 ## [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47): applied feedback
 
-
 ## [ReadME Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56): updated ReadMe with Milestone4 Info
-
 
 ## [API DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/54): created docker for backend
 
-
 ## [GUI DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/57): created docker for fronted
-
 
 ## [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60): created github actions
 
