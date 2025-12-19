@@ -96,25 +96,25 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 ## Milestone 5: Deployment
 
 ### [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47): 
-- applied feedback
+- Applied feedback
 
 ### [ReadME Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56): 
-- updated ReadMe with Milestone4 Info
+- Updated README with Milestone4 Info
 
 ### [API DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/54): 
-- created docker for backend
+- Created Docker for Backend
 
 ### [GUI DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/57): 
-- created docker for fronted
+- Created Docker for Frontend
 
 ### [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60): 
-- created github actions
+- Created GitHub Actions
 
 ### [FrontEnd](https://github.com/se4ai2526-uniba/Nygaard/pull/59): 
-- created front end
+- Created Frontend
 
 ### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/58): 
-- created docker compose
+- Created Docker Compose
 
 ### Final Deployment
 Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCodeComment-backend) and [frontend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCodeComment-frontend) on Hugging Face Spaces
