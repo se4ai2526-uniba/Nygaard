@@ -9,7 +9,7 @@ This module provides FastAPI endpoints for:
 
 import logging
 from pathlib import Path
-from typing import Literal
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
@@ -31,10 +31,7 @@ async def trigger_drift_simulation(
     n_samples: int = Query(
         default=100, ge=10, le=5000, description="Number of samples to generate"
     ),
-    drift_mode: Literal["label_swap", "label_skew", "random_labels"] = Query(
-        default="label_swap",
-        description="Type of drift to simulate: label_swap (rotate labels), label_skew (bias towards few labels), random_labels (completely random)",
-    ),
+    # NOTE: drift_mode parameter removed — monitoring now always uses random_labels
     drift_intensity: float = Query(
         default=0.8,
         ge=0.0,
@@ -47,9 +44,9 @@ async def trigger_drift_simulation(
     Takes real comments from the training dataset and modifies their labels
     to simulate concept drift in a multilabel classification context.
 
-    - **label_swap**: Rotates the label vector, swapping label assignments
-    - **label_skew**: Heavily biases labels towards 1-2 dominant classes
-    - **random_labels**: Completely random multilabel assignment
+    This endpoint now always applies the **random_labels** strategy
+    (completely random multilabel assignment) for the requested proportion
+    of samples. The previous configurable modes have been removed.
 
     WARNING: This overwrites the current monitoring data for the language.
     """
@@ -63,12 +60,11 @@ async def trigger_drift_simulation(
         output_path = simulate_drift_data(
             language=language,
             n_samples=n_samples,
-            drift_mode=drift_mode,
             drift_intensity=drift_intensity,
         )
         return {
             "message": f"Generated {n_samples} drifted samples for {language}",
-            "drift_mode": drift_mode,
+            "drift_mode": "random_labels",
             "drift_intensity": drift_intensity,
             "output_path": str(output_path),
         }
