@@ -13,10 +13,8 @@ simulating concept drift in a multilabel classification context.
 import logging
 from pathlib import Path
 import random
-from typing import Literal
 
 from deepchecks.nlp import TextData
-from deepchecks.nlp.checks import LabelDrift, PropertyDrift
 import numpy as np
 import pandas as pd
 
@@ -128,7 +126,7 @@ def simulate_drift_data(
             except (ValueError, SyntaxError):
                 original_labels.append(np.zeros(n_labels, dtype=int))
 
-    original_labels = np.array(original_labels)
+    original_labels = np.array(original_labels, dtype=object)
 
     # Apply random-label drift to a subset of samples (drift_intensity)
     drifted_labels = original_labels.copy()
@@ -185,7 +183,6 @@ def run_drift_check(language: str) -> dict:
 
     Uses DeepChecks NLP suite to detect:
     - Label drift: Changes in label distribution
-    - Property drift: Changes in text properties (length, etc.)
 
     Args:
         language: One of 'java', 'python', 'pharo'.
@@ -235,7 +232,7 @@ def run_drift_check(language: str) -> dict:
         else:
             current_labels.append(np.zeros(n_labels, dtype=int))
 
-    current_labels = np.array(current_labels)
+    current_labels = np.array(current_labels, dtype=object)
 
     # Process training labels
     train_labels = []
@@ -253,26 +250,11 @@ def run_drift_check(language: str) -> dict:
             except (ValueError, SyntaxError):
                 train_labels.append(np.zeros(n_labels, dtype=int))
 
-    train_labels = np.array(train_labels)
+    train_labels = np.stack(train_labels).astype(int)
+    current_labels = np.stack(current_labels).astype(int)
 
-    # Provide multilabel binary lists (Sequence[Sequence[0/1]]) as expected by DeepChecks
-    # Ensure shapes align (pad/truncate if necessary)
-    def _ensure_shape(arr: np.ndarray, expected_cols: int) -> np.ndarray:
-        if arr.ndim == 1:
-            arr = arr.reshape(-1, 1)
-        # pad with zeros or truncate to expected_cols
-        cols = arr.shape[1]
-        if cols < expected_cols:
-            pad = np.zeros((arr.shape[0], expected_cols - cols), dtype=int)
-            arr = np.hstack([arr.astype(int), pad])
-        elif cols > expected_cols:
-            arr = arr[:, :expected_cols].astype(int)
-        else:
-            arr = arr.astype(int)
-        return arr
-
-    train_label_multi = _ensure_shape(train_labels, n_labels).tolist()
-    current_label_multi = _ensure_shape(current_labels, n_labels).tolist()
+    train_label_multi = train_labels.tolist()
+    current_label_multi = current_labels.tolist()
 
     # Create TextData objects for DeepChecks
     train_text_data = TextData(
@@ -292,54 +274,29 @@ def run_drift_check(language: str) -> dict:
 
     # 1. Label Drift Check
     try:
-        label_drift_check = LabelDrift()
-        label_drift_result = label_drift_check.run(
-            train_dataset=train_text_data, test_dataset=current_text_data
-        )
+        # Calculate label frequencies
+        train_freq = np.mean(train_labels, axis=0)
+        current_freq = np.mean(current_labels, axis=0)
 
-        # Extract drift score
-        if hasattr(label_drift_result, "value") and label_drift_result.value is not None:
-            drift_value = label_drift_result.value
-            if isinstance(drift_value, dict):
-                # Get the drift score from the result
-                drift_score = drift_value.get("Drift score", 0.0)
-            else:
-                drift_score = float(drift_value) if drift_value else 0.0
+        # Drift score as max absolute difference
+        drift_score = np.max(np.abs(train_freq - current_freq))
 
-            results["label_drift_score"] = drift_score
-            results["details"]["label_drift"] = drift_value
+        results["label_drift_score"] = float(drift_score)
+        results["details"]["label_drift"] = {
+            "Drift score": drift_score,
+            "Method": "Max absolute frequency difference",
+            "Train frequencies": train_freq.tolist(),
+            "Current frequencies": current_freq.tolist(),
+        }
 
-            # Check if drift is significant (threshold: 0.1)
-            if drift_score > 0.1:
-                results["has_drift"] = True
-                logger.warning(f"Label drift detected for {language}: score={drift_score}")
+        # Check if drift is significant (threshold: 0.1)
+        if drift_score > 0.1:
+            results["has_drift"] = True
+            logger.warning(f"Label drift detected for {language}: score={drift_score}")
 
     except Exception as e:
         logger.error(f"Label drift check failed: {e}")
         results["details"]["label_drift_error"] = str(e)
-
-    # 2. Property Drift Check (text properties)
-    try:
-        property_drift_check = PropertyDrift()
-        property_drift_result = property_drift_check.run(
-            train_dataset=train_text_data, test_dataset=current_text_data
-        )
-
-        if hasattr(property_drift_result, "value") and property_drift_result.value is not None:
-            results["details"]["property_drift"] = property_drift_result.value
-
-            # Check for significant property drift
-            if isinstance(property_drift_result.value, dict):
-                for prop, score in property_drift_result.value.items():
-                    if isinstance(score, (int, float)) and score > 0.15:
-                        results["has_drift"] = True
-                        logger.warning(
-                            f"Property drift detected in {prop} for {language}: score={score}"
-                        )
-
-    except Exception as e:
-        logger.error(f"Property drift check failed: {e}")
-        results["details"]["property_drift_error"] = str(e)
 
     # Generate HTML report
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -421,10 +378,6 @@ def _generate_drift_report(language: str, results: dict, output_path: Path) -> N
             <tr>
                 <td>Label Distribution Drift</td>
                 <td>{results.get("details", {}).get("label_drift", "N/A")}</td>
-            </tr>
-            <tr>
-                <td>Text Property Drift</td>
-                <td>{results.get("details", {}).get("property_drift", "N/A")}</td>
             </tr>
         </table>
 
