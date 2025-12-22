@@ -115,7 +115,7 @@
           "refId": "A"
         }
       ],
-      "title": "Traffico in Tempo Reale per Linguaggio (Richieste/sec)",
+      "title": "Real-Time Traffic per Language (Requests/sec)",
       "type": "timeseries"
     },
     {
@@ -189,7 +189,7 @@
           "refId": "A"
         }
       ],
-      "title": "Distribuzione delle Label Predette per Linguaggio Java",
+      "title": "Distribution of Predicted Labels for Java Language",
       "type": "bargauge"
     },
     {
@@ -263,7 +263,7 @@
           "refId": "A"
         }
       ],
-      "title": "Distribuzione delle Label Predette per Linguaggio Python",
+      "title": "Distribution of Predicted Labels for Python Language",
       "type": "bargauge"
     },
     {
@@ -337,7 +337,7 @@
           "refId": "A"
         }
       ],
-      "title": "Distribuzione delle Label Predette per Linguaggio Pharo",
+      "title": "Distribution of Predicted Labels for Pharo Language",
       "type": "bargauge"
     }
   ],
