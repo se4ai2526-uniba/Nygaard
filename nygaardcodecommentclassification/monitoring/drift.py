@@ -74,22 +74,18 @@ def log_prediction(text: str, language: str, prediction: list) -> None:
 def simulate_drift_data(
     language: str,
     n_samples: int = 100,
-    drift_mode: Literal["label_swap", "label_skew", "random_labels"] = "label_swap",
     drift_intensity: float = 0.8,
 ) -> Path:
-    """Generate synthetic drifted data by modifying labels of real samples.
+    """Generate synthetic drifted data by assigning completely random labels.
 
-    This function takes real comments from the training dataset and assigns
-    different labels to simulate concept drift in a multilabel classification
-    context.
+    NOTE: This implementation always applies the *random_labels* strategy to
+    simulate drift. The former configurable modes (label_swap, label_skew) are
+    intentionally removed so that monitoring always uses fully-random label
+    assignments for the requested proportion of samples.
 
     Args:
         language: One of 'java', 'python', 'pharo'.
         n_samples: Number of samples to generate.
-        drift_mode: Type of drift to simulate:
-            - 'label_swap': Swap labels between classes (e.g., 'summary' <-> 'usage')
-            - 'label_skew': Heavily skew towards one or two labels
-            - 'random_labels': Completely random label assignment
         drift_intensity: Proportion of samples to apply drift to (0.0 to 1.0).
 
     Returns:
@@ -134,43 +130,20 @@ def simulate_drift_data(
 
     original_labels = np.array(original_labels)
 
-    # Apply drift based on mode
+    # Apply random-label drift to a subset of samples (drift_intensity)
     drifted_labels = original_labels.copy()
     n_drift = int(n_samples * drift_intensity)
     drift_indices = random.sample(range(n_samples), n_drift)
 
-    if drift_mode == "label_swap":
-        # Swap labels: rotate the label vector by a random amount
-        for idx in drift_indices:
-            shift = random.randint(1, n_labels - 1)
-            drifted_labels[idx] = np.roll(original_labels[idx], shift)
-            # Ensure at least one label is active
-            if drifted_labels[idx].sum() == 0:
-                drifted_labels[idx][random.randint(0, n_labels - 1)] = 1
-
-    elif drift_mode == "label_skew":
-        # Heavily skew towards one or two dominant labels
-        dominant_labels = random.sample(range(n_labels), min(2, n_labels))
-        for idx in drift_indices:
-            new_label = np.zeros(n_labels, dtype=int)
-            for dom_lbl in dominant_labels:
-                if random.random() < 0.9:  # 90% chance for dominant label
-                    new_label[dom_lbl] = 1
-            # Ensure at least one label is active
-            if new_label.sum() == 0:
-                new_label[dominant_labels[0]] = 1
-            drifted_labels[idx] = new_label
-
-    elif drift_mode == "random_labels":
-        # Completely random multilabel assignment
-        for idx in drift_indices:
-            new_label = np.zeros(n_labels, dtype=int)
-            # Random number of active labels (1 to n_labels)
-            n_active = random.randint(1, max(2, n_labels // 2))
-            active_indices = random.sample(range(n_labels), n_active)
-            for active_idx in active_indices:
-                new_label[active_idx] = 1
-            drifted_labels[idx] = new_label
+    # Completely random multilabel assignment for selected indices
+    for idx in drift_indices:
+        new_label = np.zeros(n_labels, dtype=int)
+        # Random number of active labels (1 to n_labels)
+        n_active = random.randint(1, max(2, n_labels // 2))
+        active_indices = random.sample(range(n_labels), n_active)
+        for active_idx in active_indices:
+            new_label[active_idx] = 1
+        drifted_labels[idx] = new_label
 
     # Create DataFrame with drifted data
     drifted_df = pd.DataFrame(
@@ -183,7 +156,7 @@ def simulate_drift_data(
 
     logger.info(
         f"Generated {n_samples} drifted samples for {language} "
-        f"(mode={drift_mode}, intensity={drift_intensity})"
+        f"(mode=random_labels, intensity={drift_intensity})"
     )
 
     return output_path
