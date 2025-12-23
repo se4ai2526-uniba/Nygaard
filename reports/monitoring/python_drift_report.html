@@ -32,7 +32,13 @@
         <h2>📊 Label Drift Analysis</h2>
         <div class="metric">
             <div class="metric-label">Label Drift Score</div>
-            <div class="metric-value">0.2600</div>
+            <div class="metric-value">0.2400</div>
+        </div>
+
+        <h2>📊 Data Drift Analysis (Alibi Detect)</h2>
+        <div class="metric">
+            <div class="metric-label">Data Drift P-Value</div>
+            <div class="metric-value">0.0000</div>
         </div>
 
         <h2>🏷️ Labels for Python</h2>
@@ -48,11 +54,15 @@
             </tr>
             <tr>
                 <td>Label Distribution Drift</td>
-                <td>{'Drift score': 0.26, 'Method': 'Max absolute frequency difference', 'Train frequencies': [0.5, 0.5, 0.5, 0.45, 0.35], 'Current frequencies': [0.24, 0.38, 0.31, 0.34, 0.28]}</td>
+                <td>{'Drift score': 0.24, 'Method': 'Max absolute frequency difference', 'Train frequencies': [0.5, 0.5, 0.5, 0.45, 0.35], 'Current frequencies': [0.26, 0.39, 0.38, 0.33, 0.38]}</td>
+            </tr>
+            <tr>
+                <td>Data Distribution Drift (MMD)</td>
+                <td>{'is_drift': True, 'p_value': 0.0, 'threshold': 0.05, 'method': 'MMDDrift (Alibi Detect)'}</td>
             </tr>
         </table>
 
-        <p class="timestamp">Report generated at: 2025-12-23 16:11:29</p>
+        <p class="timestamp">Report generated at: 2025-12-23 16:21:15</p>
     </div>
 </body>
 </html>
