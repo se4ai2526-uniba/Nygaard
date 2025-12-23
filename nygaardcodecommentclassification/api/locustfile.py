@@ -22,7 +22,7 @@ class NygaardUser(HttpUser):
     The user performs various tasks such as predicting code comment classifications.
     """
 
-    wait_time = between(1, 5)
+    wait_time = between(5, 10)
 
     @task(10)
     def predict_python(self):
