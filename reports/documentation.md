@@ -152,6 +152,15 @@ For what concerning performance monitoring of the model, we used Deepchecks to c
 [Here](Locust-se4ai2526-uniba-nygaard-nygaardcodecomment-backend.hf.space.html) you can find the result of Locust load testing on our deployed API on HuggingFace spaces
 
 
+[Here](Locust_davide.html) you can find the result of Locust load testing on our deployed API on private server
+
+This is an example of what Grafana dashboard looks like during the load testing on our private server:
+![Grafana Dashboard](figures/GrafanaHardware.png)
+
+![Grafana Dashboard2](figures/GrafanaRichieste.png)
+
+
+
 ## Label Drift Monitoring
 
 To monitor the performance of our deployed model over time, we implemented a label drift detection system using the [custom drift monitoring script](../nygaardcodecommentclassification/monitoring/drift.py). Label drift occurs when the distribution of labels changes significantly between the training data and new incoming data in production, which can indicate concept drift and model degradation.
