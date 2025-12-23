@@ -22,6 +22,7 @@ dependencies = [
     "ipywidgets",
     "prometheus-fastapi-instrumentator>=7.1.0",
     "prometheus-client>=0.23.1",
+    "alibi-detect>=0.13.0",
 ]
 
 [project.optional-dependencies]
