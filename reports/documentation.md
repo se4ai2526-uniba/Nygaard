@@ -184,7 +184,7 @@ The drift monitoring system operates through the following workflow:
    - Detailed frequency distributions for both training and current data
    - Timestamp of report generation
 
-.
+Examples of generated reports are available [here](monitoring/) under the name \<language>_drift_report.html
 
 ### Other Stuff
 

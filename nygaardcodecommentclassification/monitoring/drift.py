@@ -409,3 +409,60 @@ def clear_monitoring_data(language: str) -> None:
     if embeddings_path.exists():
         embeddings_path.unlink()
         logger.info(f"Removed {embeddings_path}")
+
+
+def main() -> None:
+    """Main function to simulate drift and generate reports for all languages.
+
+    This function:
+    1. Iterates through all supported languages (java, python, pharo)
+    2. Generates synthetic drifted data for each language
+    3. Runs drift detection analysis
+    4. Generates HTML reports for each language
+    """
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    )
+
+    print("=" * 80)
+    print("DRIFT DETECTION AND REPORT GENERATION")
+    print("=" * 80)
+
+    for language in config.LANGUAGES:
+        print(f"\n{'=' * 80}")
+        print(f"Processing: {language.upper()}")
+        print(f"{'=' * 80}")
+
+        try:
+            # Step 1: Generate synthetic drifted data
+            print(f"\n[1/2] Generating synthetic drifted data for {language}...")
+            simulate_drift_data(
+                language=language,
+                n_samples=100,
+                drift_intensity=0.8,
+            )
+            print(f"✓ Drift data generated successfully")
+
+            # Step 2: Run drift check and generate report
+            print(f"\n[2/2] Running drift detection and generating report...")
+            results = run_drift_check(language)
+
+            # Display results
+            print(f"\n📊 Results for {language}:")
+            print(f"   Drift Status: {'⚠️ DETECTED' if results['has_drift'] else '✅ NO DRIFT'}")
+            print(f"   Drift Score: {results.get('label_drift_score', 'N/A'):.4f}")
+            print(f"   Report Path: {results.get('report_path', 'N/A')}")
+
+        except Exception as e:
+            print(f"✗ Error processing {language}: {e}")
+            logger.exception(f"Error processing {language}")
+
+    print(f"\n{'=' * 80}")
+    print("DRIFT DETECTION COMPLETE")
+    print(f"{'=' * 80}")
+    print(f"\nAll reports have been generated in: {REPORTS_DIR}")
+
+
+if __name__ == "__main__":
+    main()
