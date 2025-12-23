@@ -50,7 +50,7 @@ e.fontana7@studenti.uniba.it
 
 ### [**Angelantonio Fedele Murolo**](https://github.com/AngeloTetro)
 
-23 y.o., Molfetta (BA)  <br>
+23 y.o., Giovinazzo (BA)  <br>
 a.murolo7@studenti.uniba.it
 
 
@@ -128,9 +128,10 @@ For Continuous Integration and Continuous Deployment (CI/CD) we used GitHub Acti
 
 Two different applications were deployed.
 
-The first one is deployed on HuggingFace spaces [here](https://huggingface.co/se4ai2526-uniba-nygaard/spaces). (Note: the space could take some time to wake up since it goes to sleep after some inactivity).
+The first one is deployed on HuggingFace spaces [here](https://huggingface.co/se4ai2526-uniba-nygaard/spaces) and you can make your requests [here](https://se4ai2526-uniba-nygaard-nygaardcodecomment-backend.hf.space/) (Note: the space could take some time to wake up since it goes to sleep after some inactivity).
 
 The second one is deployed on a private server of a team member reachable [here](http://cirillinet.ddns.net:9001). (Note: the server could be offline sometimes due to it being a personal server).
+
 
 
 ---
@@ -142,6 +143,11 @@ The second one is deployed on a private server of a team member reachable [here]
 Milestone6 was focused on the monitoring of our deployed API. We used [Prometheus](https://prometheus.io/) to collect metrics from our API and [Grafana](https://grafana.com/) to visualize the metrics collected. We created a dashboard in Grafana to monitor the our resources usage (CPU, GPU). To test the monitoring system we used [Locust](https://locust.io/) to simulate load on our API and check how it behaves under stress.
 
 For what concerning performance monitoring of the model, we used Deepchecks to check for data drift over time. To simulate data drift we created a [custom script](../nygaardcodecommentclassification/monitoring/drift.py) that modifies the input data and checks how the model performance changes over time.
+
+
+## Load Testing
+
+[Here](Locust-se4ai2526-uniba-nygaard-nygaardcodecomment-backend.hf.space.html) you can find the result of Locust load testing on our deployed API on HuggingFace spaces
 
 ### Other Stuff
 
