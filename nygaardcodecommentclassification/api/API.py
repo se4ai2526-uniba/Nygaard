@@ -24,7 +24,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from nygaardcodecommentclassification import config
 from nygaardcodecommentclassification.api.controllers import PredictionController
 from nygaardcodecommentclassification.api.monitoring import instrumentator  # , predictions_total
-from nygaardcodecommentclassification.api.monitoring_endpoints import router as monitoring_router
 from nygaardcodecommentclassification.api.schemas import PredictionRequest
 
 # ---------------------------------------------------------------------------
@@ -74,7 +73,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(monitoring_router)
 instrumentator.instrument(app).expose(app, include_in_schema=False, should_gzip=True)
 
 
