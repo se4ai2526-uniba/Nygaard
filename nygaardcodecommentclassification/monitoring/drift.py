@@ -14,6 +14,7 @@ import logging
 from pathlib import Path
 import random
 
+from alibi_detect.cd import MMDDrift
 from deepchecks.nlp import TextData
 import numpy as np
 import pandas as pd
@@ -51,6 +52,28 @@ def load_training_data(language: str) -> pd.DataFrame:
     df = pd.read_parquet(train_path)
     logger.info(f"Loaded {len(df)} training samples for {language}")
     return df
+
+
+def load_embeddings(language: str, split: str = "train") -> np.ndarray:
+    """Load embeddings for a given language and split.
+
+    Args:
+        language: One of 'java', 'python', 'pharo'.
+        split: One of 'train', 'test'.
+
+    Returns:
+        Numpy array of embeddings.
+
+    Raises:
+        FileNotFoundError: If the embeddings file doesn't exist.
+    """
+    emb_path = config.PROCESSED_DATA_DIR / f"embeddings_{language}_{split}.npy"
+    if not emb_path.exists():
+        raise FileNotFoundError(f"Embeddings not found: {emb_path}")
+
+    embeddings = np.load(emb_path)
+    logger.info(f"Loaded embeddings shape {embeddings.shape} for {language} {split}")
+    return embeddings
 
 
 def log_prediction(text: str, language: str, prediction: list) -> None:
@@ -155,6 +178,49 @@ def simulate_drift_data(
     logger.info(
         f"Generated {n_samples} drifted samples for {language} "
         f"(mode=random_labels, intensity={drift_intensity})"
+    )
+
+    return output_path
+
+
+def simulate_data_drift(
+    language: str,
+    n_samples: int = 100,
+    drift_intensity: float = 0.5,
+) -> Path:
+    """Generate synthetic data drift by adding Gaussian noise to embeddings.
+
+    Args:
+        language: One of 'java', 'python', 'pharo'.
+        n_samples: Number of samples to generate.
+        drift_intensity: Intensity of noise to add (standard deviation).
+
+    Returns:
+        Path to the generated embeddings file.
+    """
+    MONITORING_DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Load real embeddings
+    embeddings = load_embeddings(language, split="train")
+
+    # Sample embeddings
+    if n_samples > len(embeddings):
+        indices = np.random.choice(len(embeddings), n_samples, replace=True)
+    else:
+        indices = np.random.choice(len(embeddings), n_samples, replace=False)
+
+    sampled_embeddings = embeddings[indices]
+
+    # Add Gaussian noise to simulate data drift
+    noise = np.random.normal(0, drift_intensity, sampled_embeddings.shape)
+    drifted_embeddings = sampled_embeddings + noise
+
+    # Save to monitoring directory
+    output_path = MONITORING_DATA_DIR / f"{language}_current_embeddings.npy"
+    np.save(output_path, drifted_embeddings)
+
+    logger.info(
+        f"Generated {n_samples} data drifted samples for {language} (noise_std={drift_intensity})"
     )
 
     return output_path
@@ -270,7 +336,12 @@ def run_drift_check(language: str) -> dict:
     )
 
     # Run drift checks
-    results = {"has_drift": False, "label_drift_score": 0.0, "details": {}}
+    results = {
+        "has_drift": False,
+        "label_drift_score": 0.0,
+        "data_drift_p_value": 1.0,
+        "details": {},
+    }
 
     # 1. Label Drift Check
     try:
@@ -297,6 +368,61 @@ def run_drift_check(language: str) -> dict:
     except Exception as e:
         logger.error(f"Label drift check failed: {e}")
         results["details"]["label_drift_error"] = str(e)
+
+    # 2. Data Drift Check (Alibi Detect MMD)
+    try:
+        # Load embeddings
+        train_embeddings = load_embeddings(language, split="train")
+        current_emb_path = MONITORING_DATA_DIR / f"{language}_current_embeddings.npy"
+
+        if current_emb_path.exists():
+            current_embeddings = np.load(current_emb_path)
+
+            # Initialize MMD Drift detector
+            # We use a subset of training data as reference to speed up if dataset is large
+            ref_size = min(len(train_embeddings), 1000)
+            ref_indices = np.random.choice(len(train_embeddings), ref_size, replace=False)
+            reference_data = train_embeddings[ref_indices].astype(np.float32)
+
+            # Initialize detector
+            # backend='tensorflow' or 'pytorch'.
+            # Since we have torch installed, we use pytorch backend.
+            cd = MMDDrift(reference_data, backend="pytorch", p_val=0.05)
+
+            # Predict drift
+            # We also use a subset of current data if it's too large
+            curr_size = min(len(current_embeddings), 1000)
+            if len(current_embeddings) > curr_size:
+                curr_indices = np.random.choice(len(current_embeddings), curr_size, replace=False)
+                current_data = current_embeddings[curr_indices].astype(np.float32)
+            else:
+                current_data = current_embeddings.astype(np.float32)
+
+            drift_preds = cd.predict(current_data)
+
+            is_drift = drift_preds["data"]["is_drift"]
+            p_val = drift_preds["data"]["p_val"]
+
+            results["data_drift_p_value"] = float(p_val)
+            results["details"]["data_drift"] = {
+                "is_drift": bool(is_drift),
+                "p_value": float(p_val),
+                "threshold": 0.05,
+                "method": "MMDDrift (Alibi Detect)",
+            }
+
+            if is_drift:
+                results["has_drift"] = True
+                logger.warning(f"Data drift detected for {language}: p_value={p_val}")
+        else:
+            logger.warning(
+                f"No current embeddings found for {language}. Skipping data drift check."
+            )
+            results["details"]["data_drift"] = "No embeddings found"
+
+    except Exception as e:
+        logger.error(f"Data drift check failed: {e}")
+        results["details"]["data_drift_error"] = str(e)
 
     # Generate HTML report
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -364,6 +490,12 @@ def _generate_drift_report(language: str, results: dict, output_path: Path) -> N
             <div class="metric-value">{results.get("label_drift_score", "N/A"):.4f}</div>
         </div>
 
+        <h2>📊 Data Drift Analysis (Alibi Detect)</h2>
+        <div class="metric">
+            <div class="metric-label">Data Drift P-Value</div>
+            <div class="metric-value">{results.get("data_drift_p_value", "N/A"):.4f}</div>
+        </div>
+
         <h2>🏷️ Labels for {language.capitalize()}</h2>
         <div class="label-list">
             {"".join(f'<span class="label-tag">{label}</span>' for label in labels_list)}
@@ -378,6 +510,10 @@ def _generate_drift_report(language: str, results: dict, output_path: Path) -> N
             <tr>
                 <td>Label Distribution Drift</td>
                 <td>{results.get("details", {}).get("label_drift", "N/A")}</td>
+            </tr>
+            <tr>
+                <td>Data Distribution Drift (MMD)</td>
+                <td>{results.get("details", {}).get("data_drift", "N/A")}</td>
             </tr>
         </table>
 
@@ -441,6 +577,11 @@ def main() -> None:
                 language=language,
                 n_samples=100,
                 drift_intensity=0.8,
+            )
+            simulate_data_drift(
+                language=language,
+                n_samples=100,
+                drift_intensity=0.5,
             )
             print(f"✓ Drift data generated successfully")
 
