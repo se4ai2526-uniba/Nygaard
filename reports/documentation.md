@@ -126,6 +126,8 @@ Milestone5 was focused on the deployment of our API. We used [Docker](https://ww
 
 For Continuous Integration and Continuous Deployment (CI/CD) we used GitHub Actions to automatically build Docker images and check the quality of our code using ruff and execute our test suites using pytest.
 
+Note: GitHub Actions related to test will fail because of test related to original dataset that have issues and test related to the behavior of the SentenceTransformer model that was not re-trained since we decided to use CatBoost as final model. 
+
 Two different applications were deployed.
 
 The first one is deployed on HuggingFace spaces [here](https://huggingface.co/se4ai2526-uniba-nygaard/spaces) and you can make your requests [here](https://se4ai2526-uniba-nygaard-nygaardcodecomment-backend.hf.space/) (Note: the space could take some time to wake up since it goes to sleep after some inactivity).
