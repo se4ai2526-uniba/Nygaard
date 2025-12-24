@@ -89,23 +89,17 @@ def log_prediction(
     """
     MONITORING_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Log text and labels
     file_path = MONITORING_DATA_DIR / f"{language}_current.csv"
     df = pd.DataFrame([{"combo": text, "labels": str(prediction)}])
     header = not file_path.exists()
     df.to_csv(file_path, mode="a", header=header, index=False)
-
-    # Log embeddings if provided
     if embedding is not None:
         emb_path = MONITORING_DATA_DIR / f"{language}_current_embeddings.npy"
 
-        # Reshape to (1, dim) if it's 1D
         if embedding.ndim == 1:
             embedding = embedding.reshape(1, -1)
 
         if emb_path.exists():
-            # Load existing, append, save
-            # Note: This is not efficient for high throughput, but fine for this scope
             try:
                 current_embs = np.load(emb_path)
                 new_embs = np.vstack([current_embs, embedding])
@@ -146,8 +140,6 @@ def simulate_drift_data(
     train_df = load_training_data(language)
     labels_list = config.LABELS[language]
     n_labels = len(labels_list)
-
-    # Sample real comments (with replacement if n_samples > dataset size)
     if n_samples > len(train_df):
         sampled_df = train_df.sample(n=n_samples, replace=True, random_state=config.SEED)
     else:
@@ -156,7 +148,6 @@ def simulate_drift_data(
     sampled_df = sampled_df.reset_index(drop=True)
     combos = sampled_df["combo"].tolist()
 
-    # Get original labels as numpy arrays
     original_labels = []
     for lbl in sampled_df["labels"]:
         if isinstance(lbl, np.ndarray):
@@ -164,7 +155,6 @@ def simulate_drift_data(
         elif isinstance(lbl, list):
             original_labels.append(np.array(lbl))
         else:
-            # Try to parse from string
             try:
                 import ast
 
@@ -175,17 +165,13 @@ def simulate_drift_data(
 
     original_labels = np.array(original_labels, dtype=object)
 
-    # Apply random-label drift to a subset of samples (drift_intensity)
     drifted_labels = original_labels.copy()
     n_drift = int(n_samples * drift_intensity)
     drift_indices = random.sample(range(n_samples), n_drift)
 
-    # Completely random multilabel assignment for selected indices
     for idx in drift_indices:
         new_label = np.zeros(n_labels, dtype=int)
-        # Random number of active labels (1 to n_labels)
         n_active = random.randint(1, max(2, n_labels // 2))
-        # Ensure we don't sample more than available labels
         n_active = min(n_active, n_labels)
 
         active_indices = random.sample(range(n_labels), n_active)
@@ -193,7 +179,6 @@ def simulate_drift_data(
             new_label[active_idx] = 1
         drifted_labels[idx] = new_label
 
-    # Create DataFrame with drifted data
     drifted_df = pd.DataFrame(
         {"combo": combos, "labels": [lbl.tolist() for lbl in drifted_labels]}
     )
@@ -227,7 +212,6 @@ def simulate_data_drift(
     """
     MONITORING_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Load real embeddings
     embeddings = load_embeddings(language, split="train")
 
     # Sample embeddings
@@ -253,11 +237,13 @@ def simulate_data_drift(
     return output_path
 
 
-def run_drift_check(language: str) -> dict:
+def run_drift_check(language: str, sample_size: int = 1000) -> dict:
     """Run drift detection comparing training data with current monitoring data.
 
     Args:
         language: One of 'java', 'python', 'pharo'.
+        sample_size: Max samples to use for the reference and current sets (default: 1000).
+                     Used to speed up MMD calculation which is computationally expensive.
 
     Returns:
         Dictionary containing:
@@ -273,10 +259,7 @@ def run_drift_check(language: str) -> dict:
     if language not in config.LANGUAGES:
         raise ValueError(f"Unsupported language: {language}. Must be one of {config.LANGUAGES}")
 
-    # Load training (reference) data
     train_df = load_training_data(language)
-
-    # Load current monitoring data
     current_path = MONITORING_DATA_DIR / f"{language}_current.csv"
     if not current_path.exists():
         raise FileNotFoundError(
@@ -286,8 +269,6 @@ def run_drift_check(language: str) -> dict:
 
     current_df = pd.read_csv(current_path)
     logger.info(f"Loaded {len(current_df)} current samples for {language}")
-
-    # Parse labels from current data (may be stored as strings)
     current_labels = []
     n_labels = len(config.LABELS[language])
     for lbl in current_df["labels"]:
@@ -333,13 +314,9 @@ def run_drift_check(language: str) -> dict:
         "details": {},
     }
 
-    # 1. Label Drift Check
     try:
-        # Calculate label frequencies
         train_freq = np.mean(train_labels, axis=0)
         current_freq = np.mean(current_labels, axis=0)
-
-        # Drift score as max absolute difference
         drift_score = np.max(np.abs(train_freq - current_freq))
 
         results["label_drift_score"] = float(drift_score)
@@ -350,7 +327,6 @@ def run_drift_check(language: str) -> dict:
             "Current frequencies": current_freq.tolist(),
         }
 
-        # Check if drift is significant (threshold: 0.1)
         if drift_score > 0.1:
             results["has_drift"] = True
             logger.warning(f"Label drift detected for {language}: score={drift_score}")
@@ -359,40 +335,25 @@ def run_drift_check(language: str) -> dict:
         logger.error(f"Label drift check failed: {e}")
         results["details"]["label_drift_error"] = str(e)
 
-    # 2. Data Drift Check (Alibi Detect MMD)
     try:
-        # Load embeddings
         train_embeddings = load_embeddings(language, split="train")
         current_emb_path = MONITORING_DATA_DIR / f"{language}_current_embeddings.npy"
 
         if current_emb_path.exists():
             current_embeddings = np.load(current_emb_path)
-
-            # Initialize MMD Drift detector
-            # We use a subset of training data as reference to speed up if dataset is large
-            ref_size = min(len(train_embeddings), 1000)
+            ref_size = min(len(train_embeddings), sample_size)
             ref_indices = np.random.choice(len(train_embeddings), ref_size, replace=False)
             reference_data = train_embeddings[ref_indices].astype(np.float32)
-
-            # Initialize detector
-            # backend='tensorflow' or 'pytorch'.
-            # Since we have torch installed, we use pytorch backend.
             cd = MMDDrift(reference_data, backend="pytorch", p_val=0.05)
-
-            # Predict drift
-            # We also use a subset of current data if it's too large
-            curr_size = min(len(current_embeddings), 1000)
+            curr_size = min(len(current_embeddings), sample_size)
             if len(current_embeddings) > curr_size:
                 curr_indices = np.random.choice(len(current_embeddings), curr_size, replace=False)
                 current_data = current_embeddings[curr_indices].astype(np.float32)
             else:
                 current_data = current_embeddings.astype(np.float32)
-
             drift_preds = cd.predict(current_data)
-
             is_drift = drift_preds["data"]["is_drift"]
             p_val = drift_preds["data"]["p_val"]
-
             results["data_drift_p_value"] = float(p_val)
             results["details"]["data_drift"] = {
                 "is_drift": bool(is_drift),
@@ -400,7 +361,6 @@ def run_drift_check(language: str) -> dict:
                 "threshold": 0.05,
                 "method": "MMDDrift (Alibi Detect)",
             }
-
             if is_drift:
                 results["has_drift"] = True
                 logger.warning(f"Data drift detected for {language}: p_value={p_val}")
@@ -413,20 +373,15 @@ def run_drift_check(language: str) -> dict:
     except Exception as e:
         logger.error(f"Data drift check failed: {e}")
         results["details"]["data_drift_error"] = str(e)
-
-    # Generate HTML report
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     report_path = REPORTS_DIR / f"{language}_drift_report.html"
 
     try:
-        # Create a combined report
         _generate_drift_report(language, results, report_path)
         results["report_path"] = str(report_path)
     except Exception as e:
         logger.error(f"Failed to generate report: {e}")
         results["report_path"] = None
-
-    # Log summary
     label_status = "DETECTED" if results.get("label_drift_score", 0) > 0.1 else "NOT DETECTED"
     data_status = (
         "DETECTED"
@@ -452,7 +407,6 @@ def _generate_drift_report(language: str, results: dict, output_path: Path) -> N
     # Determine statuses
     label_drift_detected = results.get("label_drift_score", 0) > 0.1
     data_drift_info = results.get("details", {}).get("data_drift", {})
-    # Handle case where data_drift is a string (error/missing) or dict
     if isinstance(data_drift_info, dict):
         data_drift_detected = data_drift_info.get("is_drift", False)
         p_value = data_drift_info.get("p_value", "N/A")
