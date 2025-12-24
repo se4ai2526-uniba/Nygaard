@@ -152,7 +152,7 @@ class PredictionController:
 
         # --- Model Inference ---
         try:
-            y_pred = self.predictor.predict(combined_texts, language, model_type)
+            y_pred, embeddings = self.predictor.predict(combined_texts, language, model_type)
         except Exception as e:
             logger.error("Prediction failed for %s/%s: %s", language, model_type, e)
             raise RuntimeError(f"Internal model error: {e}") from e
@@ -179,8 +179,9 @@ class PredictionController:
 
         # --- Monitoring Logging ---
         try:
-            for res in results:
-                log_prediction(res["text"], language, res["labels"])
+            for i, res in enumerate(results):
+                emb = embeddings[i] if embeddings is not None else None
+                log_prediction(res["text"], language, res["labels"], embedding=emb)
         except Exception as e:
             logger.warning(f"Failed to log prediction for monitoring: {e}")
 

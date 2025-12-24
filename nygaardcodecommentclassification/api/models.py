@@ -13,7 +13,7 @@ import logging
 import os
 from pathlib import Path
 import sys
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import dagshub
 import mlflow
@@ -236,7 +236,9 @@ class ModelPredictor:
         """
         self.registry = model_registry
 
-    def predict(self, texts: List[str], language: str, model_type: str) -> np.ndarray:
+    def predict(
+        self, texts: List[str], language: str, model_type: str
+    ) -> Tuple[np.ndarray, Optional[np.ndarray]]:
         """Execute prediction on a list of texts.
 
         This method handles the full inference pipeline:
@@ -251,8 +253,9 @@ class ModelPredictor:
             model_type: Type of model to use
 
         Returns:
-            numpy array of predictions with shape (n_samples, n_labels).
-            For multi-label classification, each row is a binary array.
+            Tuple containing:
+            - numpy array of predictions with shape (n_samples, n_labels).
+            - numpy array of embeddings (if available, else None).
 
         Raises:
             ValueError: If the requested model is not available or
@@ -277,7 +280,7 @@ class ModelPredictor:
                 embeddings = embedder.encode(texts, show_progress_bar=False)
 
                 # Run CatBoost prediction on embeddings
-                return model.predict(embeddings)
+                return model.predict(embeddings), embeddings
 
             raise ValueError("Unsupported feature type for CatBoost")
 
