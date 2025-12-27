@@ -6,14 +6,13 @@
     - [**Mattia Curri** ](#mattia-curri)
     - [**Emanuele Fontana**](#emanuele-fontana)
     - [**Angelantonio Fedele Murolo**](#angelantonio-fedele-murolo)
-- [1. Introduction](#1-introduction)
-- [2. Milestone1](#2-milestone1)
-- [3. Milestone2](#3-milestone2)
-- [4. Milestone3](#4-milestone3)
-- [5. Milestone4](#5-milestone4)
-- [6. Milestone5](#6-milestone5)
-- [7. Milestone6](#7-milestone6)
-- [Other Stuff](#other-stuff)
+- [Introduction](#1-introduction)
+- [Milestone1: Inception](#2-milestone1-inception)
+- [Milestone2: Reproducibility](#3-milestone2-reproducibility)
+- [Milestone3: Quality Assurance](#4-milestone3-quality-assurance)
+- [Milestone4: API](#5-milestone4-api)
+- [Milestone5: Deployment](#6-milestone5-deployment)
+- [Milestone6: Monitoring](#7-milestone6-monitoring)
 
 
 ## Nygaard group
@@ -60,27 +59,31 @@ a.murolo7@studenti.uniba.it
 # 1. Introduction
 
 In this report we present the most important design choices of our project for the course "Software Engineering For AI-Enabled Systems" at the University of Bari "Aldo Moro". The project is focused on the classification of code comments using machine learning techniques, based on the [NLBSE2026 challenge](https://nlbse2026.github.io/tools/)
+
 <figure>
-<img src="figures/Milestones.png" alt="Milestones"/>
+<img src="../figures/Milestones.png" alt="Milestones"/>
 
 <figcaption style="text-align:left;  font-weight:1; font-size:0.85em;">Project Milestones</figcaption>
 </figure>
 ---
 
 # 2. Milestone1: Inception
-Milestone1 was focused on the inception phase of the project. During this phase we defined the [MLCanvas](../docs/MLCanvas.md) for our project and the creation of the repository structure following the [cookie-cutter-data-science](https://drivendata.github.io/cookiecutter-data-science/) template. We decided to use [uv](https://docs.astral.sh/uv/) instead of pip for dependency management, due to its simplicity and ease of use.
+
+Milestone1 was focused on the inception phase of the project. During this phase we defined the [MLCanvas](../project-docs/MLCanvas.md) for our project and the creation of the repository structure following the [cookie-cutter-data-science](https://drivendata.github.io/cookiecutter-data-science/) template. We decided to use [uv](https://docs.astral.sh/uv/) instead of pip for dependency management, due to its simplicity and ease of use.
 
 ---
 
 # 3. Milestone2: Reproducibility
+
 Milestone2 was focused on the reproducibility of our experiments. To ensure reproducibility we relied on the use of [Dagshub](https://dagshub.com/) platform, which allows us to track our experiments and manage our data and code versions. We created a [DagsHub repository](https://dagshub.com/se4ai2526-uniba/Nygaard) for our project and integrated it with our [GitHub repository](https://github.com/se4ai2526-uniba/Nygaard). Dagshub also allows us to create [MLFlow](https://mlflow.org/) experiments and track our model performance over time and [DVC](https://dvc.org/) for data versioning.
 
 <figure>
-    <img src="figures/Pipeline.png" alt="Final pipeline" width="300"/>
+    <img src="../figures/Pipeline.png" alt="Final pipeline" width="300"/>
     <figcaption style="text-align:left;  font-weight:1; font-size:0.85em;">Final pipeline architecture</figcaption>
 </figure>
 
- With [dvc.yaml](../dvc.yaml) we defined the pipeline of our project, which is composed of the following stages:
+With dvc.yaml we defined the pipeline of our project, which is composed of the following stages:
+
 - **Data download**: download the dataset from the source.
 - **Data cleaning**: clean the dataset and prepare it for the model training (this was introduced after Milestone3).
 - **Feature engineering**: extract features from the code comments. We decided to use the baseline model of the challenge to extract emebeddings.
@@ -98,12 +101,12 @@ Concerning experiments tracking both training and evaluation. For the training w
 
 Milestone3 was focused on the quality assurance of our project. To ensure the quality of our code we used [pre-commit](https://pre-commit.com/) hooks to automatically format and check our code using [ruff](https://docs.astral.sh/ruff/)
 
-To ensure the quality of data we have implemented a [data validation test-suite](../tests/test_data.py) both using [Deepchecks](https://deepchecks.com/) and custom tests to check for data consistency and correctness that allowed us to identify and fix data issues during the data cleaning stage.
+To ensure the quality of data we have implemented a data validation test-suite (`tests/test_data.py`) both using [Deepchecks](https://deepchecks.com/) and custom tests to check for data consistency and correctness that allowed us to identify and fix data issues during the data cleaning stage.
 
-To ensure the quality of our models we have implemented a [model validation test-suite](../tests/test_model.py) that checks for model performance and robustness. At the end, despite better performance of the SentenceTransformer model, we decided to use the CatBoost model as our final model because tests showed that it was more robust to data variations.
+To ensure the quality of our models we have implemented a model validation test-suite (`tests/test_model.py`) that checks for model performance and robustness. At the end, despite better performance of the SentenceTransformer model, we decided to use the CatBoost model as our final model because tests showed that it was more robust to data variations.
 
 
-For testing our project we used pytest framework. The tests are located in the folder [tests](../tests/) at the root of the repository.
+For testing our project we used pytest framework. The tests are located in the folder `tests/` at the root of the repository.
 You can check the report about tests [here](test_report.md).
 
 
@@ -113,7 +116,7 @@ You can check the report about tests [here](test_report.md).
 
 Milestone4 was focused on the creation of a REST API to serve our model. We used [FastAPI](https://fastapi.tiangolo.com/) to create the API. The API exposes an endpoint that takes as input the language, the code comment and the class name and returns the predicted classes of the code comment. 
 
-The [DATASET_CARD.md](../docs/DATASET_CARD.md) and the [MODEL_CARD.md](../docs/MODEL_CARD.md) were created to document the dataset used and the model trained.
+The [DATASET_CARD.md](../project-docs/DATASET_CARD.md) and the [MODEL_CARD.md](../project-docs/MODEL_CARD.md) were created to document the dataset used and the model trained.
 
 
 
@@ -144,7 +147,7 @@ The second one is deployed on a private server of a team member reachable [here]
 
 Milestone6 was focused on the monitoring of our deployed API. We used [Prometheus](https://prometheus.io/) to collect metrics from our API and [Grafana](https://grafana.com/) to visualize the metrics collected. We created a dashboard in Grafana to monitor the our resources usage (CPU, GPU). To test the monitoring system we used [Locust](https://locust.io/) to simulate load on our API and check how it behaves under stress.
 
-For what concerning performance monitoring of the model, we used Alibi-Detect to check for data drift over time and a manual script for detecting label drift over time. To simulate data drift we created a [custom script](../nygaardcodecommentclassification/monitoring/drift.py) that modifies the input data and checks how the model performance changes over time.
+For what concerning performance monitoring of the model, we used Alibi-Detect to check for data drift over time and a manual script for detecting label drift over time. To simulate data drift we created a [custom script](../reference/monitoring/drift.md) that modifies the input data and checks how the model performance changes over time.
 
 
 ## Load Testing
@@ -155,15 +158,15 @@ For what concerning performance monitoring of the model, we used Alibi-Detect to
 [Here](Locust_davide.html) you can find the result of Locust load testing on our deployed API on private server
 
 This is an example of what Grafana dashboard looks like during the load testing on our private server:
-![Grafana Dashboard](figures/GrafanaHardware.png)
+![Grafana Dashboard](../figures/GrafanaHardware.png)
 
-![Grafana Dashboard2](figures/GrafanaRichieste.png)
+![Grafana Dashboard2](../figures/GrafanaRichieste.png)
 
 
 
 ## Label Drift Monitoring
 
-To monitor the performance of our deployed model over time, we implemented a label drift detection system using the [custom drift monitoring script](../nygaardcodecommentclassification/monitoring/drift.py). Label drift occurs when the distribution of labels changes significantly between the training data and new incoming data in production, which can indicate concept drift and model degradation.
+To monitor the performance of our deployed model over time, we implemented a label drift detection system using the [custom drift monitoring script](../reference/monitoring/drift.md). Label drift occurs when the distribution of labels changes significantly between the training data and new incoming data in production, which can indicate concept drift and model degradation.
 
 ### Label drift simulation
 
@@ -209,11 +212,8 @@ We use the **Alibi Detect** library to perform data drift detection.
 3.  **Detection Method**: We use the **Maximum Mean Discrepancy (MMD)** method (`MMDDrift` in Alibi Detect). MMD is a statistical test that measures the distance between two probability distributions (reference vs. current).
 4.  **Significance Threshold**: The detector calculates a **p-value**. If the p-value is below the threshold of **0.05**, we reject the null hypothesis (that the distributions are the same) and flag that **Data Drift is DETECTED**.
 
-Examples of generated reports are available [here](monitoring/) under the name \<language>_drift_report.html
+Examples of generated reports are available in the `reports/monitoring/` folder under the name `<language>_drift_report.html`
 
-### Other Stuff
-
-To populate the [MkDocs documentation site](https://se4ai2526-uniba.github.io/Nygaard/), we have duplicated certain reports and documentation files in both the `docs/` and `reports/` directories. This decision stems from issues encountered with the [Mkdocs-include-markdown-plugin](https://github.com/mondeja/mkdocs-include-markdown-plugin), which facilitates including markdown files from other folders. Specifically, a recursion error occurred when attempting to include files from `reports/` into `docs/` files. To circumvent this, we have placed the necessary files in the `docs/reports/` folder.
 
 ---
 

@@ -1,3 +1,3 @@
-# Monitoring Endpoints
+# Monitoring
 
-::: nygaardcodecommentclassification.api.monitoring_endpoints
+::: nygaardcodecommentclassification.api.monitoring
