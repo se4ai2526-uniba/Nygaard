@@ -173,6 +173,8 @@ Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCo
 │   ├── project-docs           <- Project documentation
 │   ├── reference              <- Code reference documentation
 │   └── reports                <- Reports and test results
+│       |── test_report.md         <- Test reports
+│       └── documentation.md       <- Project documentation 👈
 ├── Grafana                    <- Grafana dashboard configurations
 │   ├── dashboards
 │   └── datasources
@@ -197,8 +199,6 @@ Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCo
 │   └── monitoring             <- Monitoring and drift detection
 │       └── drift.py           <- Drift detection code
 ├── references                 <- Data dictionaries and manuals
-├── reports                    <- Generated analysis and reports
-│   └── test_report.md         <- Test reports
 ├── site                       <- Built MkDocs site
 ├── tests                      <- Test suite
 └── uv.lock                    <- UV lock file
