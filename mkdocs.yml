@@ -63,6 +63,8 @@ nav:
       - Schemas: reference/api/schemas.md
       - Monitoring Endpoints: reference/api/monitoring_endpoints.md
       - Monitoring API: reference/api/monitoring_api.md
+      - Frontend: reference/api/frontend.md
+      - Load Testing: reference/api/locustfile.md
     - Core:
       - Config: reference/core/config.md
       - Dataset: reference/core/dataset.md
