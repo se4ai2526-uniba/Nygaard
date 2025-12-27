@@ -40,7 +40,7 @@ _executor = ThreadPoolExecutor(max_workers=4)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> Any:
     """Async context manager for application lifecycle events.
 
     This handles:
@@ -51,7 +51,7 @@ async def lifespan(app: FastAPI):
         app: The FastAPI application instance
 
     Yields:
-        Control back to the application after startup is complete
+        None: Control back to the application after startup is complete
     """
     # Startup: load models into memory
     controller.startup()
