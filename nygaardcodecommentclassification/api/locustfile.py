@@ -5,12 +5,10 @@ import random
 from datasets import load_dataset
 from locust import HttpUser, between, task
 
-# Load dataset
 java_dataset = load_dataset("NLBSE/nlbse26-code-comment-classification", split="java_train")
 python_dataset = load_dataset("NLBSE/nlbse26-code-comment-classification", split="python_train")
 pharo_dataset = load_dataset("NLBSE/nlbse26-code-comment-classification", split="pharo_train")
 
-# Filter texts by language
 java_texts = [item["combo"] for item in java_dataset]
 python_texts = [item["combo"] for item in python_dataset]
 pharo_texts = [item["combo"] for item in pharo_dataset]
