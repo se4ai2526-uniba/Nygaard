@@ -111,54 +111,92 @@ class ModelRegistry:
         # Find the CatBoost run
         catboost_runs = mlflow.search_runs(
             experiment_names=["evaluating"], filter_string="tags.model = 'catboost'"
-        )
+        ).sort_values(by="metrics.final_score", ascending=False)
         if catboost_runs.empty:
             logger.error("No CatBoost run found in 'evaluating' experiment")
             return
         catboost_run = catboost_runs.iloc[0]
         catboost_run_id = catboost_run.run_id
         catboost_run_name = catboost_run.get("tags.mlflow.runName", "unknown")
+        catboost_git_commit = catboost_run.get("tags.mlflow.source.git.commit")
+
         logger.info(
-            "Found CatBoost run: '%s' (started: %s)",
+            "Found CatBoost run: '%s' (ID: %s, commit: %s)",
             catboost_run_name,
-            catboost_run.get("start_time", "unknown"),
+            catboost_run_id,
+            catboost_git_commit,
         )
 
-        # Find the embedder run
-        embedder_runs = mlflow.search_runs(
-            experiment_names=["evaluating"],
-            filter_string="run_name = 'sentence_transformer_paraphrase-MiniLM-L6-v2'",
-        )
-        if embedder_runs.empty:
-            logger.error(
-                "No embedder run found for 'sentence_transformer_paraphrase-MiniLM-L6-v2'"
+        # Find the embedder run with same git commit and source file
+        embedder_run = None
+        embedder_run_id = None
+        embedder_run_name = None
+
+        if catboost_git_commit:
+            # Search for sentence transformer with same git commit
+            logger.info(
+                "[%s] Searching for embedder with git commit: %s",
+                lang.upper(),
+                catboost_git_commit,
             )
-            return
-        embedder_run = embedder_runs.iloc[0]
-        embedder_run_id = embedder_run.run_id
-        embedder_run_name = embedder_run.get("tags.mlflow.runName", "unknown")
-        logger.info(
-            "Found Embedder run: '%s' (started: %s)",
-            embedder_run_name,
-            embedder_run.get("start_time", "unknown"),
-        )
+            embedder_runs = mlflow.search_runs(
+                experiment_names=["evaluating"],
+                filter_string=f"tags.`mlflow.source.git.commit` = '{catboost_git_commit}' and run_name LIKE 'sentence_transformer%'",
+            )
+
+            if not embedder_runs.empty:
+                embedder_run = embedder_runs.iloc[0]
+                embedder_run_id = embedder_run.run_id
+                embedder_run_name = embedder_run.get("tags.mlflow.runName", "unknown")
+                logger.info(
+                    "[%s] Found embedder with matching git commit: '%s' (ID: %s)",
+                    lang.upper(),
+                    embedder_run_name,
+                    embedder_run_id,
+                )
+
+        # Fallback: search by default name if git commit search failed
+        if not embedder_run_id:
+            logger.info(
+                "[%s] Falling back to default embedder search",
+                lang.upper(),
+            )
+            embedder_runs = mlflow.search_runs(
+                experiment_names=["evaluating"],
+                filter_string="run_name = 'sentence_transformer_paraphrase-MiniLM-L6-v2'",
+            )
+            if embedder_runs.empty:
+                logger.error(
+                    "No embedder run found for 'sentence_transformer_paraphrase-MiniLM-L6-v2'"
+                )
+                return
+            embedder_run = embedder_runs.iloc[0]
+            embedder_run_id = embedder_run.run_id
+            embedder_run_name = embedder_run.get("tags.mlflow.runName", "unknown")
+            logger.info(
+                "Found Embedder run: '%s' (ID: %s)",
+                embedder_run_name,
+                embedder_run_id,
+            )
 
         try:
             # Load the CatBoost model from MLflow
             model_uri = f"runs:/{catboost_run_id}/model_{lang}"
             logger.info(
-                "[%s] Loading CatBoost classifier from run '%s'...",
+                "[%s] Loading CatBoost classifier from run '%s' (ID: %s)...",
                 lang.upper(),
                 catboost_run_name,
+                catboost_run_id,
             )
             model = mlflow.sklearn.load_model(model_uri)
 
             # Load the sentence transformer embedder from MLflow
             embedder_uri = f"runs:/{embedder_run_id}/model_{lang}"
             logger.info(
-                "[%s] Loading sentence transformer from run '%s'...",
+                "[%s] Loading sentence transformer from run '%s' (ID: %s)...",
                 lang.upper(),
                 embedder_run_name,
+                embedder_run_id,
             )
             embedder = mlflow.sklearn.load_model(embedder_uri)
 
