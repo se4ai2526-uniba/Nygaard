@@ -127,9 +127,13 @@ The [DATASET_CARD.md](../project-docs/DATASET_CARD.md) and the [MODEL_CARD.md](.
 
 Milestone5 was focused on the deployment of our API. We used [Docker](https://www.docker.com/) to containerize our backend and our frontend in a microservice fashion, orchestrated using [Docker Compose](https://docs.docker.com/compose/).
 
-For Continuous Integration and Continuous Deployment (CI/CD) we used GitHub Actions to automatically build Docker images and check the quality of our code using ruff and execute our test suites using pytest.
+For Continuous Integration and Continuous Deployment (CI/CD), we utilized GitHub Actions to automate the building of Docker images, code quality checks with Ruff, and the execution of test suites via Pytest. Additionally, we developed an MKDocs site to document both the project's design choices and the code. The documentation is automatically deployed to GitHub Pages through GitHub Actions.
 
-Note: GitHub Actions related to test will fail because of test related to original dataset that have issues and test related to the behavior of the SentenceTransformer model that was not re-trained since we decided to use CatBoost as final model. 
+Note: Some GitHub Actions tests may fail due to issues with the original dataset and tests related to the SentenceTransformer model's behavior, which was not retrained as we selected CatBoost as the final model.
+
+Note: The MKDocs documentation may contain sensitive project information. The public deployment on GitHub Pages is intended for demonstration purposes only. In a production environment, access should be restricted or the documentation deployed on a private server accessible only to the team, similar to the API deployment.
+
+The final *CatBoost* model deployed is dinamically selected based on the best model from the MLFlow experiments tracking.
 
 Two different applications were deployed.
 
