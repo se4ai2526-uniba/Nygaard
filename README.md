@@ -98,19 +98,19 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 ### [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47) 
 - Applied feedback
 
-### [ReadME Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56) 
+### [README Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56) 
 - Updated README with Milestone4 Info
 
-### [API DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/54) 
+### [API Dockerfile](https://github.com/se4ai2526-uniba/Nygaard/pull/54) 
 - Created Docker for Backend
 
-### [GUI DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/57) 
+### [GUI Dockerfile](https://github.com/se4ai2526-uniba/Nygaard/pull/57) 
 - Created Docker for Frontend
 
 ### [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60) 
 - Created GitHub Actions
 
-### [FrontEnd](https://github.com/se4ai2526-uniba/Nygaard/pull/59) 
+### [Frontend](https://github.com/se4ai2526-uniba/Nygaard/pull/59) 
 - Created Frontend
 
 ### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/58) 
@@ -119,21 +119,22 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 ### Final Deployment
 Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCodeComment-backend) and [frontend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCodeComment-frontend) on Hugging Face Spaces
 
+Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/61>
 
 ---
-## Milestone6: Monitoring
+## Milestone 6: Monitoring
 
 ### [Locust](https://github.com/se4ai2526-uniba/Nygaard/pull/70)
-- Created locust files for loading test for resource monitoring
+- Created Locust files for loading test for resource monitoring
 
 ### [Prometheus](https://github.com/se4ai2526-uniba/Nygaard/pull/73)
-- Created prometheus configuration files to collect metrics for resource monitoring
+- Created Prometheus configuration files to collect metrics for resource monitoring
 
 ### [Grafana](https://github.com/se4ai2526-uniba/Nygaard/pull/72)
-- Created grafana configuration files to visualize metrics for resource monitoring
+- Created Grafana configuration files to visualize metrics for resource monitoring
 
-### [Docker compose](https://github.com/se4ai2526-uniba/Nygaard/pull/74)
-- Updated docker compose to include newn images
+### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/74)
+- Updated Docker Compose to include new services for resource monitoring
 
 ### [Performance Monitoring](https://github.com/se4ai2526-uniba/Nygaard/pull/75)
 - Created files and tests to simulate data drift for performance monitoring
@@ -144,9 +145,10 @@ Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCo
 ### [MKDocs](https://github.com/se4ai2526-uniba/Nygaard/pull/78)
 - Created files to populated MKDocs documentation
 
-### [BugFixes](https://github.com/se4ai2526-uniba/Nygaard/pull/79)
-- Updated files to solve some bug fixes related di GitHub Actions
+### [Github Actions Bug Fixes](https://github.com/se4ai2526-uniba/Nygaard/pull/79)
+- Solved bugs in Github Actions
 
+Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/83>
 
 ---
 
