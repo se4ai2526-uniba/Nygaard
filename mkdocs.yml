@@ -3,6 +3,10 @@ site_author: Nygaard
 site_description: An AI-powered tool to classify, analyze, and clean source code comments.
 site_url: https://se4ai2526-uniba.github.io/Nygaard/
 
+# Exclude README.md to avoid conflict with index.md
+exclude_docs: |
+  README.md
+
 # Theme Configuration
 theme:
   name: material
@@ -39,7 +43,7 @@ nav:
   - Home: index.md
   - Getting Started: docs/getting-started.md
   - Project Documentation:
-    - Documentation: project-docs/documentation.md
+    - Documentation: reports/documentation.md
     - ML Canvas: project-docs/MLCanvas.md
     - Dataset Card: project-docs/DATASET_CARD.md
     - Model Card: project-docs/MODEL_CARD.md
@@ -59,6 +63,8 @@ nav:
       - Schemas: reference/api/schemas.md
       - Monitoring Endpoints: reference/api/monitoring_endpoints.md
       - Monitoring API: reference/api/monitoring_api.md
+      - Frontend: reference/api/frontend.md
+      - Load Testing: reference/api/locustfile.md
     - Core:
       - Config: reference/core/config.md
       - Dataset: reference/core/dataset.md

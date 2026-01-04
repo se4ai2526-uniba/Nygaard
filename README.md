@@ -75,16 +75,16 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 **Previous Milestone feedback**
 - [Data Quality Tests Update](https://github.com/se4ai2526-uniba/Nygaard/pull/39): Updated test for data quality
 
-###  [ML Pipeline Update](https://github.com/se4ai2526-uniba/Nygaard/pull/44):
+### [ML Pipeline Update](https://github.com/se4ai2526-uniba/Nygaard/pull/44)
 - Fixed some issues in the ML Pipeline to use the cleaned dataset and improved model training.
 
-### [Model Card Creation](https://github.com/se4ai2526-uniba/Nygaard/pull/43):
+### [Model Card Creation](https://github.com/se4ai2526-uniba/Nygaard/pull/43)
 - Created a model card to document the model's details, intended use, and limitations.
 
-### [Dataset Card Creation](https://github.com/se4ai2526-uniba/Nygaard/pull/40):
+### [Dataset Card Creation](https://github.com/se4ai2526-uniba/Nygaard/pull/40)
 - Created a dataset card to document the dataset's details, collection process, and potential biases.
 
-### [API Implementation](https://github.com/se4ai2526-uniba/Nygaard/pull/41):
+### [API Implementation](https://github.com/se4ai2526-uniba/Nygaard/pull/41)
 - Developed an API using FastAPI to serve the trained model for predictions. 
 - Developed test cases for the API endpoints to ensure functionality and reliability.
 
@@ -95,58 +95,60 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 
 ## Milestone 5: Deployment
 
-### [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47): 
+### [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47) 
 - Applied feedback
 
-### [ReadME Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56): 
+### [README Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56) 
 - Updated README with Milestone4 Info
 
-### [API DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/54): 
+### [API Dockerfile](https://github.com/se4ai2526-uniba/Nygaard/pull/54) 
 - Created Docker for Backend
 
-### [GUI DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/57): 
+### [GUI Dockerfile](https://github.com/se4ai2526-uniba/Nygaard/pull/57) 
 - Created Docker for Frontend
 
-### [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60): 
+### [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60) 
 - Created GitHub Actions
 
-### [FrontEnd](https://github.com/se4ai2526-uniba/Nygaard/pull/59): 
+### [Frontend](https://github.com/se4ai2526-uniba/Nygaard/pull/59) 
 - Created Frontend
 
-### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/58): 
+### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/58) 
 - Created Docker Compose
 
 ### Final Deployment
 Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCodeComment-backend) and [frontend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCodeComment-frontend) on Hugging Face Spaces
 
+Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/61>
 
 ---
-## Milestone6: Monitoring
+## Milestone 6: Monitoring
 
-### [Locust](https://github.com/se4ai2526-uniba/Nygaard/pull/70):
-- Created locust files for loading test for resource monitoring
+### [Locust](https://github.com/se4ai2526-uniba/Nygaard/pull/70)
+- Created Locust files for loading test for resource monitoring
 
-### [Prometheus](https://github.com/se4ai2526-uniba/Nygaard/pull/73):
-- Created prometheus configuration files to collect metrics for resource monitoring
+### [Prometheus](https://github.com/se4ai2526-uniba/Nygaard/pull/73)
+- Created Prometheus configuration files to collect metrics for resource monitoring
 
-### [Grafana](https://github.com/se4ai2526-uniba/Nygaard/pull/72):
-- Created grafana configuration files to visualize metrics for resource monitoring
+### [Grafana](https://github.com/se4ai2526-uniba/Nygaard/pull/72)
+- Created Grafana configuration files to visualize metrics for resource monitoring
 
-### [Docker compose](https://github.com/se4ai2526-uniba/Nygaard/pull/74):
-- Updated docker compose to include newn images
+### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/74)
+- Updated Docker Compose to include new services for resource monitoring
 
-### [Performance Monitoring](https://github.com/se4ai2526-uniba/Nygaard/pull/75):
+### [Performance Monitoring](https://github.com/se4ai2526-uniba/Nygaard/pull/75)
 - Created files and tests to simulate data drift for performance monitoring
 
-### [Project Documentation](https://github.com/se4ai2526-uniba/Nygaard/pull/77):
+### [Project Documentation](https://github.com/se4ai2526-uniba/Nygaard/pull/77)
 - Created project documentation file
 
-### [MKDocs](https://github.com/se4ai2526-uniba/Nygaard/pull/78):
+### [MKDocs](https://github.com/se4ai2526-uniba/Nygaard/pull/78)
 - Created files to populated MKDocs documentation
 
-### [BugFixes](https://github.com/se4ai2526-uniba/Nygaard/pull/79):
-- Updated files to solve some bug fixes related di GitHub Actions
+### [Github Actions Bug Fixes](https://github.com/se4ai2526-uniba/Nygaard/pull/79)
+- Solved bugs in Github Actions
 
+Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/83>
 
 ---
 
@@ -173,6 +175,8 @@ Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCo
 │   ├── project-docs           <- Project documentation
 │   ├── reference              <- Code reference documentation
 │   └── reports                <- Reports and test results
+│       |── test_report.md         <- Test reports
+│       └── documentation.md       <- Project documentation 👈
 ├── Grafana                    <- Grafana dashboard configurations
 │   ├── dashboards
 │   └── datasources
@@ -197,8 +201,6 @@ Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCo
 │   └── monitoring             <- Monitoring and drift detection
 │       └── drift.py           <- Drift detection code
 ├── references                 <- Data dictionaries and manuals
-├── reports                    <- Generated analysis and reports
-│   └── test_report.md         <- Test reports
 ├── site                       <- Built MkDocs site
 ├── tests                      <- Test suite
 └── uv.lock                    <- UV lock file

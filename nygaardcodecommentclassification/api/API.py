@@ -24,7 +24,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from nygaardcodecommentclassification import config
 from nygaardcodecommentclassification.api.controllers import PredictionController
 from nygaardcodecommentclassification.api.monitoring import instrumentator  # , predictions_total
-from nygaardcodecommentclassification.api.monitoring_endpoints import router as monitoring_router
 from nygaardcodecommentclassification.api.schemas import PredictionRequest
 
 # ---------------------------------------------------------------------------
@@ -41,7 +40,7 @@ _executor = ThreadPoolExecutor(max_workers=4)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> Any:
     """Async context manager for application lifecycle events.
 
     This handles:
@@ -52,7 +51,7 @@ async def lifespan(app: FastAPI):
         app: The FastAPI application instance
 
     Yields:
-        Control back to the application after startup is complete
+        None: Control back to the application after startup is complete
     """
     # Startup: load models into memory
     controller.startup()
@@ -74,7 +73,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.include_router(monitoring_router)
 instrumentator.instrument(app).expose(app, include_in_schema=False, should_gzip=True)
 
 

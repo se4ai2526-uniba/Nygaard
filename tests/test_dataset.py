@@ -64,7 +64,6 @@ class TestDatasetMain:
             temp_data_dir (Path): Temporary directory fixture.
             monkeypatch_config: Pytest fixture for patching config.
         """
-        # Mock the dataset
         mock_split = MagicMock()
         mock_split.to_pandas.return_value = pd.DataFrame({"combo": ["test"], "labels": [[1, 0]]})
         mock_ds = {"test": mock_split}

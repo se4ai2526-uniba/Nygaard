@@ -1,9 +1,9 @@
-"""Drift detection module using DeepChecks.
+"""Drift detection module using Alibi Detect and manual checks.
 
 This module provides functionality for:
 1. Loading real dataset samples
 2. Generating synthetic drifted data by modifying labels (multilabel problem)
-3. Running drift detection using DeepChecks NLP suite
+3. Running drift detection using Alibi Detect (Data Drift) and statistical checks (Label Drift)
 
 The drift simulation creates realistic scenarios by taking real comments
 from the training set and assigning different/random labels to them,
@@ -13,8 +13,9 @@ simulating concept drift in a multilabel classification context.
 import logging
 from pathlib import Path
 import random
+from typing import List, Optional
 
-from deepchecks.nlp import TextData
+from alibi_detect.cd import MMDDrift
 import numpy as np
 import pandas as pd
 
@@ -22,9 +23,9 @@ from nygaardcodecommentclassification import config
 
 logger = logging.getLogger(__name__)
 
-MONITORING_DATA_DIR = Path("data/monitoring")
+MONITORING_DATA_DIR = config.DATA_DIR / "monitoring"
 INTERIM_DATA_DIR = config.INTERIM_DATA_DIR
-REPORTS_DIR = Path("reports/monitoring")
+REPORTS_DIR = config.REPORTS_DIR / "monitoring"
 
 
 def load_training_data(language: str) -> pd.DataFrame:
@@ -53,20 +54,60 @@ def load_training_data(language: str) -> pd.DataFrame:
     return df
 
 
-def log_prediction(text: str, language: str, prediction: list) -> None:
-    """Append a prediction record to monitoring CSV.
+def load_embeddings(language: str, split: str = "train") -> np.ndarray:
+    """Load embeddings for a given language and split.
+
+    Args:
+        language: One of 'java', 'python', 'pharo'.
+        split: One of 'train', 'test'.
+
+    Returns:
+        Numpy array of embeddings.
+
+    Raises:
+        FileNotFoundError: If the embeddings file doesn't exist.
+    """
+    emb_path = config.PROCESSED_DATA_DIR / f"embeddings_{language}_{split}.npy"
+    if not emb_path.exists():
+        raise FileNotFoundError(f"Embeddings not found: {emb_path}")
+
+    embeddings = np.load(emb_path)
+    logger.info(f"Loaded embeddings shape {embeddings.shape} for {language} {split}")
+    return embeddings
+
+
+def log_prediction(
+    text: str, language: str, prediction: list, embedding: Optional[np.ndarray] = None
+) -> None:
+    """Append a prediction record to monitoring CSV and embeddings file.
 
     Args:
         text: The input text (combo) that was classified.
         language: The programming language.
         prediction: The predicted labels as a list.
+        embedding: The embedding vector of the input text.
     """
     MONITORING_DATA_DIR.mkdir(parents=True, exist_ok=True)
-    file_path = MONITORING_DATA_DIR / f"{language}_current.csv"
 
+    file_path = MONITORING_DATA_DIR / f"{language}_current.csv"
     df = pd.DataFrame([{"combo": text, "labels": str(prediction)}])
     header = not file_path.exists()
     df.to_csv(file_path, mode="a", header=header, index=False)
+    if embedding is not None:
+        emb_path = MONITORING_DATA_DIR / f"{language}_current_embeddings.npy"
+
+        if embedding.ndim == 1:
+            embedding = embedding.reshape(1, -1)
+
+        if emb_path.exists():
+            try:
+                current_embs = np.load(emb_path)
+                new_embs = np.vstack([current_embs, embedding])
+                np.save(emb_path, new_embs)
+            except Exception as e:
+                logger.error(f"Failed to append embedding: {e}")
+        else:
+            np.save(emb_path, embedding)
 
 
 def simulate_drift_data(
@@ -99,8 +140,6 @@ def simulate_drift_data(
     train_df = load_training_data(language)
     labels_list = config.LABELS[language]
     n_labels = len(labels_list)
-
-    # Sample real comments (with replacement if n_samples > dataset size)
     if n_samples > len(train_df):
         sampled_df = train_df.sample(n=n_samples, replace=True, random_state=config.SEED)
     else:
@@ -109,7 +148,6 @@ def simulate_drift_data(
     sampled_df = sampled_df.reset_index(drop=True)
     combos = sampled_df["combo"].tolist()
 
-    # Get original labels as numpy arrays
     original_labels = []
     for lbl in sampled_df["labels"]:
         if isinstance(lbl, np.ndarray):
@@ -117,7 +155,6 @@ def simulate_drift_data(
         elif isinstance(lbl, list):
             original_labels.append(np.array(lbl))
         else:
-            # Try to parse from string
             try:
                 import ast
 
@@ -128,22 +165,20 @@ def simulate_drift_data(
 
     original_labels = np.array(original_labels, dtype=object)
 
-    # Apply random-label drift to a subset of samples (drift_intensity)
     drifted_labels = original_labels.copy()
     n_drift = int(n_samples * drift_intensity)
     drift_indices = random.sample(range(n_samples), n_drift)
 
-    # Completely random multilabel assignment for selected indices
     for idx in drift_indices:
         new_label = np.zeros(n_labels, dtype=int)
-        # Random number of active labels (1 to n_labels)
         n_active = random.randint(1, max(2, n_labels // 2))
+        n_active = min(n_active, n_labels)
+
         active_indices = random.sample(range(n_labels), n_active)
         for active_idx in active_indices:
             new_label[active_idx] = 1
         drifted_labels[idx] = new_label
 
-    # Create DataFrame with drifted data
     drifted_df = pd.DataFrame(
         {"combo": combos, "labels": [lbl.tolist() for lbl in drifted_labels]}
     )
@@ -160,32 +195,55 @@ def simulate_drift_data(
     return output_path
 
 
-def _convert_multilabel_to_class_indices(labels_array: np.ndarray) -> list[list[int]]:
-    """Convert multilabel binary array to list of active class indices.
-
-    Args:
-        labels_array: 2D numpy array of shape (n_samples, n_classes) with binary values.
-
-    Returns:
-        List of lists, where each inner list contains indices of active classes.
-    """
-    result = []
-    for row in labels_array:
-        indices = np.where(row == 1)[0].tolist()
-        if not indices:
-            indices = [0]  # Default to first class if no label is active
-        result.append(indices)
-    return result
-
-
-def run_drift_check(language: str) -> dict:
-    """Run drift detection comparing training data with current monitoring data.
-
-    Uses DeepChecks NLP suite to detect:
-    - Label drift: Changes in label distribution
+def simulate_data_drift(
+    language: str,
+    n_samples: int = 100,
+    drift_intensity: float = 0.5,
+) -> Path:
+    """Generate synthetic data drift by adding Gaussian noise to embeddings.
 
     Args:
         language: One of 'java', 'python', 'pharo'.
+        n_samples: Number of samples to generate.
+        drift_intensity: Intensity of noise to add (standard deviation).
+
+    Returns:
+        Path to the generated embeddings file.
+    """
+    MONITORING_DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+    embeddings = load_embeddings(language, split="train")
+
+    # Sample embeddings
+    if n_samples > len(embeddings):
+        indices = np.random.choice(len(embeddings), n_samples, replace=True)
+    else:
+        indices = np.random.choice(len(embeddings), n_samples, replace=False)
+
+    sampled_embeddings = embeddings[indices]
+
+    # Add Gaussian noise to simulate data drift
+    noise = np.random.normal(0, drift_intensity, sampled_embeddings.shape)
+    drifted_embeddings = sampled_embeddings + noise
+
+    # Save to monitoring directory
+    output_path = MONITORING_DATA_DIR / f"{language}_current_embeddings.npy"
+    np.save(output_path, drifted_embeddings)
+
+    logger.info(
+        f"Generated {n_samples} data drifted samples for {language} (noise_std={drift_intensity})"
+    )
+
+    return output_path
+
+
+def run_drift_check(language: str, sample_size: int = 1000) -> dict:
+    """Run drift detection comparing training data with current monitoring data.
+
+    Args:
+        language: One of 'java', 'python', 'pharo'.
+        sample_size: Max samples to use for the reference and current sets (default: 1000).
+                     Used to speed up MMD calculation which is computationally expensive.
 
     Returns:
         Dictionary containing:
@@ -201,10 +259,7 @@ def run_drift_check(language: str) -> dict:
     if language not in config.LANGUAGES:
         raise ValueError(f"Unsupported language: {language}. Must be one of {config.LANGUAGES}")
 
-    # Load training (reference) data
     train_df = load_training_data(language)
-
-    # Load current monitoring data
     current_path = MONITORING_DATA_DIR / f"{language}_current.csv"
     if not current_path.exists():
         raise FileNotFoundError(
@@ -214,8 +269,6 @@ def run_drift_check(language: str) -> dict:
 
     current_df = pd.read_csv(current_path)
     logger.info(f"Loaded {len(current_df)} current samples for {language}")
-
-    # Parse labels from current data (may be stored as strings)
     current_labels = []
     n_labels = len(config.LABELS[language])
     for lbl in current_df["labels"]:
@@ -253,32 +306,17 @@ def run_drift_check(language: str) -> dict:
     train_labels = np.stack(train_labels).astype(int)
     current_labels = np.stack(current_labels).astype(int)
 
-    train_label_multi = train_labels.tolist()
-    current_label_multi = current_labels.tolist()
-
-    # Create TextData objects for DeepChecks
-    train_text_data = TextData(
-        raw_text=train_df["combo"].tolist(),
-        label=train_label_multi,
-        task_type="text_classification",
-    )
-
-    current_text_data = TextData(
-        raw_text=current_df["combo"].tolist(),
-        label=current_label_multi,
-        task_type="text_classification",
-    )
-
     # Run drift checks
-    results = {"has_drift": False, "label_drift_score": 0.0, "details": {}}
+    results = {
+        "has_drift": False,
+        "label_drift_score": 0.0,
+        "data_drift_p_value": 1.0,
+        "details": {},
+    }
 
-    # 1. Label Drift Check
     try:
-        # Calculate label frequencies
         train_freq = np.mean(train_labels, axis=0)
         current_freq = np.mean(current_labels, axis=0)
-
-        # Drift score as max absolute difference
         drift_score = np.max(np.abs(train_freq - current_freq))
 
         results["label_drift_score"] = float(drift_score)
@@ -289,7 +327,6 @@ def run_drift_check(language: str) -> dict:
             "Current frequencies": current_freq.tolist(),
         }
 
-        # Check if drift is significant (threshold: 0.1)
         if drift_score > 0.1:
             results["has_drift"] = True
             logger.warning(f"Label drift detected for {language}: score={drift_score}")
@@ -298,21 +335,61 @@ def run_drift_check(language: str) -> dict:
         logger.error(f"Label drift check failed: {e}")
         results["details"]["label_drift_error"] = str(e)
 
-    # Generate HTML report
+    try:
+        train_embeddings = load_embeddings(language, split="train")
+        current_emb_path = MONITORING_DATA_DIR / f"{language}_current_embeddings.npy"
+
+        if current_emb_path.exists():
+            current_embeddings = np.load(current_emb_path)
+            ref_size = min(len(train_embeddings), sample_size)
+            ref_indices = np.random.choice(len(train_embeddings), ref_size, replace=False)
+            reference_data = train_embeddings[ref_indices].astype(np.float32)
+            cd = MMDDrift(reference_data, backend="pytorch", p_val=0.05)
+            curr_size = min(len(current_embeddings), sample_size)
+            if len(current_embeddings) > curr_size:
+                curr_indices = np.random.choice(len(current_embeddings), curr_size, replace=False)
+                current_data = current_embeddings[curr_indices].astype(np.float32)
+            else:
+                current_data = current_embeddings.astype(np.float32)
+            drift_preds = cd.predict(current_data)
+            is_drift = drift_preds["data"]["is_drift"]
+            p_val = drift_preds["data"]["p_val"]
+            results["data_drift_p_value"] = float(p_val)
+            results["details"]["data_drift"] = {
+                "is_drift": bool(is_drift),
+                "p_value": float(p_val),
+                "threshold": 0.05,
+                "method": "MMDDrift (Alibi Detect)",
+            }
+            if is_drift:
+                results["has_drift"] = True
+                logger.warning(f"Data drift detected for {language}: p_value={p_val}")
+        else:
+            logger.warning(
+                f"No current embeddings found for {language}. Skipping data drift check."
+            )
+            results["details"]["data_drift"] = "No embeddings found"
+
+    except Exception as e:
+        logger.error(f"Data drift check failed: {e}")
+        results["details"]["data_drift_error"] = str(e)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     report_path = REPORTS_DIR / f"{language}_drift_report.html"
 
     try:
-        # Create a combined report
         _generate_drift_report(language, results, report_path)
         results["report_path"] = str(report_path)
     except Exception as e:
         logger.error(f"Failed to generate report: {e}")
         results["report_path"] = None
+    label_status = "DETECTED" if results.get("label_drift_score", 0) > 0.1 else "NOT DETECTED"
+    data_status = (
+        "DETECTED"
+        if results.get("details", {}).get("data_drift", {}).get("is_drift", False)
+        else "NOT DETECTED"
+    )
 
-    # Log summary
-    drift_status = "DETECTED" if results["has_drift"] else "NOT DETECTED"
-    logger.info(f"Drift check for {language}: {drift_status}")
+    logger.info(f"Drift check for {language} - Label: {label_status}, Data: {data_status}")
 
     return results
 
@@ -327,59 +404,99 @@ def _generate_drift_report(language: str, results: dict, output_path: Path) -> N
     """
     labels_list = config.LABELS[language]
 
+    # Determine statuses
+    label_drift_detected = results.get("label_drift_score", 0) > 0.1
+    data_drift_info = results.get("details", {}).get("data_drift", {})
+    if isinstance(data_drift_info, dict):
+        data_drift_detected = data_drift_info.get("is_drift", False)
+        p_value = data_drift_info.get("p_value", "N/A")
+        if isinstance(p_value, float):
+            p_value = f"{p_value:.4f}"
+    else:
+        data_drift_detected = False
+        p_value = "N/A"
+
     html_content = f"""<!DOCTYPE html>
 <html>
 <head>
     <title>Drift Report - {language.capitalize()}</title>
     <style>
-        body {{ font-family: Arial, sans-serif; margin: 20px; background-color: #f5f5f5; }}
-        .container {{ max-width: 900px; margin: 0 auto; background: white; padding: 30px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }}
-        h1 {{ color: #333; border-bottom: 2px solid #4CAF50; padding-bottom: 10px; }}
-        h2 {{ color: #555; margin-top: 30px; }}
-        .status {{ padding: 15px; border-radius: 5px; margin: 20px 0; font-size: 18px; font-weight: bold; }}
-        .drift-detected {{ background-color: #ffebee; color: #c62828; border: 1px solid #ef9a9a; }}
-        .no-drift {{ background-color: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }}
-        .metric {{ background-color: #f9f9f9; padding: 15px; margin: 10px 0; border-radius: 5px; border-left: 4px solid #2196F3; }}
-        .metric-label {{ font-weight: bold; color: #333; }}
-        .metric-value {{ font-size: 24px; color: #1976D2; margin-top: 5px; }}
-        table {{ width: 100%; border-collapse: collapse; margin: 15px 0; }}
-        th, td {{ padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }}
-        th {{ background-color: #f5f5f5; font-weight: bold; }}
-        .label-list {{ display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }}
-        .label-tag {{ background-color: #e3f2fd; color: #1565c0; padding: 5px 12px; border-radius: 15px; font-size: 14px; }}
-        .timestamp {{ color: #888; font-size: 12px; margin-top: 30px; }}
+        body {{ font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #f0f2f5; color: #333; }}
+        .container {{ max-width: 900px; margin: 40px auto; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }}
+        h1 {{ color: #1a1a1a; border-bottom: 3px solid #3f51b5; padding-bottom: 15px; margin-top: 0; }}
+        h2 {{ color: #444; margin-top: 35px; font-size: 1.4em; border-left: 5px solid #3f51b5; padding-left: 10px; }}
+        
+        .status-container {{ display: flex; gap: 20px; margin: 25px 0; }}
+        .status-card {{ flex: 1; padding: 20px; border-radius: 8px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }}
+        .status-card h3 {{ margin: 0 0 10px 0; font-size: 1.1em; color: #555; }}
+        .status-value {{ font-size: 1.2em; font-weight: bold; }}
+        
+        .drift-detected {{ background-color: #ffebee; border: 1px solid #ffcdd2; color: #c62828; }}
+        .no-drift {{ background-color: #e8f5e9; border: 1px solid #c8e6c9; color: #2e7d32; }}
+        
+        .metric-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 15px; }}
+        .metric-box {{ background-color: #f8f9fa; padding: 20px; border-radius: 8px; border: 1px solid #e9ecef; text-align: center; }}
+        .metric-label {{ font-size: 0.9em; color: #666; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }}
+        .metric-value {{ font-size: 1.8em; color: #3f51b5; font-weight: 600; }}
+        
+        .label-list {{ display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0; }}
+        .label-tag {{ background-color: #e8eaf6; color: #3949ab; padding: 6px 14px; border-radius: 20px; font-size: 0.9em; font-weight: 500; }}
+        
+        table {{ width: 100%; border-collapse: collapse; margin: 20px 0; background: white; border-radius: 8px; overflow: hidden; border: 1px solid #eee; }}
+        th, td {{ padding: 15px; text-align: left; border-bottom: 1px solid #eee; }}
+        th {{ background-color: #f8f9fa; font-weight: 600; color: #444; }}
+        tr:last-child td {{ border-bottom: none; }}
+        
+        .timestamp {{ text-align: center; color: #888; font-size: 0.85em; margin-top: 40px; border-top: 1px solid #eee; padding-top: 20px; }}
     </style>
 </head>
 <body>
     <div class="container">
         <h1>🔍 Drift Detection Report - {language.capitalize()}</h1>
 
-        <div class="status {"drift-detected" if results["has_drift"] else "no-drift"}">
-            {"⚠️ DRIFT DETECTED" if results["has_drift"] else "✅ NO SIGNIFICANT DRIFT DETECTED"}
+        <div class="status-container">
+            <div class="status-card {"drift-detected" if label_drift_detected else "no-drift"}">
+                <h3>Label Drift Status</h3>
+                <div class="status-value">
+                    {"⚠️ DETECTED" if label_drift_detected else "✅ STABLE"}
+                </div>
+            </div>
+            <div class="status-card {"drift-detected" if data_drift_detected else "no-drift"}">
+                <h3>Data Drift Status</h3>
+                <div class="status-value">
+                    {"⚠️ DETECTED" if data_drift_detected else "✅ STABLE"}
+                </div>
+            </div>
         </div>
 
         <h2>📊 Label Drift Analysis</h2>
-        <div class="metric">
-            <div class="metric-label">Label Drift Score</div>
-            <div class="metric-value">{results.get("label_drift_score", "N/A"):.4f}</div>
+        <div class="metric-grid">
+            <div class="metric-box">
+                <div class="metric-label">Drift Score</div>
+                <div class="metric-value">{results.get("label_drift_score", 0):.4f}</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Threshold</div>
+                <div class="metric-value">0.1000</div>
+            </div>
         </div>
 
-        <h2>🏷️ Labels for {language.capitalize()}</h2>
+        <h2>📊 Data Drift Analysis (Alibi Detect)</h2>
+        <div class="metric-grid">
+            <div class="metric-box">
+                <div class="metric-label">P-Value</div>
+                <div class="metric-value">{p_value}</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">Threshold</div>
+                <div class="metric-value">0.0500</div>
+            </div>
+        </div>
+
+        <h2>🏷️ Monitored Labels</h2>
         <div class="label-list">
             {"".join(f'<span class="label-tag">{label}</span>' for label in labels_list)}
         </div>
-
-        <h2>📋 Detailed Results</h2>
-        <table>
-            <tr>
-                <th>Check</th>
-                <th>Result</th>
-            </tr>
-            <tr>
-                <td>Label Distribution Drift</td>
-                <td>{results.get("details", {}).get("label_drift", "N/A")}</td>
-            </tr>
-        </table>
 
         <p class="timestamp">Report generated at: {pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")}</p>
     </div>
@@ -409,3 +526,65 @@ def clear_monitoring_data(language: str) -> None:
     if embeddings_path.exists():
         embeddings_path.unlink()
         logger.info(f"Removed {embeddings_path}")
+
+
+def main() -> None:
+    """Main function to simulate drift and generate reports for all languages.
+
+    This function:
+    1. Iterates through all supported languages (java, python, pharo)
+    2. Generates synthetic drifted data for each language
+    3. Runs drift detection analysis
+    4. Generates HTML reports for each language
+    """
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    )
+
+    print("=" * 80)
+    print("DRIFT DETECTION AND REPORT GENERATION")
+    print("=" * 80)
+
+    for language in config.LANGUAGES:
+        print(f"\n{'=' * 80}")
+        print(f"Processing: {language.upper()}")
+        print(f"{'=' * 80}")
+
+        try:
+            # Step 1: Generate synthetic drifted data
+            print(f"\n[1/2] Generating synthetic drifted data for {language}...")
+            simulate_drift_data(
+                language=language,
+                n_samples=100,
+                drift_intensity=0.8,
+            )
+            simulate_data_drift(
+                language=language,
+                n_samples=4,
+                drift_intensity=0.01,
+            )
+            print(f"✓ Drift data generated successfully")
+
+            # Step 2: Run drift check and generate report
+            print(f"\n[2/2] Running drift detection and generating report...")
+            results = run_drift_check(language)
+
+            # Display results
+            print(f"\n📊 Results for {language}:")
+            print(f"   Drift Status: {'⚠️ DETECTED' if results['has_drift'] else '✅ NO DRIFT'}")
+            print(f"   Drift Score: {results.get('label_drift_score', 'N/A'):.4f}")
+            print(f"   Report Path: {results.get('report_path', 'N/A')}")
+
+        except Exception as e:
+            print(f"✗ Error processing {language}: {e}")
+            logger.exception(f"Error processing {language}")
+
+    print(f"\n{'=' * 80}")
+    print("DRIFT DETECTION COMPLETE")
+    print(f"{'=' * 80}")
+    print(f"\nAll reports have been generated in: {REPORTS_DIR}")
+
+
+if __name__ == "__main__":
+    main()

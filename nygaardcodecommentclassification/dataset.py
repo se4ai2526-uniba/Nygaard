@@ -110,7 +110,6 @@ def squash_conflicting_labels(
         lambda x: str(x.tolist()) if hasattr(x, "tolist") else str(x)
     )
 
-    # Find duplicated combo values
     duplicated_combos = dataset[dataset["combo"].duplicated(keep=False)]["combo"].unique()
 
     rows_to_squash = []
@@ -233,9 +232,7 @@ def clean_whitespace_in_comments(
     """
 
     def clean_whitespace(comment):
-        # Remove leading and trailing whitespace
         comment = comment.strip()
-        # Replace multiple consecutive spaces with a single space
         return " ".join(comment.split())
 
     before_series = dataset["comment_sentence"].copy()
@@ -259,10 +256,10 @@ def clean_combo_whitespace_single(combo: Any) -> Any:
     """
     if not combo or not isinstance(combo, str):
         return combo
-    # Replace tabs with spaces
+
     combo = combo.replace("\t", " ")
-    # Split by newlines to handle each line separately
     lines = combo.split("\n")
+
     cleaned_lines = []
     for line in lines:
         # Remove leading/trailing whitespace from each line

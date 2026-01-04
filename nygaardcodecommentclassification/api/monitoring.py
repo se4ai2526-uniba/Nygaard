@@ -7,7 +7,6 @@ from prometheus_client import Counter
 from prometheus_fastapi_instrumentator import Instrumentator, metrics
 from prometheus_fastapi_instrumentator.metrics import Info
 
-# Let's use environment variables METRICS_NAMESPACE and METRICS_SUBSYSTEM for logical grouping of metrics
 NAMESPACE = os.environ.get("METRICS_NAMESPACE", "nygaard")
 SUBSYSTEM = os.environ.get("METRICS_SUBSYSTEM", "api")
 
@@ -58,12 +57,12 @@ def http_requests_total_custom(
 ) -> Callable[[Info], None]:
     """Docstring per http_requests_total_custom.
 
-    :param metric_name: Descrizione
-    :type metric_name: str
-    :param metric_doc: Descrizione
-    :type metric_doc: str
-    :return: Descrizione
-    :rtype: Callable[[Info], None]
+    Args:
+        metric_name (str): Name of the metric.
+        metric_doc (str): Documentation for the metric.
+
+    Returns:
+        Callable[[Info], None]: Instrumentation function.
     """
     METRIC = Counter(
         metric_name,
@@ -102,12 +101,12 @@ def catboost_model_output(
 ) -> Callable[[Info], None]:
     """Docstring for catboost_model_output.
 
-    :param metric_name: Description
-    :type metric_name: str
-    :param metric_doc: Description
-    :type metric_doc: str
-    :return: Description
-    :rtype: Callable[[Info], None]
+    Args:
+        metric_name (str): Name of the metric.
+        metric_doc (str): Documentation for the metric.
+
+    Returns:
+        Callable[[Info], None]: Instrumentation function.
     """
     METRIC = Counter(
         metric_name,
