@@ -148,7 +148,7 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 ### [Github Actions Bug Fixes](https://github.com/se4ai2526-uniba/Nygaard/pull/79)
 - Solved bugs in Github Actions
 
-Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/83>
+Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/80>
 
 ---
 
