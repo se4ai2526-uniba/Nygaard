@@ -28,6 +28,7 @@ RUN --mount=type=cache,target=/home/nonroot/.cache/uv,uid=999,gid=999 \
 COPY --chown=nonroot:nonroot nygaardcodecommentclassification/__init__.py /app/nygaardcodecommentclassification/
 COPY --chown=nonroot:nonroot nygaardcodecommentclassification/config.py /app/nygaardcodecommentclassification/
 COPY --chown=nonroot:nonroot nygaardcodecommentclassification/api/ /app/nygaardcodecommentclassification/api/
+COPY --chown=nonroot:nonroot nygaardcodecommentclassification/monitoring/ /app/nygaardcodecommentclassification/monitoring/
 
 # 8. Install the project
 RUN --mount=type=cache,target=/home/nonroot/.cache/uv,uid=999,gid=999 \

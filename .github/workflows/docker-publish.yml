@@ -1,10 +1,11 @@
 name: Build and Push Docker Images
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
-      - Milestone5
+      - Milestone*
 
 env:
   REGISTRY: ghcr.io
@@ -31,6 +32,22 @@ jobs:
       - name: Convert to lowercase
         run: |
           echo "REPO_LOWER=${GITHUB_REPOSITORY,,}" >>${GITHUB_ENV}
+
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@main
+        with:
+          # this might remove tools that are actually needed,
+          # if set to "true" but frees about 6 GB
+          tool-cache: false
+          
+          # all of these default to true, but feel free to set to
+          # "false" if necessary for your workflow
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: false # Don't remove docker images, might slow down if you use caching
+          swap-storage: true
     
       - name: Build images with Docker Compose
         run: docker compose build

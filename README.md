@@ -75,16 +75,16 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 **Previous Milestone feedback**
 - [Data Quality Tests Update](https://github.com/se4ai2526-uniba/Nygaard/pull/39): Updated test for data quality
 
-###  [ML Pipeline Update](https://github.com/se4ai2526-uniba/Nygaard/pull/44):
+### [ML Pipeline Update](https://github.com/se4ai2526-uniba/Nygaard/pull/44)
 - Fixed some issues in the ML Pipeline to use the cleaned dataset and improved model training.
 
-### [Model Card Creation](https://github.com/se4ai2526-uniba/Nygaard/pull/43):
+### [Model Card Creation](https://github.com/se4ai2526-uniba/Nygaard/pull/43)
 - Created a model card to document the model's details, intended use, and limitations.
 
-### [Dataset Card Creation](https://github.com/se4ai2526-uniba/Nygaard/pull/40):
+### [Dataset Card Creation](https://github.com/se4ai2526-uniba/Nygaard/pull/40)
 - Created a dataset card to document the dataset's details, collection process, and potential biases.
 
-### [API Implementation](https://github.com/se4ai2526-uniba/Nygaard/pull/41):
+### [API Implementation](https://github.com/se4ai2526-uniba/Nygaard/pull/41)
 - Developed an API using FastAPI to serve the trained model for predictions. 
 - Developed test cases for the API endpoints to ensure functionality and reliability.
 
@@ -95,85 +95,115 @@ Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pu
 
 ## Milestone 5: Deployment
 
+### [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47) 
+- Applied feedback
 
-## [Previous Milestone Feedback](https://github.com/se4ai2526-uniba/Nygaard/pull/47): 
-- applied feedback
+### [README Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56) 
+- Updated README with Milestone4 Info
 
-## [ReadME Update](https://github.com/se4ai2526-uniba/Nygaard/pull/56): 
-- updated ReadMe with Milestone4 Info
+### [API Dockerfile](https://github.com/se4ai2526-uniba/Nygaard/pull/54) 
+- Created Docker for Backend
 
-## [API DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/54): 
-- created docker for backend
+### [GUI Dockerfile](https://github.com/se4ai2526-uniba/Nygaard/pull/57) 
+- Created Docker for Frontend
 
-## [GUI DockerFile](https://github.com/se4ai2526-uniba/Nygaard/pull/57): 
-- created docker for fronted
+### [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60) 
+- Created GitHub Actions
 
-## [GitHub Actions](https://github.com/se4ai2526-uniba/Nygaard/pull/60): 
-- created github actions
+### [Frontend](https://github.com/se4ai2526-uniba/Nygaard/pull/59) 
+- Created Frontend
 
-## [FrontEnd](https://github.com/se4ai2526-uniba/Nygaard/pull/59): 
-- created front end
+### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/58) 
+- Created Docker Compose
 
-## [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/58): 
-- created docker compose
-
-
-
-## Final Deployment
+### Final Deployment
 Deploy [backend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCodeComment-backend) and [frontend](https://huggingface.co/spaces/se4ai2526-uniba-nygaard/NygaardCodeComment-frontend) on Hugging Face Spaces
 
+Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/61>
+
+---
+## Milestone 6: Monitoring
+
+### [Locust](https://github.com/se4ai2526-uniba/Nygaard/pull/70)
+- Created Locust files for loading test for resource monitoring
+
+### [Prometheus](https://github.com/se4ai2526-uniba/Nygaard/pull/73)
+- Created Prometheus configuration files to collect metrics for resource monitoring
+
+### [Grafana](https://github.com/se4ai2526-uniba/Nygaard/pull/72)
+- Created Grafana configuration files to visualize metrics for resource monitoring
+
+### [Docker Compose](https://github.com/se4ai2526-uniba/Nygaard/pull/74)
+- Updated Docker Compose to include new services for resource monitoring
+
+### [Performance Monitoring](https://github.com/se4ai2526-uniba/Nygaard/pull/75)
+- Created files and tests to simulate data drift for performance monitoring
+
+### [Project Documentation](https://github.com/se4ai2526-uniba/Nygaard/pull/77)
+- Created project documentation file
+
+### [MKDocs](https://github.com/se4ai2526-uniba/Nygaard/pull/78)
+- Created files to populated MKDocs documentation
+
+### [Github Actions Bug Fixes](https://github.com/se4ai2526-uniba/Nygaard/pull/79)
+- Solved bugs in Github Actions
+
+Link to the (final) pull request: <https://github.com/se4ai2526-uniba/Nygaard/pull/83>
 
 ---
 
 ## Project Organization
 
 ```
-├── LICENSE            <- Open-source license if one is chosen
-├── Makefile           <- Makefile with convenience commands like `make data` or `make train`
-├── README.md          <- The top-level README for developers using this project.
+├── Makefile                   <- Makefile with convenience commands
+├── docker-compose.yml         <- Docker Compose configuration for multi-container setup
+├── Dockerfile.backend         <- Dockerfile for the backend API service
+├── Dockerfile.frontend        <- Dockerfile for the frontend service
+├── Dockerfile.locust          <- Dockerfile for Locust load testing
+├── dvc.yaml                   <- DVC pipeline configuration
+├── mkdocs.yml                 <- MkDocs configuration for documentation
+├── prometheus.yml             <- Prometheus monitoring configuration
+├── pyproject.toml             <- Project configuration file with package metadata
 ├── data
-│   ├── external       <- Data from third party sources.
-│   ├── interim        <- Intermediate data that has been transformed.
-│   ├── processed      <- The final, canonical data sets for modeling.
-│   └── raw            <- The original, immutable data dump.
-│
-├── docs               <- A default mkdocs project; see www.mkdocs.org for details
-│   └── MLCanvas.md    <- ML Canvas about the project
-├── models             <- Trained and serialized models, model predictions, or model summaries
-│
-├── notebooks          <- Jupyter notebooks. Naming convention is a number (for ordering),
-│                         the creator's initials, and a short `-` delimited description, e.g.
-│                         `1.0-jqp-initial-data-exploration`.
-│
-├── pyproject.toml     <- Project configuration file with package metadata for 
-│                         nygaardcodecommentclassification and configuration for tools like black
-│
-├── references         <- Data dictionaries, manuals, and all other explanatory materials.
-│
-├── reports            <- Generated analysis as HTML, PDF, LaTeX, etc.
-│   └── figures        <- Generated graphics and figures to be used in reporting
-│
-├── requirements.txt   <- The requirements file for reproducing the analysis environment, e.g.
-│                         generated with `pip freeze > requirements.txt`
-│
-├── setup.cfg          <- Configuration file for flake8
-│
-└── nygaardcodecommentclassification   <- Source code for use in this project.
-    │
-    ├── __init__.py             <- Makes nygaardcodecommentclassification a Python module
-    │
-    ├── config.py               <- Store useful variables and configuration
-    │
-    ├── dataset.py              <- Scripts to download or generate data
-    │
-    ├── features.py             <- Code to create features for modeling
-    │
-    ├── modeling                
-    │   ├── __init__.py 
-    │   ├── predict.py          <- Code to run model inference with trained models          
-    │   └── train.py            <- Code to train models
-    │
-    └── plots.py                <- Code to create visualizations
+│   ├── interim                <- Intermediate data that has been transformed
+│   ├── processed              <- The final, canonical data sets for modeling
+│   └── raw                    <- The original, immutable data dump
+├── docs                       <- MkDocs documentation source
+│   ├── api                    <- API documentation
+│   ├── architecture           <- Architecture documentation
+│   ├── docs                   <- Documentation guides
+│   ├── project-docs           <- Project documentation
+│   ├── reference              <- Code reference documentation
+│   └── reports                <- Reports and test results
+│       |── test_report.md         <- Test reports
+│       └── documentation.md       <- Project documentation 👈
+├── Grafana                    <- Grafana dashboard configurations
+│   ├── dashboards
+│   └── datasources
+├── models                     <- Trained and serialized models
+├── notebooks                  <- Jupyter notebooks
+├── nygaardcodecommentclassification  <- Source code for use in this project
+│   ├── api                    <- API-related modules
+│   │   ├── API.py             <- FastAPI application
+│   │   ├── controllers.py     <- API controllers
+│   │   ├── frontend.py        <- Streamlit frontend
+│   │   ├── locustfile.py      <- Locust load testing
+│   │   ├── models.py          <- API models/schemas
+│   │   ├── monitoring_endpoints.py
+│   │   ├── monitoring.py      <- API monitoring
+│   │   └── schemas.py         <- Pydantic schemas
+│   ├── config.py              <- Configuration variables
+│   ├── dataset.py             <- Data downloading and processing
+│   ├── features.py            <- Feature extraction code
+│   ├── modeling               <- ML modeling code
+│   │   ├── predict.py         <- Model inference code
+│   │   └── train.py           <- Model training code
+│   └── monitoring             <- Monitoring and drift detection
+│       └── drift.py           <- Drift detection code
+├── references                 <- Data dictionaries and manuals
+├── site                       <- Built MkDocs site
+├── tests                      <- Test suite
+└── uv.lock                    <- UV lock file
 ```
 
 --------

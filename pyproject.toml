@@ -14,8 +14,15 @@ classifiers = [
     "Programming Language :: Python :: 3",
     
 ]
-dependencies = []
+
 requires-python = "~=3.12.0"
+dependencies = [
+    "anywidget",
+    "ipywidgets",
+    "prometheus-fastapi-instrumentator>=7.1.0",
+    "prometheus-client>=0.23.1",
+    "alibi-detect>=0.13.0",
+]
 
 [project.optional-dependencies]
 api = [
@@ -25,12 +32,19 @@ api = [
     "joblib>=1.4.0",
     "loguru",
     "mlflow==2.22.0",
-    "numpy>=1.26.0",
+    "numpy<2.0,>=1.26.0",
+    "prometheus-client>=0.20.0",
+    "prometheus-fastapi-instrumentator>=7.0.0",
     "python-multipart>=0.0.20",
     "setfit>=1.1.3",
     "torch>=2.7.0",
     "uvicorn>=0.32.0",
     "python-dotenv",
+    "locust>=2.42.6",
+    "datasets==4.3.0",
+    "deepchecks[nlp]==0.19.1",
+    "anywidget",
+    "ipywidgets",
 ]
 
 dev = [
@@ -38,11 +52,13 @@ dev = [
     "pre-commit>=4.3.0",
     "pytest",
     "ruff",
+    "mkdocs-material",
+    "mkdocs-minify-plugin",
 ]
 
 training = [
     "datasets==4.3.0",
-    "deepchecks[nlp]>=0.19.1",
+    "deepchecks[nlp]==0.19.1",
     "optuna>=4.5.0",
     "tqdm",
     "typer",
@@ -77,6 +93,12 @@ force-sort-within-sections = true
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
+
+[dependency-groups]
+dev = [
+    "mkdocs-include-markdown-plugin>=7.2.0",
+    "mkdocstrings[python]>=1.0.0",
+]
 
 [tool.uv.sources]
 torch = [

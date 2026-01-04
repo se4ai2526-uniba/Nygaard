@@ -13,6 +13,7 @@ This model performs multi-label classification of code comments from Java, Pytho
 The Nygaard Code Comment Classification system implements a multi-label text classification task for code comment sentences from software documentation. Three separate CatBoost models process class-level comments from Java, Python, and Pharo, classifying sentences into language-specific categories.
 
 The deployed model uses:
+
 - **CatBoost classifiers** operating on precomputed embeddings from paraphrase-MiniLM-L6-v2 finetuned on NLBSE cleaned dataset
 - **Sentence embeddings** from paraphrase-MiniLM-L6-v2 finetuned on NLBSE cleaned dataset for text representation
 
@@ -22,19 +23,15 @@ The deployed model uses:
 
 ### Model Sources
 
-<!-- Provide the basic links for the model. -->
-
 - **Repository:** https://github.com/se4ai2526-uniba/Nygaard
-<!-- - **Paper:** NLBSE'26 Code Comment Classification Challenge -->
 - **Demo:** LINK TO API
 
 ## Uses
 
-<!-- Address questions around how the model is intended to be used, including the foreseeable users of the model and those affected by the model. -->
-
 ### Intended Users
 
 The system aims to enhance code comprehension for:
+
 - **Software developers** working with large codebases
 - **Development teams** maintaining Java, Python, and Pharo projects
 - **Open-source maintainers** managing extensive documentation
@@ -42,8 +39,6 @@ The system aims to enhance code comprehension for:
 - **Code reviewers** seeking specific information types
 
 ### Direct Use
-
-<!-- This section is for the model use without fine-tuning or plugging into a larger ecosystem/app. -->
 
 The model classifies code comments into predefined language-specific categories:
 
@@ -87,27 +82,6 @@ Users (both direct and downstream) should be made aware of the risks, biases and
 - Monitor performance across different comment categories
 - Consider retraining on domain-specific data for specialized use cases
 
-<!-- ## How to Get Started with the Model
-
-Use the code below to get started with the model.
-
-```python
-import joblib
-from sentence_transformers import SentenceTransformer
-
-# Load the embedder and CatBoost model
-embedder = SentenceTransformer("sentence-transformers/paraphrase-MiniLM-L6-v2")
-model = joblib.load("models/java/embeddings/catboost.pkl")    # or python, pharo
-
-# Prepare input (format: "ClassName comment text")
-comment = "YourClassName This function returns the maximum value in an array"
-embeddings = embedder.encode([comment], show_progress_bar=False)
-
-# Get predictions (binary array for each label)
-predictions = model.predict(embeddings)
-# Java labels: [summary, Ownership, Expand, usage, Pointer, deprecation, rational]
-``` -->
-
 ## Training Details
 
 ### Training Data
@@ -130,6 +104,7 @@ The dataset contains code comments extracted from 20 open-source software projec
 #### Preprocessing
 
 The data cleaning pipeline includes:
+
 1. **Squash Conflicting Labels:** Merge multi-label targets for duplicate comments using logical OR
 2. **Remove Duplicates:** Drop remaining duplicate records
 3. **Remove Short Comments:** Filter comments shorter than 5 characters
@@ -140,6 +115,7 @@ The data cleaning pipeline includes:
 #### Training Hyperparameters
 
 **CatBoost Classifier:**
+
 - **Training regime:** CPU/GPU (automatic detection)
 - **Iterations:** 100-200 (Optuna tuned)
 - **Learning rate:** 0.01-0.5 (log scale, Optuna tuned)
@@ -147,6 +123,7 @@ The data cleaning pipeline includes:
 - **Optuna trials:** 1 (to be increased for better hyperparameter search)
 
 **Embedding Model:**
+
 - **Base model:** sentence-transformers/paraphrase-MiniLM-L6-v2 finetuned on the dataset
 - **Embedding dimension:** 384
 - **Precomputed embeddings used for training**
@@ -168,6 +145,7 @@ Test data from the same NLBSE dataset, split per language (java_test, python_tes
 <!-- These are the things the evaluation is disaggregating by, e.g., subpopulations or domains. -->
 
 Evaluation is disaggregated by:
+
 - Programming language (Java, Python, Pharo)
 - Comment category/label type
 
@@ -232,12 +210,14 @@ Evaluation is disaggregated by:
 - **GFLOPs:** 1346.32
 
 **Aggregate Metrics:**
+
 - **Mean F1 Score:** 0.592
 - **Mean Inference Time:** 3.35 seconds
 - **Mean GFLOPs:** 4544.77
 - **Final Score:** 0.661
 
 **Model Quality Tests:**
+
 - CatBoost models pass (almost) all minimum functionality, invariance, and directional tests
 - Strong performance on case invariance, whitespace normalization, and minor typo handling
 

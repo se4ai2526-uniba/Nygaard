@@ -15,14 +15,15 @@ from contextlib import asynccontextmanager
 from datetime import datetime
 from functools import wraps
 from http import HTTPStatus
+import json
 from typing import Any, Callable, Dict
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
 
 from nygaardcodecommentclassification import config
 from nygaardcodecommentclassification.api.controllers import PredictionController
+from nygaardcodecommentclassification.api.monitoring import instrumentator  # , predictions_total
 from nygaardcodecommentclassification.api.schemas import PredictionRequest
 
 # ---------------------------------------------------------------------------
@@ -35,9 +36,11 @@ controller = PredictionController()
 # This prevents blocking the async event loop during model predictions
 _executor = ThreadPoolExecutor(max_workers=4)
 
+# ---------------------------------------------------------------------------
+
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> Any:
     """Async context manager for application lifecycle events.
 
     This handles:
@@ -48,7 +51,7 @@ async def lifespan(app: FastAPI):
         app: The FastAPI application instance
 
     Yields:
-        Control back to the application after startup is complete
+        None: Control back to the application after startup is complete
     """
     # Startup: load models into memory
     controller.startup()
@@ -69,6 +72,9 @@ app = FastAPI(
     version="1.0",
     lifespan=lifespan,
 )
+
+instrumentator.instrument(app).expose(app, include_in_schema=False, should_gzip=True)
+
 
 # ---------------------------------------------------------------------------
 # CORS Middleware Configuration
@@ -152,16 +158,6 @@ def construct_response(f: Callable) -> Callable:
 # ---------------------------------------------------------------------------
 
 
-@app.get("/", tags=["Info"])
-async def _root(request: Request) -> Dict[str, Any]:
-    """Root endpoint redirecting to API documentation.
-
-    Returns:
-        Redirect response to the auto-generated API docs at /docs
-    """
-    return RedirectResponse(url="/docs")
-
-
 @app.get("/models", tags=["Info"])
 @construct_response
 async def _get_models(request: Request) -> Dict[str, Any]:
@@ -209,7 +205,9 @@ async def _get_languages(request: Request) -> Dict[str, Any]:
 
 @app.post("/predict", tags=["Prediction"])
 @construct_response
-async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, Any]:
+async def _predict(
+    request: Request, response: Response, payload: PredictionRequest
+) -> Dict[str, Any]:
     """Classify code comments using multi-label classification.
 
     This endpoint performs ML inference to classify code comments into
@@ -217,6 +215,7 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
 
     Args:
         request: The FastAPI request object
+        response: The FastAPI response object
         payload: PredictionRequest containing:
             - texts: List of code comments
             - class_names: List of class names corresponding to each comment
@@ -255,6 +254,13 @@ async def _predict(request: Request, payload: PredictionRequest) -> Dict[str, An
         payload.language,
         payload.model_type,
     )
+
+    response.headers["X-model"] = payload.model_type
+    response.headers["X-language"] = payload.language
+
+    # Collect all predicted labels
+    all_labels = [label for result in results for label in result["labels"]]
+    response.headers["X-predicted-labels"] = json.dumps(all_labels)
 
     return {
         "status-code": HTTPStatus.OK,
