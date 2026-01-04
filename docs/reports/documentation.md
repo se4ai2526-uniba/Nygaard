@@ -61,7 +61,7 @@ a.murolo7@studenti.uniba.it
 In this report we present the most important design choices of our project for the course "Software Engineering For AI-Enabled Systems" at the University of Bari "Aldo Moro". The project is focused on the classification of code comments using machine learning techniques, based on the [NLBSE2026 challenge](https://nlbse2026.github.io/tools/)
 
 <figure>
-<img src="../figures/Milestones.png" alt="Milestones"/>
+<img src="figures/Milestones.png" alt="Milestones"/>
 
 <figcaption style="text-align:left;  font-weight:1; font-size:0.85em;">Project Milestones</figcaption>
 </figure>
@@ -78,7 +78,7 @@ Milestone1 was focused on the inception phase of the project. During this phase 
 Milestone2 was focused on the reproducibility of our experiments. To ensure reproducibility we relied on the use of [Dagshub](https://dagshub.com/) platform, which allows us to track our experiments and manage our data and code versions. We created a [DagsHub repository](https://dagshub.com/se4ai2526-uniba/Nygaard) for our project and integrated it with our [GitHub repository](https://github.com/se4ai2526-uniba/Nygaard). Dagshub also allows us to create [MLFlow](https://mlflow.org/) experiments and track our model performance over time and [DVC](https://dvc.org/) for data versioning.
 
 <figure>
-    <img src="../figures/Pipeline.png" alt="Final pipeline" width="300"/>
+    <img src="figures/Pipeline.png" alt="Final pipeline" width="300"/>
     <figcaption style="text-align:left;  font-weight:1; font-size:0.85em;">Final pipeline architecture</figcaption>
 </figure>
 
@@ -162,10 +162,9 @@ For what concerning performance monitoring of the model, we used Alibi-Detect to
 [Here](Locust_davide.html) you can find the result of Locust load testing on our deployed API on private server
 
 This is an example of what Grafana dashboard looks like during the load testing on our private server:
-![Grafana Dashboard](../figures/GrafanaHardware.png)
+![Grafana Dashboard](figures/GrafanaHardware.png)
 
-![Grafana Dashboard2](../figures/GrafanaRichieste.png)
-
+![Grafana Dashboard2](figures/GrafanaRichieste.png)
 
 
 ## Label Drift Monitoring
