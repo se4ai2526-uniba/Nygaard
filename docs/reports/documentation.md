@@ -1,4 +1,4 @@
-# Report for Code Comment Classification
+# Nygaard Team Report (Code Comment Classification)
 
 ## Index
 - [Nygaard Group](#nygaard-group)
@@ -133,9 +133,13 @@ The final *CatBoost* model deployed is dinamically selected based on the best mo
 
 Two different applications were deployed.
 
-The first one is deployed on HuggingFace spaces [here](https://huggingface.co/se4ai2526-uniba-nygaard/spaces) and you can make your requests [here](https://se4ai2526-uniba-nygaard-nygaardcodecomment-backend.hf.space/) (Note: the space could take some time to wake up since it goes to sleep after some inactivity).
+The primary deployment is hosted on **Hugging Face Spaces**. The architecture consists of two distinct microservices:
+* **Frontend Interface**: Accessible [here](https://se4ai2526-uniba-nygaard-nygaardcodecomment-frontend.hf.space/), providing a user-friendly environment for submitting requests.
+* **Backend API**: Available [here](https://se4ai2526-uniba-nygaard-nygaardcodecomment-backend.hf.space/), where users can consult the FastAPI documentation or perform programmatic requests (e.g., via `curl`) using dedicated endpoints.
 
-The second one is deployed on a private server of a team member reachable [here](http://cirillinet.ddns.net:9001). (Note: the server could be offline sometimes due to it being a personal server).
+> **Note**: Due to Hugging Face's resource management policy, the instances may require a brief initialization period if they have transitioned into an idle state.
+
+The second one is deployed on a private server of a team member. The frontend is reachable [here](http://cirillinet.ddns.net:9001). (Note: the server could be offline sometimes due to it being a personal server).
 
 
 
