@@ -75,12 +75,8 @@ Milestone1 was focused on the inception phase of the project. During this phase 
 
 Milestone2 was focused on the reproducibility of our experiments. To ensure reproducibility we relied on the use of [Dagshub](https://dagshub.com/) platform, which allows us to track our experiments and manage our data and code versions. We created a [DagsHub repository](https://dagshub.com/se4ai2526-uniba/Nygaard) for our project and integrated it with our [GitHub repository](https://github.com/se4ai2526-uniba/Nygaard). Dagshub also allows us to create [MLFlow](https://mlflow.org/) experiments and track our model performance over time and [DVC](https://dvc.org/) for data versioning.
 
-<div style="width: 50%;">
-
 ![Final pipeline](figures/Pipeline.png)  
 <sub>Final pipeline architecture</sub>
-
-</div>
 
 With dvc.yaml we defined the pipeline of our project, which is composed of the following stages:
 
